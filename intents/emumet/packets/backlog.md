@@ -172,6 +172,31 @@ packet 起こしは `architecture-foundation` から。
 - **問題**: 復元できる Profile・鍵は期限なく残る一方、復元できないフォロー関係などは退会時に即時削除される。
 - **検討する論点**: 猶予期間の長さ、猶予中の連合での見え方（404 / 410）と Delete(Actor) の送信時点、猶予中に関係を保持して reactivate 時に戻すか、期限後に完全削除する対象（鍵・イベント・メディア・Kratos identity）、イベントソーシングでの完全削除方法。P1 では退会イベントでホームの link を解除し自動では復活させない方針のため、post-relay の隔離データとの整合も確認する（P1 の link 契約: `intents/shuttlepub/decisions/2026-11-21-emumet-p1-open-items.md:35`、転送 envelope: 同 `:33`）。
 
+### `emumet-drop-backcompat`
+
+- **状態**: 候補（未着手。packet・issue は未作成。記録のみ）
+- **方針**: `P0-backcompat`（開発中で利用者がいないので、後方互換は容赦なく切り捨てる。interview session `signing-api`、
+  [`../interviews/signing-api.json`](../interviews/signing-api.json)、host commit `5871635`）。
+- **調査の基準**: ローカルの Emumet `1259c73` で調べた。ローカルの checkout は `origin/main` (`439f747`) より古いので、
+  着手時に `origin/main` で再確認する。
+- **互換目的と確認済みの候補**:
+  1. `server/src/route/retired.rs`: 旧 Account の AP actor 配下 (`/ap/accounts/...`) の 410。
+  2. 同ファイル: 旧 Account の署名 API (`/internal/v1/accounts/{id}/sign`・`.../public-key`) の 410。
+     **この単位からは除く**。新しい署名 API の実装と同時に消す (署名 API の grill、`signing-api` の決定)。
+  3. 同ファイル: 旧 Account 単位の follow・block・mute などの 410。
+  4. `server/src/schema/registration_protection.rs`: `pending_challenge` (常に null)。
+  5. 旧単一送信先の Webhook 環境変数 `REGISTRATION_WEBHOOK_URL`・`_SECRET`・`_SECRET_FILE` の読み込みと取り込み。
+  6. `kernel/src/entity/profile.rs`: username なしの旧 Profile Created イベントの読み込み。
+- **互換目的かは未確認の候補**:
+  - 中身を空にしただけで残っている旧テーブル (`follows`、`blocks`、`mutes`、`remote_accounts`、`outbox_activities`、
+    `signing_keys`) と、それを読み書きする driver コード。
+  - 旧 Webhook 履歴の移行処理。
+  - username を nullable にしていること。
+- **他 repo への影響**: `ShuttlePub/shuttlepub-frontends` の `apps/emumet-web/openapi/emumet.json` の旧定義、
+  `pending_challenge` の生成型と fixture、`environment_import` の変換。
+- **未決**: 6 と username の nullable について、既存のイベントをどう扱うか (DB を作り直すか、移行するか)。
+- **完了条件**: 未定 (着手時に grill か設計で決める)。
+
 ## 初回リリース (publish 対象外の運用作業)
 
 ### `emumet-first-release`
