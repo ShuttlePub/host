@@ -203,10 +203,15 @@ packet 起こしは `architecture-foundation` から。
 
 ### `remote-get-signing`
 
-- **状態**: 候補 (未着手。packet・issue は未作成。記録のみ)
-- **問題**: リモートへの GET に署名していない (`resolver.rs:35,103-107`、`fetch.rs:16-27`)。Mastodon の authorized fetch が有効な相手では、Follow 送信時の宛先解決と、検証用の鍵の取得が失敗する可能性がある。
-  既定値と実機の挙動は未確認。連合 E2E の前に、確認と対応が必要。
-- **出どころ**: grill session `key-lifecycle` の Q1 の事前調査 ([key-lifecycle.json](../interviews/key-lifecycle.json))。K2 とは別の課題 (K2 の範囲には含めない)。
+- **状態**: 候補 (未着手。packet・issue は未作成。記録のみ)。単位の名前は変えていない。範囲が広がったので、packet 化のときに名前を見直してよい (仮の名前)。
+- **範囲** (key-lifecycle Q14): 受信側で、相手の actor や鍵を取得する経路を、まとめて 1 つの単位にする。
+  - リモート GET への署名: 現状は署名していない (`resolver.rs:35,103-107`、`fetch.rs:16-27`)。Mastodon の authorized fetch が有効な相手では、Follow 送信時の宛先解決と、検証用の鍵の取得が失敗する可能性がある。既定値と実機の挙動は未確認。
+  - 相手鍵のキャッシュ: keyId ごとにキャッシュする。TTL は長め (暫定 7 日)。現状は、検証のたびに署名なしの GET で actor 文書を取得していて、キャッシュが無い (`driver/src/http_signing/verifier.rs:166-204`)。
+  - 検証失敗時の取り直し: 1 回だけ取り直す。keyId ごとに間隔を制限する。
+  - Update(Person) の取り込み: 受けたら更新する。
+  - 置き場所 (メモリ、Redis/Valkey、DB) は、この単位の中で決める。ユーザーは Redis/Valkey を考えている。Emumet の構成に Redis/Valkey がすでにあるか、無い場合に新しい基盤を足すことの是非を、そのとき確認する (key-lifecycle Q14)。
+- **位置づけ**: K2 や revision 整合性とは独立していて、並行して進められる。**連合 E2E より前に完了させる** (authorized fetch の相手と疎通するため)。
+- **出どころ**: grill session `key-lifecycle` の Q1 の事前調査と、Q14 ([key-lifecycle.json](../interviews/key-lifecycle.json))。K2 の範囲には含めない。
 - **完了条件**: 未定。
 
 ### `actor-context-jsonld-check`
