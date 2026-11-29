@@ -60,6 +60,7 @@ D72・D74 とその草案の該当箇所には、`→ 2026-11-29 の訂正を参
 - **K2 の詳細** (複数鍵、scheme ごとの unique、鍵ごとの keyId、旧鍵の公開の重なり、actor 文書の複数鍵の公開、Profile 鍵のキャッシュ)。
   `key-lifecycle` の grill で決める。→ 2026-11-29 に決めた ([D92〜D101](2026-11-29-emumet-key-lifecycle.md))。残った未決は、そちらの「今回の決定に含めないもの」を参照。
 - **D91 の持ち越し 1 の、client 削除後の origin の引き方**。
+- **Q16b の置き換えを、どの実行単位が担当するか** (既存の経路: S1 の送信許可と、link の登録・解除・移管)。→ **解決済み** (Q16c): `event-store-revision-integrity` が担当する (共通の読み手、既存 4 経路の置き換え、ゲートと排他の回帰テスト)。`signing-api` は、新しい署名経路から共通の読み手を使うだけ。
 - **Stellar の open registration の設計** (D83 の最終形) と、**転送の許可を `emumet:receive.inbox` に置き換える作業** (別単位)。
 - **ShuttlePub 側の導入手順と時期**は、この grill の対象外 (P1-prerelease・Q3・Q6a・Q8)。
 

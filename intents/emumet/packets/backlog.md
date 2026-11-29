@@ -279,6 +279,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 - **計測 (Q20、D90)**: この単位で、現行の経路と新しい方式の p99 を比較する (計測の 2 回目)。
 - **依存**: なし。`key-lifecycle-k2` と並行してよい。
 - **未決**: 署名 API・S1 の送信許可・link の登録/解除/移管の「全件の再構成の経路」を新しい方式に置き換える作業を、この単位に含めるか、別の単位にするか (Q16b は置き換えを決めたが、単位の切り方は記録にない)。
+  **解決: Q16c** ([signing-api.json](../interviews/signing-api.json)): この単位 (`event-store-revision-integrity`) が担当する。共通の読み手 (projection・差分・head を同じスナップショットで照合)、既存の 4 経路 (S1 と link の登録・解除・移管) の全件再構成の置き換え、それらの経路で停止・解除・移管のゲートと排他が弱まっていないことを確かめる回帰テスト。`signing-api` は、新しい署名経路から共通の読み手を使うだけ。
 - **完了条件**: 未定 (上の範囲と計測。packet 化のときに決める)。
 
 ### `key-lifecycle-k2` (先行単位)
