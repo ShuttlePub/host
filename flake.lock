@@ -23,11 +23,11 @@
     "intent-system": {
       "flake": false,
       "locked": {
-        "lastModified": 1788038260,
-        "narHash": "sha256-oVALpoogNsYLkeO+6kGBGX5GLJg4O91Bu47mVaO4i7E=",
+        "lastModified": 1792622061,
+        "narHash": "sha256-od5Znka+Pw8kWgImiHJ9OuPqwPr7v2erWwg7puWcqxQ=",
         "owner": "J-Tech-Japan",
         "repo": "intent-system",
-        "rev": "5d553b7a0aeecf8d9939080eada9772963fe35c8",
+        "rev": "9a66fea2f81b1eb4ebd67111706995451b68e6e7",
         "type": "github"
       },
       "original": {
@@ -42,11 +42,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1788048630,
-        "narHash": "sha256-GTvzsen308GaJdG0RTvyphOoAwglkJgNXNbRScCzBU8=",
+        "lastModified": 1792628979,
+        "narHash": "sha256-CKuBcJCxXDDooSzRjKlTvWChL1PxoeaEpM7scZyuoVA=",
         "owner": "turtton",
         "repo": "intent-system-flake",
-        "rev": "993432802671ff93d4f4f97dbd62ab29428c9319",
+        "rev": "15994674941e347f1cd09745c64af976ea555166",
         "type": "github"
       },
       "original": {
