@@ -1,0 +1,8 @@
+{
+  "schema_version": "1",
+  "scope": "execution-unit:event-store-revision-integrity",
+  "actor": "design",
+  "team": "emumet-main",
+  "claimed_at": "2026-11-29T15:39:10.8489256+00:00",
+  "base_commit": "524230059c5d4b5cfcbf5d88ac8448002dc4af1b"
+}
