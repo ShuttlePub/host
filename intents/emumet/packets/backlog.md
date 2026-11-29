@@ -217,6 +217,14 @@ packet 起こしは `architecture-foundation` から。
 - **出どころ**: grill session `key-lifecycle` の Q4 の事前調査 ([key-lifecycle.json](../interviews/key-lifecycle.json))。
 - **完了条件**: 未定。
 
+### `profile-delivery-shared-inbox`
+
+- **状態**: 候補 (未着手。packet・issue は未作成。記録のみ)
+- **内容**: Profile の配送 (Follow、Accept、Reject、Undo、Block、および K2 の Update(Person)) を、相手の sharedInbox 優先に変える。sharedInbox が無い相手だけ、個別の inbox に送り、inbox URL で重複を除く。
+  現状は、actor 文書の個別 inbox に送っている (`remote_actor.rs:134`、`driver/src/profile_delivery/resolver.rs`)。署名 API の宛先選び (ADR 0003 の 2026-11-18 追記: sharedInbox 優先) と揃える。ユーザーの判断で、議論不要の改善とする。
+- **出どころ**: grill session `key-lifecycle` の Q6 ([key-lifecycle.json](../interviews/key-lifecycle.json))。
+- **完了条件**: 未定。
+
 ## 候補 (署名 API の grill、2026-11-29)
 
 grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json)、人が読む整理は [2026-11-29-signing-api-grill.md](../interview/2026-11-29-signing-api-grill.md)) で決めた内容から切り出す単位の候補。
