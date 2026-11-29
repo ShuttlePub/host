@@ -1,0 +1,8 @@
+{
+  "schema_version": "1",
+  "scope": "execution-unit:key-lifecycle-k2",
+  "actor": "design",
+  "team": "emumet-main",
+  "claimed_at": "2026-11-29T15:39:18.9858063+00:00",
+  "base_commit": "c537d35395ab6c97dc1d03e4565a10add264e38b"
+}
