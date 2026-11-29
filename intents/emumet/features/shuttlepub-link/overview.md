@@ -18,6 +18,7 @@ ShuttlePub サービスを設定してそこに自分宛ての投稿を流す」
 - リンク時に capability(`profile_id + link_id + scopes`)を発行する。
   最低 scope は `sign:post`(署名要求 = 投稿許可)。この capability が
   署名 API の認可根拠になる(operator 判断 2026-08-24)
+  (→ 2026-11-29 の訂正を参照: capability の実体は OAuth の link 単位のトークンで、scope 名は D71 の許可名。認可の根拠は `profile_links` の状態)
 - **1 Profile につき active な link は1つ**(operator 判断 2026-08-24)
   → **2026-11-18 に読み替え**: link を「ホーム」と「参加」に分け、参加の link は複数持てる。
   link ごとに信頼モードを選ぶ: ① 署名のみ (`sign:post`) / ② ① + 受信の転送 /
@@ -39,6 +40,7 @@ StellarAccount イベント定義(host, client_id, access_token, refresh_token)�
 
 - Profile ↔ 連携先 ShuttlePub サービスの紐付け(登録・更新・削除)
 - capability の発行・失効(unlink 時は即時失効)
+  (→ 2026-11-29 の訂正を参照: unlink で止まるのは Delete・Undo の署名以外)
 - relink(本体サービス切替)手順:
   1. 旧 capability を失効
   2. 旧 namespace を read-only 化(新規署名を拒否、既存 object のプロキシは継続)
@@ -53,3 +55,20 @@ StellarAccount イベント定義(host, client_id, access_token, refresh_token)�
 - [../post-relay/overview.md](../post-relay/overview.md) — 本設定の主たる利用者
 - 決定記録: ../../decisions/0002-account-address-on-emumet-domain.md, 0003-delegated-signing.md
 - docs: https://docs.shuttle.pub/docs/emumet/data-structure (StellarAccount イベント)
+
+## 訂正 (2026-11-29): 署名 API の grill (session `signing-api`)
+
+決定: [2026-11-29-emumet-signing-api.md](../../../shuttlepub/decisions/2026-11-29-emumet-signing-api.md) (D77-D91)。正: `intents/emumet/interviews/signing-api.json`。上の本文は 2026-11-29 より前の記録として残す。
+
+- **capability の実体と scope** (Q6a、Q7、Q1。D81・D82): link の登録は OAuth の同意 (authorization code) で、トークンは link 単位の JWT (claim は `link_id`、Profile の actor URL、scope)。
+  scope 名は D71 の許可名 (`emumet:sign` など) で、上の `sign:post` 表記はこれに読み替える。最初は `trust_mode=3` の束を付与する (許可の細かい区別と参加 link は後続)。
+  署名 API は毎回 DB で link の状態を照合する (呼び出し元の origin と link の origin の一致、link が active、Profile と所有者が停止・BAN 中でない)。
+- **link の作り方** (Q10、Q11。D83): link は同意フローでのみ作る。`POST /api/v1/profiles/{nanoid}/links` は削除し、`GET` (一覧) と `DELETE` (解除) は本人 API として残す。
+  origin は client の `metadata.origin` から決め (運営者が Hydra の管理 API で client を登録する。最終形は Stellar が受付口と対応表を持つ)、同意画面で Profile を選ぶ。
+  link の同意は remember=false。すでに active なホームを持つ Profile は、選択できないか、エラー。
+- **unlink・停止・無効化** (Q9、Q21。D82・D91): unlink で署名は止まる。ただし、link の解除後、および Profile や所有者の停止・BAN 中でも、Delete と Undo だけは署名する
+  (対象は `/objects/{link_id}/…` 内の object)。BAN・停止は link を保留にするだけで、ID と世代は変えない (解除されれば署名も再開)。
+  Account の Deactivated は link を無効にし、再有効化しても link は復活しない (再度の同意が要る)。Hydra の revoke は、その (subject, client) の最後の active link を解除したときだけ best-effort で行う。
+- **D71 (8) との関係**: 「止めるのは署名と転送だけ」と「解除後に消した投稿は Delete は送らない (解除後は署名を使えないため)」のうち、後半の理由は D91 で変わった。
+  解除後も Delete と Undo の署名は可能になった。送るかどうかを決めるのは ShuttlePub である (D71 の該当箇所に注記を入れた)。
+- **relink の手順** (上の Scope の 1〜5): この grill では扱っていない。未決のまま (手順 1 の「旧 capability を失効」は、上の unlink の挙動に合わせて直す必要がある。直し方は未決)。
