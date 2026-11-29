@@ -193,7 +193,7 @@ Profile の domain block に当たる inbox の host は `inbox_not_allowed`。�
 
 **Answer**: A. 最初の単位からバッチに対応する。上限は設定値で、暫定は 20 件 (負荷試験で確定)。超過は RFC 9457 の 422 + `code: too_many_inboxes`。
 SLO (p99 100ms、エラー率 0.1% 未満) は要求あたりで測る (宛先数が上限以内の要求が対象)。エラー率の分子は 5xx と宛先ごとの
-`signing_unavailable`、分母は処理した署名要求の総数 (4xx と 429 は含めない)。上限を下げる変更は互換を壊す変更 (Q5。確定済み)。
+`signing_unavailable`、分母は処理した署名要求の総数。4xx と 429 は分子に含めない。測定区間は Q16 を参照する。上限を下げる変更は互換を壊す変更 (Q5。確定済み)。
 未確定なのは、暫定 20 件の最終値だけで、負荷試験で決める (Q20)。
 
 ## Q16b: 認可の照合の方式
@@ -248,17 +248,16 @@ aws-lc-rs 1.18.0 が 0.21ms。本番の SLO を認定するものではない。
 
 ### Q20c: 共有バケットの天井
 
-**Answer**: 当面は今の設計のまま。共有バケットのグローバル行のロック (約 1,200〜2,000 tx/s で直列化) への対策 (更新を最後の文にする、
+**Answer**: 当面は今の設計のまま。共有バケットのグローバル行のロック (約 1,200〜2,000 tx/s で直列化。実測したロック保持時間 0.5〜0.8ms からの推定値で、同時実行・ロック競合は未計測) への対策 (更新を最後の文にする、
 トークンをまとめて貸し出す、行を分割する) は先送りする。1,000 RPS が要るほどの active user は当面いない。再検討の契機は、負荷試験か運用の
 監視 (429 率、バケットのロック待ち) で天井に近づいたと分かったとき。
-注: ここでの約 1,200〜2,000 tx/s は、バケット行を更新する DB トランザクション (1 要求につき 1 回) の毎秒の数についての Q20 の計測値で、
-Q17 の署名/秒の設定値 (全体 1,000 署名/秒/コアなど) とは別の量。設定値の入れ方と最終値は、負荷試験で決める。
+(天井の推定値の説明は D90 を参照。署名/秒の設定値とは別の量。)
 
 ## Q21: unlink・停止の後の Delete と Undo
 
 **Answer**: A. link の解除後、および Profile や所有者の停止・BAN 中でも、Delete と Undo だけは署名する。対象はトークンの claim の
 `link_id` の名前空間 (`/objects/{link_id}/…`) 内の object に限る (actor 自体の Delete は受け付けない)。トークンが検証に通り、link が存在し、
-`link_id` が一致することを照合する (active かどうかは問わない)。レート制限 (Q17) を適用し、台帳 (Q18) と deletion marker (Q13) に記録する。
+`link_id` が一致することを照合する (active かどうかは問わない)。レート制限 (Q17) を適用し、台帳 (Q18) に記録する。deletion marker (Q13) は、署名した Delete の対象にだけ書く (Undo は台帳とレート制限の対象だが marker は書かない。Q21 の整合のための注記)。
 運営切断の後は client が削除されて refresh できず、残っている access token の有効期間 (1h) が上限。`link_inactive` と `profile_unavailable` の
 拒否は、Create・Update・Like・EmojiReact・Announce に限る。Q1 の「unlink で署名は止まる」への例外。
 
@@ -272,9 +271,11 @@ Q17 の署名/秒の設定値 (全体 1,000 署名/秒/コアなど) とは別�
 
 - 「写しに commit・checksum を記録する手順」(P1-prerelease の判断保留。Q4 の本番公開の宣言までに決める)。
 - Q5 の暫定値 (併存期間・廃止手順) は、本番公開の直前に確定する。上限を下げる変更が互換を壊す変更であることは、確定済み (Q5・Q16)。未確定なのは、暫定 20 件の最終値だけで、負荷試験で決める (Q16・Q20)。
-- 暗号実装の移行の範囲と、`sign_as_profile` の置き換えの帰属 (K2 の grill `key-lifecycle`)。
+- `sign_as_profile` の置き換えの帰属 (K2 の grill `key-lifecycle`。Q19)。
+- 暗号実装 (aws-lc-rs) の移行範囲 (K2 の grill と署名 API の単位で決める。Q20b)。
+- body の転送表現 (JSON オブジェクトか base64 か)。json に明示がない。契約の正本を書く単位で確定する。
 - Q21 の実装時の確認事項 1 の、client 削除後の origin の照合の方法。
-- Q10 の最終形 (Stellar の open registration。詳細設計は Stellar 側で行う。Emumet の単位ではない)。
+- Stellar の open registration の詳細設計 (Q10 の最終形。Stellar 側で行う。Emumet の単位ではない)。
 - 転送の許可を `emumet:receive.inbox` に置き換える作業 (別単位。設計は未決)。
 - 実装時の確認事項 (各回答に記載): remembered consent、並行 refresh、JWKS の初回取得、コード未交換の link、同意画面の変更範囲、
   JSON の重複キー、`object.type` の範囲、EmojiReact と Like の shape、sharedInbox の host、URL の長さ・ポート、ShuttlePub 側のタイムアウト、

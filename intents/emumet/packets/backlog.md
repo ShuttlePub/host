@@ -206,6 +206,7 @@ packet 起こしは `architecture-foundation` から。
 grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json)、人が読む整理は [2026-11-29-signing-api-grill.md](../interview/2026-11-29-signing-api-grill.md)) で決めた内容から切り出す単位の候補。
 決定は [2026-11-29-emumet-signing-api.md](../../shuttlepub/decisions/2026-11-29-emumet-signing-api.md) (D77-D91)。**ここに書くのは記録にある範囲だけで、単位の名前は仮**
 (packet 化のときに確定する)。packet・issue は未作成。
+各単位の範囲と未決の参照先は signing-api.json の質問 ID で、packet 化のときは該当する回答を読む。
 
 **実装の順序 (D89、Q19)**: 先行単位 `event-store-revision-integrity` と `key-lifecycle-k2` は、互いに独立なので並行してよい。署名 API (`signing-api`) は、この 2 つの後。
 `object-proxy`、`link-consent-flow`、`api-error-problem-json`、`post-relay-receive-scope` と、署名 API との前後関係は、記録にない (packet 化のときに決める)。ただし `object-proxy` の完成は、本番公開の宣言の前提条件 (D79)。
@@ -217,7 +218,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 - **問題**: origin/main `439f747` の調査で、イベントストアの連番性・集約内のコミット順・projection の反映済みの保証が成立していない (反例はコードからの推論で、未再現)。
   署名 API の認可の照合 (projection + 差分、fail closed) は、この修正に依存する。
 - **範囲**:
-  1. 最初に、反例をテストで再現し、独立にレビューする (high-reasoning)。
+  1. 最初に、反例をテストで再現し、独立にレビューする (high-reasoning)。確認事項: Account と Profile の projector が origin/main で同一 tx でないかを確認する (Advisor の確認では、ローカルの 1259c73 では同一 tx に見えた)。
   2. 集約ごとに連番 `stream_revision` を持つ。stream-head 行をロックして `head+1` で追記し、`UNIQUE(id, stream_revision)` を張る。全書き手 (復旧 CLI、移行を含む) をこの契約に乗せる。
   3. projection は、連続して適用済みの `applied_revision` を状態と原子的に保存し、欠落があれば進めない。seq の窓は合図に限り、追いつきは集約ごとの範囲読みで行う。既存の行を検査・再構築する。
   4. 照合は、projection・差分・head を同じスナップショットで比較し、欠落があれば拒否する。
@@ -244,12 +245,12 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 
 - **状態**: 候補 (未着手)。**依存の 2 単位 (上の 2 つ) の後に着手する** (D89)。
 - **出どころ**: grill 全体 (D77-D91)。
-- **範囲**: ShuttlePub 向けの代理署名 API。決定の要約は、D81 (認可の根拠)、D82 (認証・トークン)、D84 (署名方式と応答の形)、D85 (許可する type と宛先の検査)、D86 (エラーと再試行の分類)、
-  D87 (バッチ・SLO・照合・レート制限)、D88 (監査と台帳)、D89 (鍵の契約)、D91 (unlink・停止の後の Delete と Undo)。
+- **範囲**: ShuttlePub 向けの代理署名 API。細部の参照先は signing-api.json の次の回答: Q1・Q7・Q9 (認可・認証・トークン)、Q12・Q12b (署名方式と応答の形)、Q13・Q14 (許可する type と宛先の検査)、Q15 (エラーと再試行の分類)、
+  Q16・Q16b・Q17 (バッチ・SLO・照合・レート制限)、Q18 (監査と台帳)、Q19 (鍵の契約)、Q21 (unlink・停止の後の Delete と Undo)。
   経路には、本番公開までは版も unstable も付けない (D78)。旧 Account の署名 API の 410 ルートは、この単位で削除する (D77)。
   契約の正本 (本文・schema・fixture・署名ベクトル) は host の `intents/shuttlepub/contracts/` 配下に置く (ディレクトリ名は未決)。
-- **完了条件 (Q20、D90)**:
-  - 実装に入る前に、現行の経路で p99 と署名 1 件の処理時間を計測する (マイクロベンチは 2026-11-29 に実施済み。参考値は D90)。
+- **完了条件 (Q20)**:
+  - 実装に入る前に、現行の経路で p99 と署名 1 件の処理時間を計測する (マイクロベンチは 2026-11-29 に実施済み。参考値は Q20)。
   - 自動テスト: Host の導出ベクトルを入れた fixture、全 type の fixture と type ごとの最小 shape の検証、ShuttlePub のモックと Emumet の実装が同じ fixture を通る適合テスト、
     方式追加に備えた適合テスト (`scheme`・`scheme_not_supported`)、projection と再構成の一致の性質テスト、失効が署名中の鍵を追い越すときと壊れた鍵の行の挙動。
   - 負荷試験で SLO (p99 100ms、エラー率 0.1% 未満) を満たし、暫定値 (バッチの上限 20、共有バケットの持続・バースト、鍵のキャッシュの上限・TTL、台帳の保管 90 日の行数見積もり) を確定して記録に反映する。
@@ -257,7 +258,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
   - 台帳 (または deletion marker) の同期書き込みが失敗したら、署名を拒否して `signing_unavailable`。
 - **本番公開前の QA (D41) に回す**: RFC 9421 の既存の署名処理が本文 digest を束縛していない点の確認 (方式追加の時)、Misskey・Sharkey・Akkoma の受信対応 (Cavage `rsa-sha256`、Ed25519、RFC 9421)。
 - **依存**: `event-store-revision-integrity`、`key-lifecycle-k2`。link のトークン (`link-consent-flow`) との前後関係は、記録にない。
-- **未決・実装時の確認**: [grill の記録](../interview/2026-11-29-signing-api-grill.md) の「残っている未決・保留」と、各回答の実装時の確認事項 (Q21 の origin の照合と Account の Deactivated を含む)。
+- **未決・実装時の確認**: signing-api.json の各回答の「実装時の確認事項」(Q21 の origin の照合と Account の Deactivated を含む)。body の転送表現 (JSON オブジェクトか base64 か) は json に明示がなく、契約の正本を書く単位で確定する。
 
 ### `object-proxy`
 
@@ -306,8 +307,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 
 - **Stellar の open registration** (D83 の最終形): 受付口と対応表は Stellar が持つ。引き継ぐリスク 5 点 (似た origin による同意フィッシング、大量登録と使われない client の掃除、`redirect_uris` の正規化の検証漏れ、
   悪意ある client への対処が事後になること、対策案) は、[決定](../../shuttlepub/decisions/2026-11-29-emumet-signing-api.md) の D83 に記録した。
-- **ShuttlePub 側の導入手順は、この grill の対象外**: ここで決めたのは Emumet 側の署名 API の契約 (D78〜D91) だけで、ShuttlePub 側が D74 の最小版からどう導入するか (手順・時期) は決めていない (P1-prerelease・Q3・Q6a・Q8)。
-  ShuttlePub 側の D76 の (2) の単位で扱う。ShuttlePub のモックが、署名 API の契約の fixture を通ること (D78) は、この grill で決めた。
+- **ShuttlePub 側の導入手順と時期は、この grill の対象外** (P1-prerelease・Q3・Q6a・Q8)。ShuttlePub のモックが、署名 API の契約の fixture を通ること (D78) は、この grill で決めた。
 - **運営者の作業 (単位ではない)**: 本番公開の宣言 (D79。前提条件 6 つ) は、運営者が host に決定記録として commit する。
 
 ## 初回リリース (publish 対象外の運用作業)
