@@ -253,6 +253,10 @@ packet 起こしは `architecture-foundation` から。
 - **区別の注記**: grill (key-lifecycle の Q1・Q5・Q15) が裏付けているのは、現在の配送種別 (5 種) と、鍵変更時の Update(Person) まで。表示名・アイコンの変更時の配送は、grill で決めたものではない別の候補 (事前調査で見つけたもの)。
 - **完了条件**: 未定。
 
+### `shuttlepub-instance-keyid-refetch` (仮)
+
+- ShuttlePub repo、未決: 置き場所と細則、出典 Q16b ([key-lifecycle.json](../interviews/key-lifecycle.json))。知らない keyId を受けたら instance actor 文書を取り直す処理 (D96)。packet・issue は未作成。
+
 ## 候補 (署名 API の grill、2026-11-29)
 
 grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json)、人が読む整理は [2026-11-29-signing-api-grill.md](../interview/2026-11-29-signing-api-grill.md)) で決めた内容から切り出す単位の候補。
@@ -293,6 +297,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
   既存の `sign_as_profile` は毎回 KDF で復号しており、ADR 0003 の方針と矛盾する。
 - **決定の参照先**: 決定の索引は [2026-11-29-emumet-key-lifecycle.md](../../shuttlepub/decisions/2026-11-29-emumet-key-lifecycle.md) (D92〜D101)。`sign_as_profile` の置き換えの帰属は K2 (key-lifecycle Q1)。暗号実装 (aws-lc-rs) への移行の範囲と鍵長は、key-lifecycle の Q12・Q13。instance 鍵のローテーションは Q16 (post-relay の契約に、知らない keyId を受け取ったら instance actor 文書を取り直す、を加える)。
 - **未決**: Q16 の ShuttlePub 側の取り直しの実装を、どの単位に置くか (記録にない)。
+  **解決: Q16b** ([key-lifecycle.json](../interviews/key-lifecycle.json)): ShuttlePub repo の別単位で扱う (下の `shuttlepub-instance-keyid-refetch` (仮))。この単位 (K2 本体) の完了条件は Emumet 側の挙動まで (事前公開の間は新しい鍵で署名しない、post-relay を止めない、retired から revoked への遷移、待ち時間と保持期間が設定値、契約の写しと整合)。15 分・7 日の決め直しは、K2 本体の完了に含めない (ShuttlePub の受け口ができた後に、その単位か連合 E2E で行う。本番公開の前に一度、両側がそろった状態で切り替えを確認する)。
 - **依存**: K2 本体は、なし (`event-store-revision-integrity` と並行してよい)。K2 運営画面は、`auth-renewal-mfa` の完了後。本番公開の宣言の前提条件 (D79 の 6) は、K2 本体と K2 運営画面の両方の完了と読む (key-lifecycle Q15)。署名 API は、K2 本体が完了すれば着手できる。
 - **完了条件**: key-lifecycle の Q15 を参照 (K2 本体: 自動テスト、E2E、計測、インシデント対応の手順書、運営向けの管理 API。K2 運営画面: 鍵管理画面と admin の MFA の必須化)。
 

@@ -1,7 +1,7 @@
 # Interview: key-lifecycle grill (2026-11-29)
 
 chat-first の grill セッションで記録。CLI セッション記録:
-`intents/emumet/interviews/key-lifecycle.json` (Q1〜Q16)。
+`intents/emumet/interviews/key-lifecycle.json` (Q1〜Q16、Q16b)。
 この文書は、人が読むための整理である。**正は json の回答 (補足の節を含む)**。食い違いがあれば json が正。
 各回答の細部 (手順の各段階、調査結果、ソースの行番号、ユーザーとのやり取り、暫定値) は、ここには写さず、json を読む。
 
@@ -85,6 +85,10 @@ D79 の前提 (6) は、両方の完了と読む。署名 API は、K2 本体が
 
 A (事前公開型). 新しい鍵を `publicKey` の配列に加えて公開 → キャッシュが切れるまで待つ → 切り替え → 保持期間のあとに revoked。ロックは使わない。
 post-relay の契約に、知らない keyId を受け取ったら instance actor 文書を取り直す、を加える。Q4 の単一オブジェクトの決定は Profile actor に限る。→ D94、D96
+
+### Q16b: instance 鍵の取り直しの担当と、15 分・7 日の決め直し
+
+A. ShuttlePub 側の取り直しの実装と細則は、ShuttlePub repo の別単位で扱う。K2 本体の完了条件は Emumet 側の挙動まで。15 分・7 日の決め直しは、K2 本体の完了に含めず、ShuttlePub の受け口ができた後に行う。→ D96
 
 ## 未決として残したもの
 
