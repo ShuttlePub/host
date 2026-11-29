@@ -179,6 +179,7 @@
   新規受付のみに効き、受理済み job/再試行/承認済み送信は止めない (S1 の緊急停止ではない)。
   有効化前に additive migration 適用、S1 配送/maintenance の deploy、DB ボリュームの最新容量 sample、
   `POST_RELAY_ALLOWED_ORIGINS`、instance 鍵、owner 承認済み home link を揃える。有効化自体は別の deploy 判断。
+  (→ 2026-11-29 の訂正を参照: `POST_RELAY_ALLOWED_ORIGINS` の「link 登録の許可」という用途は廃止する。転送先の適格性の検証 (SSRF・DNS) は残す。末尾の追記を参照)
 - **URL 上限の分離 (転送 2048 / 旧関係 1024)**: 転送契約の actor・Activity ID・鍵 ID・実検証 owner は URL_MAX=2048。
   旧 social-graph の型/DB 制約は 1024 byte のまま変更しない。1024 超は旧関係の変更/receipt を行わずに転送だけ継続し
   (400 にも他人名義の関係作成にもしない)、1025–2048 の Activity ID は envelope でそのまま、2048 超は null。
@@ -263,3 +264,19 @@ I1 の PR 説明などにあった「運用上の安全弁」という説明は�
   [docs/post-relay-operations.md](https://github.com/ShuttlePub/Emumet/blob/5b0b7b53718cb5181e903efb46515404e2346fe9/docs/post-relay-operations.md)
   に収録 (host 配下の docs ではない)。required intent_tree/closeout_learning は本記録と acceptance に書き戻し、
   packet の nested 宣言は値を変えず root に移すことで CLI 0.27.1 の読み飛ばしを解消する。
+
+## 追記 (2026-11-29): 署名 API の grill (session `signing-api`) との関係
+
+決定: [shuttlepub の decisions/2026-11-29-emumet-signing-api.md](../../../shuttlepub/decisions/2026-11-29-emumet-signing-api.md) (D77-D91)。正: `intents/emumet/interviews/signing-api.json`。上の本文は 2026-11-29 より前の記録として残す。
+
+- **`POST_RELAY_ALLOWED_ORIGINS`** (Q10。D83): 「link 登録の許可」という用途は廃止する。link は同意フロー (OAuth) でのみ作り、origin は Hydra の client の `metadata.origin` で決まる。
+  本人の同意と、運営者が登録した client で足りる。**転送の送信先としての適格性の検証 (SSRF・DNS) は、今のまま残す**。
+  転送の許可を `emumet:receive.inbox` (scope) に置き換える作業は、**別単位**で、この grill では詳細を決めていない (未決)。
+  それまで、D68 の有効化の条件にある「許可 origin」は、現状の設定のまま。
+- **共有トークンバケット** (Q17。D87): 上の「共有予算」の PostgreSQL の共有バケット (global 1,000/s、Profile 200/s、未リンク専用) を、署名 API のレート制限 (署名 1 件を 1 単位とする、link 単位と全体の 2 段)
+  でも再利用する (DB の更新は 1 要求につき 1 回)。署名 API の暫定値は link 単位が持続 100 件/秒・バースト 1,000 件、全体が 1,000 件/秒で、負荷試験で確定する。
+  グローバル行のロックによる天井 (約 1,200〜2,000 tx/s で直列化) への対策は先送りした (Q20c。D90)。
+- **監査** (Q18。D88): 署名 API の台帳 (Activity 1 件につき 1 行、digest のみ、既定 90 日) は、上の D64 の「件数比例の行を残さない」からの意図した逸脱。
+  集計と拒否の事象行は 30 日 (D64 に揃える)。D64 の隔離と監査そのものは変えない。
+- **revision 整合性** (Q16b。D87): S1 の送信許可の照合も、署名 API と同じ方式 (projection + 差分、fail closed) に置き換える対象。前提は先行単位「イベントストアの revision 整合性の修正」。
+- **暗号実装** (Q20b。D89): 署名の暗号実装は aws-lc-rs に移行する。post-relay の外側署名 (instance 鍵) を移行の範囲に含めるかは、K2 の grill で決める (未決)。
