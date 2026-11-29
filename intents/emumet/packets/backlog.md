@@ -209,6 +209,14 @@ packet 起こしは `architecture-foundation` から。
 - **出どころ**: grill session `key-lifecycle` の Q1 の事前調査 ([key-lifecycle.json](../interviews/key-lifecycle.json))。K2 とは別の課題 (K2 の範囲には含めない)。
 - **完了条件**: 未定。
 
+### `actor-context-jsonld-check`
+
+- **状態**: 候補 (未着手。packet・issue は未作成。記録のみ)
+- **問題**: Iceshrimp .NET は、JSON-LD を展開してから取り込む (`ActivityFetcherService.cs:155-157`)。Emumet の現在の `@context` は、`https://w3id.org/security/v1#publicKey` だけを宣言し、security/v1 の context は含めていない (`kernel/src/activitypub.rs:174-179`)。そのため、鍵を読めない可能性がある (推測)。
+  `assertionMethod` に必要な context (cid/v1 など) を加えたときの影響も含めて、連合 E2E で確認する。
+- **出どころ**: grill session `key-lifecycle` の Q4 の事前調査 ([key-lifecycle.json](../interviews/key-lifecycle.json))。
+- **完了条件**: 未定。
+
 ## 候補 (署名 API の grill、2026-11-29)
 
 grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json)、人が読む整理は [2026-11-29-signing-api-grill.md](../interview/2026-11-29-signing-api-grill.md)) で決めた内容から切り出す単位の候補。
