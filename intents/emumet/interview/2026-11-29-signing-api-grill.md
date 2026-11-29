@@ -125,8 +125,9 @@ Account の Deactivated は link を無効にし、再有効化しても復活�
 
 **Answer**: A (暫定と最終形を分ける)。
 
-- 暫定 (Stellar ができるまで): 運営者が Hydra の管理 API で client を登録する (`register-hydra-client.ts` と同じ方式)。
-  scope の固定、`skip_consent=false`、grant は authorization_code と refresh_token のみ、`metadata.origin`。
+- 暫定 (Stellar ができるまで): 運営者が Hydra の管理 API で client を登録する。署名用の client の要件は、運営者だけが登録する、scope は固定、
+  `skip_consent=false`、grant は authorization_code と refresh_token の 2 つだけ、`metadata.origin` は必須。
+  既存の `register-hydra-client.ts` は `skip_consent: true` なので、参考にするのは管理 API の呼び方だけで、設定の値は同じにしない。
   対応表の正本は client の `metadata.origin`。受付口は作らない。
 - 最終形: Stellar が open registration の受付口と対応表を持つ。Emumet は「検証済みの origin」として受け取るだけ (D52)。
 - `POST_RELAY_ALLOWED_ORIGINS` の「link 登録の許可」という用途は廃止する。SSRF・DNS の適格性検証は残す。
@@ -153,8 +154,11 @@ Digest (`SHA-256=<base64>`) は Emumet が計算する。方式を差し替え�
 
 ## Q12b: 応答の形
 
-**Answer**: A. 応答の宛先ごとに `inbox`、`scheme`、`key_id`、`valid_until` (暫定 60 秒)、`headers` (`Host` 以外の全ヘッダ)。
-ShuttlePub は `headers` を解釈せずそのまま付け、`scheme` と `key_id` を意味づけに使わない。要求に省略可の `scheme`
+**Answer**: A. 応答の宛先ごとに `inbox`、`scheme`、`key_id`、`valid_until`、`headers` (`Host` 以外の全ヘッダ)。
+`inbox` は要求の canonical な URL を同じ文字列で返し、ShuttlePub はその URL にそのまま POST する。
+ShuttlePub は `headers` を解釈せずそのまま付け、`scheme` と `key_id` を意味づけに使わない。
+`valid_until` は Emumet が決める送信期限で、ShuttlePub は期限を過ぎたら再署名する (この義務は確定)。期限の長さ (現行は署名から 60 秒) は
+暫定の提案値で、契約の定数として確定する (義務とは別)。要求に省略可の `scheme`
 (未対応は宛先ごとに `scheme_not_supported`)。`Date` は宛先ごとの署名時点の時刻 (NTP は Emumet の運用要件)。
 `Host` の導出の差異 (ポートの省略・IDN・末尾のドット) は、fixture の導出ベクトルで押さえる (Q20)。
 方式追加時に直す点: Emumet の既存の RFC 9421 の署名処理 (`driver/src/http_signing/signer.rs`) は本文 digest を束縛していない
@@ -165,8 +169,8 @@ ShuttlePub は `headers` を解釈せずそのまま付け、`scheme` と `key_i
 **Answer**: A. 最初の単位で、Create・Update・Delete・Like・EmojiReact・Announce・Undo の全 type を許可する。
 引用は、引用フィールドを持つ Create(Note)。Delete は署名時に deletion marker (`object_id / profile_id / link_id / deleted_at`、冪等) を記録する。
 marker を読む object プロキシは別単位 (Q4 の前提条件 5)。共通の検証: 64KiB 以下の JSON オブジェクト、`actor` とトークンの claim の一致、
-`id` が `https://{emumet}/objects/{link_id}/{local-id}` で `link_id` が claim と一致、type の許可リスト、Create/Update の `object.id` の名前空間と
-`attributedTo`、内容の意味は検証しない (ADR 0003)。要求は `{body, inboxes, scheme?}` で、`profile_actor` と `link_id` は持たない
+`id` が `https://{emumet}/objects/{link_id}/{local-id}` で `link_id` が claim と一致し、すべての Activity で `local-id` が URL-safe な単一のセグメント、type の許可リスト。
+Create・Update は、`object.id` が同じ link の名前空間に属し、`attributedTo` が `actor` と一致すること。内容の意味は検証しない (ADR 0003)。要求は `{body, inboxes, scheme?}` で、`profile_actor` と `link_id` は持たない
 (トークンの claim が正)。実装時の確認: JSON の重複キー、`object.type` の範囲、EmojiReact と Like の shape (Misskey 互換)。
 
 ## Q14: 宛先 URL の検査
@@ -189,7 +193,8 @@ Profile の domain block に当たる inbox の host は `inbox_not_allowed`。�
 
 **Answer**: A. 最初の単位からバッチに対応する。上限は設定値で、暫定は 20 件 (負荷試験で確定)。超過は RFC 9457 の 422 + `code: too_many_inboxes`。
 SLO (p99 100ms、エラー率 0.1% 未満) は要求あたりで測る (宛先数が上限以内の要求が対象)。エラー率の分子は 5xx と宛先ごとの
-`signing_unavailable`、分母は処理した署名要求の総数 (4xx と 429 は含めない)。上限を下げる変更は互換を壊す変更 (Q5)。
+`signing_unavailable`、分母は処理した署名要求の総数 (4xx と 429 は含めない)。上限を下げる変更は互換を壊す変更 (Q5。確定済み)。
+未確定なのは、暫定 20 件の最終値だけで、負荷試験で決める (Q20)。
 
 ## Q16b: 認可の照合の方式
 
@@ -202,8 +207,8 @@ SLO (p99 100ms、エラー率 0.1% 未満) は要求あたりで測る (宛先�
 ## Q17: レート制限
 
 **Answer**: A (改訂あり)。署名 1 件 (宛先 1 つ) を 1 単位とするトークンバケット。link 単位と全体の 2 段。バッチは宛先数ぶんを一括で消費し、
-足りなければ要求全体を 429 `rate_limited` + `Retry-After` で拒否する。暫定値は、link 単位が持続 100 件/秒・バースト 1,000 件、
-全体が 1,000 件/秒。**改訂**: 状態の置き場所を、プロセス内から、既存の post-relay の PostgreSQL 共有トークンバケットの再利用に変更した
+足りなければ要求全体を 429 `rate_limited` + `Retry-After` で拒否する。暫定値は、全体が 1,000 署名/秒/コア (Q20b。aws-lc-rs を前提に維持する)、
+link 単位が持続 100 署名/秒・バースト 1,000 署名 (単位は署名数で、コア当たりかどうかは記録にない)。共有バケットへの値の設定方法と最終値は、負荷試験で決める (Q20)。**改訂**: 状態の置き場所を、プロセス内から、既存の post-relay の PostgreSQL 共有トークンバケットの再利用に変更した
 (DB の更新は 1 要求につき 1 回)。当初の「プロセス内」は、既存の共有バケットの見落としだった。
 
 ## Q18: 監査
@@ -211,8 +216,9 @@ SLO (p99 100ms、エラー率 0.1% 未満) は要求あたりで測る (宛先�
 **Answer**: A'. 成功は (link, 1 時間, Activity type) ごとの集計だけ。拒否は集計と、セキュリティ上意味のあるものだけ本文なしの事象行。
 集計はプロセス内に溜めて数秒ごとにまとめて書く (最善努力)。deletion marker は同期で書き、期限なし。読み出しは運営者用コマンド。
 **追加 (A')**: 署名した Activity の台帳 (Activity 1 件につき 1 行: activity_id、type、link_id、profile_id、本文の digest (SHA-256)、最初に署名した時刻、宛先数)。
-要求ごとに `ON CONFLICT` で upsert し、同期で書く。D64 の「件数比例の行を残さない」からの意図した逸脱。保管は既定 90 日
-(開いている通報が参照する行は通報が閉じるまで)。集計と事象行は 30 日。ユーザーの判断: HTTP 署名は配送時だけのもので、
+要求ごとに `ON CONFLICT` で upsert し、同期で書く (宛先数は累計)。D64 の「件数比例の行を残さない」からの意図した逸脱。
+台帳の保管は、既定 90 日 (設定値。開いている通報が参照する行は通報が閉じるまで)。Account や投稿を削除したあとも、保管期間内は証拠として残す。
+この点は、プライバシーの説明に記載する。集計と事象行は 30 日。ユーザーの判断: HTTP 署名は配送時だけのもので、
 言い分が食い違ったとき、取得して照合するだけでは真偽を決められない。中立な記録を持てるのは署名者の Emumet だけ。
 (訂正: 「DB の書き込みを足さない」は集計に限る)
 
@@ -238,13 +244,15 @@ aws-lc-rs 1.18.0 が 0.21ms。本番の SLO を認定するものではない。
 
 **Answer**: A. aws-lc-rs に移行する (最速、blinding、ML-DSA に対応、rsa crate には RUSTSEC-2023-0071 (Marvin))。
 全体上限 1,000 署名/秒/コアは aws-lc-rs を前提に維持する。移行の範囲 (Profile 鍵・instance 鍵・post-relay の外側署名の全部か) と
-`sign_as_profile` の置き換えは、K2 の grill と署名 API の単位で決める。
+`sign_as_profile` の置き換えとの関係は、K2 の grill (`key-lifecycle`) と署名 API の単位で決める。
 
 ### Q20c: 共有バケットの天井
 
 **Answer**: 当面は今の設計のまま。共有バケットのグローバル行のロック (約 1,200〜2,000 tx/s で直列化) への対策 (更新を最後の文にする、
 トークンをまとめて貸し出す、行を分割する) は先送りする。1,000 RPS が要るほどの active user は当面いない。再検討の契機は、負荷試験か運用の
 監視 (429 率、バケットのロック待ち) で天井に近づいたと分かったとき。
+注: ここでの約 1,200〜2,000 tx/s は、バケット行を更新する DB トランザクション (1 要求につき 1 回) の毎秒の数についての Q20 の計測値で、
+Q17 の署名/秒の設定値 (全体 1,000 署名/秒/コアなど) とは別の量。設定値の入れ方と最終値は、負荷試験で決める。
 
 ## Q21: unlink・停止の後の Delete と Undo
 
@@ -263,10 +271,11 @@ aws-lc-rs 1.18.0 が 0.21ms。本番の SLO を認定するものではない。
 ## 残っている未決・保留
 
 - 「写しに commit・checksum を記録する手順」(P1-prerelease の判断保留。Q4 の本番公開の宣言までに決める)。
-- Q5 の暫定値 (併存期間・廃止手順) と、Q16 の上限 (20) を下げる変更の扱い (本番公開の直前に確定)。
+- Q5 の暫定値 (併存期間・廃止手順) は、本番公開の直前に確定する。上限を下げる変更が互換を壊す変更であることは、確定済み (Q5・Q16)。未確定なのは、暫定 20 件の最終値だけで、負荷試験で決める (Q16・Q20)。
 - 暗号実装の移行の範囲と、`sign_as_profile` の置き換えの帰属 (K2 の grill `key-lifecycle`)。
 - Q21 の実装時の確認事項 1 の、client 削除後の origin の照合の方法。
-- Q10 の最終形 (open registration) と、転送の許可を `emumet:receive.inbox` に置き換える作業 (別単位)。
+- Q10 の最終形 (Stellar の open registration。詳細設計は Stellar 側で行う。Emumet の単位ではない)。
+- 転送の許可を `emumet:receive.inbox` に置き換える作業 (別単位。設計は未決)。
 - 実装時の確認事項 (各回答に記載): remembered consent、並行 refresh、JWKS の初回取得、コード未交換の link、同意画面の変更範囲、
   JSON の重複キー、`object.type` の範囲、EmojiReact と Like の shape、sharedInbox の host、URL の長さ・ポート、ShuttlePub 側のタイムアウト、
   キャッシュの上限・TTL、台帳の保管 90 日の行数、拒否の事象行の上限。

@@ -70,5 +70,5 @@ StellarAccount イベント定義(host, client_id, access_token, refresh_token)�
   (対象は `/objects/{link_id}/…` 内の object)。BAN・停止は link を保留にするだけで、ID と世代は変えない (解除されれば署名も再開)。
   Account の Deactivated は link を無効にし、再有効化しても link は復活しない (再度の同意が要る)。Hydra の revoke は、その (subject, client) の最後の active link を解除したときだけ best-effort で行う。
 - **D71 (8) との関係**: 「止めるのは署名と転送だけ」と「解除後に消した投稿は Delete は送らない (解除後は署名を使えないため)」のうち、後半の理由は D91 で変わった。
-  解除後も Delete と Undo の署名は可能になった。送るかどうかを決めるのは ShuttlePub である (D71 の該当箇所に注記を入れた)。
+  解除後も Delete と Undo の署名は可能になった。送るかどうかを決めるのは ShuttlePub で、送信の義務は新設しない (D71 の該当箇所に注記を入れた)。「Tombstone を返すだけで Delete は送らない」は、もう一律の送信禁止ではない。
 - **relink の手順** (上の Scope の 1〜5): この grill では扱っていない。未決のまま (手順 1 の「旧 capability を失効」は、上の unlink の挙動に合わせて直す必要がある。直し方は未決)。

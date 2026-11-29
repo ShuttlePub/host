@@ -236,7 +236,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
   K2 で決まる鍵のモデルは、複数の鍵、scheme ごとの unique、鍵ごとの keyId、旧鍵の公開を重ねる期間、actor 文書での複数鍵の公開、Profile 鍵の `PreparedSigner` キャッシュ。
 - **背景 (Q19 の調査)**: Profile 鍵は DB で 1 Profile あたり active 1 本に制限されている (部分 unique index)。`key_id_uri` は Profile ごとの固定値。
   既存の `sign_as_profile` は毎回 KDF で復号しており、ADR 0003 の方針と矛盾する。
-- **未決 (`key-lifecycle` の grill で決める)**: `sign_as_profile` の置き換えを、この単位と署名 API のどちらに置くか。暗号実装 (aws-lc-rs) への移行の範囲 (Profile 鍵・instance 鍵・post-relay の外側署名の全部か)。
+- **未決**: `sign_as_profile` の置き換えを、この単位と署名 API のどちらに置くか (`key-lifecycle` の grill で決める。Q19)。暗号実装 (aws-lc-rs) への移行の範囲 (Profile 鍵・instance 鍵・post-relay の外側署名の全部か) と、`sign_as_profile` の置き換えとの関係 (K2 の grill (`key-lifecycle`) と署名 API の単位で決める。Q20b)。
 - **依存**: なし。`event-store-revision-integrity` と並行してよい。本番公開の宣言の前提条件 (D79 の 6)。
 - **完了条件**: 未定 (`key-lifecycle` の grill の後に決める)。
 
@@ -276,7 +276,9 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
   origin は client の `metadata.origin` から決め、同意画面で Profile を選ぶ。link の同意は remember=false。最初は `trust_mode=3` の束を付与する。すでに active なホームを持つ Profile は、選択できないか、エラー。
   E2E は、Hydra 上のテスト client (運営者登録と同じ方式) に書き換える。
   **FE の作業を含める**: shuttlepub-frontends の `apps/emumet-web` の同意画面に、Profile 選択を足す (変更の範囲は実装時の確認事項)。
-  運営者による client 登録は、暫定では Hydra の管理 API (`register-hydra-client.ts` と同じ方式)。
+  運営者による client 登録は、暫定では Hydra の管理 API で行う。署名用の client の要件は、運営者だけが登録する、scope は固定、`skip_consent=false`、grant は authorization_code と refresh_token の 2 つだけ、`metadata.origin` は必須。
+  既存の `register-hydra-client.ts` は `skip_consent: true` なので、参考にするのは管理 API の呼び方だけで、設定の値は同じにしない。
+  **`POST_RELAY_ALLOWED_ORIGINS` を link 登録の許可に使わない** (その用途は廃止する。link の origin は client の `metadata.origin` から決まる)。転送の許可の置き換えは `post-relay-receive-scope` で行う。
 - **実装時の確認事項**: 承認後にコードが交換されないときに残る link の扱い、同意画面の変更範囲、remembered consent、並行 refresh の競合、JWKS の初回取得。
 - **依存**: 記録にない (packet 化のときに決める)。
 - **完了条件**: 未定。
@@ -294,8 +296,9 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 
 - **状態**: 候補 (未着手。詳細は未決)
 - **出どころ**: Q10 (D83)。
-- **範囲 (記録にある範囲)**: 転送の許可 (現行は `POST_RELAY_ALLOWED_ORIGINS`) を、`emumet:receive.inbox` (scope) に置き換える。`POST_RELAY_ALLOWED_ORIGINS` の「link 登録の許可」という用途は廃止する (署名 API の grill で決定)。
-  転送の送信先としての適格性の検証 (SSRF・DNS) は残す。この単位の設計は、grill では決めていない。
+- **範囲 (記録にある範囲)**: 転送の許可 (現行は `POST_RELAY_ALLOWED_ORIGINS`) を、`emumet:receive.inbox` (scope) に置き換える作業を残す。
+  `POST_RELAY_ALLOWED_ORIGINS` の「link 登録の許可」という用途は、`link-consent-flow` で使わなくなる (署名 API の grill で決定)。
+  **転送先の SSRF・DNS の適格性の検証は維持する**。この単位の設計 (置き換えの方法・移行) は、grill では決めていない。
 - **依存**: 記録にない。
 - **完了条件**: 未定。
 
@@ -303,8 +306,8 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 
 - **Stellar の open registration** (D83 の最終形): 受付口と対応表は Stellar が持つ。引き継ぐリスク 5 点 (似た origin による同意フィッシング、大量登録と使われない client の掃除、`redirect_uris` の正規化の検証漏れ、
   悪意ある client への対処が事後になること、対策案) は、[決定](../../shuttlepub/decisions/2026-11-29-emumet-signing-api.md) の D83 に記録した。
-- **ShuttlePub 側**: D74 の最小版の認証 (自分の鍵での HTTP 署名と静的な許可) から、D82 の OAuth へいつ切り替えるかは未決 (ShuttlePub 側の D76 の (2) の単位で決める)。
-  ShuttlePub のモックは、署名 API の契約の fixture を通る (D78)。
+- **ShuttlePub 側の導入手順は、この grill の対象外**: ここで決めたのは Emumet 側の署名 API の契約 (D78〜D91) だけで、ShuttlePub 側が D74 の最小版からどう導入するか (手順・時期) は決めていない (P1-prerelease・Q3・Q6a・Q8)。
+  ShuttlePub 側の D76 の (2) の単位で扱う。ShuttlePub のモックが、署名 API の契約の fixture を通ること (D78) は、この grill で決めた。
 - **運営者の作業 (単位ではない)**: 本番公開の宣言 (D79。前提条件 6 つ) は、運営者が host に決定記録として commit する。
 
 ## 初回リリース (publish 対象外の運用作業)
@@ -325,6 +328,8 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
     (ShuttlePub の受け口がまだなく、オンにしても送信が失敗して隔離に溜まるだけになる) を、リリースノート
     (GitHub Release の本文) に書く。どちらの場合も、この項目の完了時にどちらだったかを記録する。
     オフのまま出した場合は、受け口の完了時にオンにする作業が roadmap の「転送の受け口」の完了条件に残る。
+  - **追記 (2026-11-29、署名 API の grill。Q4・P1-prerelease、D78・D79)**: 上の D68 のオン・オフに関係なく、GitHub Release の本文に「本番公開前の版は互換性を保証しない」と書く。
+    Emumet の初回リリース (CalVer タグ・GHCR 公開) は開発用の配布物で、互換性維持の起点ではない。
 - **依存**: `emumet-release-container` (完了)。D68 の判断には、ShuttlePub の転送の受け口 (roadmap P1) の状況の確認が要る。
 
 ## Deferred(open question 解消が先)

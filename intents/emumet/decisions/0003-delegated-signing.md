@@ -53,7 +53,7 @@ operator のプロダクト vision(2026-08-24 確認): Emumet は Google Workspa
     `attributedTo` 一致・ID が当該 link の namespace 内 / MVP で許可する Activity type
     のみ受理
   - 事前登録・digest 照合・履歴管理・内容の意味検証は行わない
-    (→ 2026-11-29 の訂正を参照: 署名した Activity の台帳 (本文なし、digest・時刻などだけ) を残す (D88)。内容の意味検証は行わない点は変わらない)
+    (→ 2026-11-29 の訂正を参照: 追加したのは、署名の後に、証拠用の台帳 (本文なし。digest・時刻などだけ) へ同期で記録することだけ (D88)。事前登録や、過去の digest との照合を署名の条件にするものではない。台帳と deletion marker 以外の履歴管理と事前照合は追加しない。内容の意味検証は行わない点も変わらない)
     (=「capability を持つ ShuttlePub はその Profile として投稿できる」という
     信頼委譲を明示的に受け入れる。operator 判断 2026-08-24)
 - 鍵運用モデル: 起動時に KEK/マスターシークレットで unlock し、復号鍵はプロセス内の
@@ -165,14 +165,16 @@ shuttlepub domain の decisions/2026-11-21-emumet-p1-open-items.md (D61-D66) と
   当面は Cavage `rsa-sha256` で、署名対象は `(request-target) host date digest` ちょうど。全 type (Create・Update・Delete・Like・EmojiReact・Announce・Undo) を許可する。
 - **バッチ** (Q16。D87): 上の 2026-11-18 の追記の「バッチ化」を、最初の単位から実装する (暫定の上限 20)。宛先の検査は文法と方針だけ (Q14。D85)。
 - **deletion marker** (Q13、Q18。D85・D88): 署名した Delete について、署名の前に同期で記録する (冪等、期限なし)。object プロキシが読む。
-- **台帳** (Q18。D88): 本文は保存しないまま、署名した Activity の台帳 (activity_id、type、link_id、profile_id、本文の digest (SHA-256)、最初に署名した時刻、宛先数) を残す。
-  既定 90 日。上の「事前登録・digest 照合・履歴管理は行わない」を、この点で訂正する。「内容の意味検証は行わない」は変えない。
+- **台帳** (Q18。D88): 本文は保存しないまま、署名した Activity の台帳 (activity_id、type、link_id、profile_id、本文の digest (SHA-256)、最初に署名した時刻、宛先数 (累計)) を、証拠用に同期で記録する。
+  上の「事前登録・digest 照合・履歴管理は行わない」の訂正の対象は、この台帳への記録だけ。台帳は証拠として残すもので、事前登録や過去の digest との照合を署名の条件にしない。
+  台帳と deletion marker (Q13) 以外の履歴管理と事前照合は、追加しない。「内容の意味検証は行わない」は変えない。
+  保管は、既定 90 日 (設定値。開いている通報が参照する行は通報が閉じるまで)。Account や投稿を削除したあとも、保管期間内は証拠として残す。この点は、プライバシーの説明に記載する。
   「投稿コンテンツは Emumet に保存しない」は、この台帳が本文を含まないので維持する (deletion marker と、2026-11-21 の隔離の限定例外はそのまま)。
 - **unlink・停止の後** (Q21。D91): link の解除後、および Profile や所有者の停止・BAN 中でも、Delete と Undo だけは署名する (対象はトークンの claim の `link_id` の名前空間内)。
 - **サービス間認証** (Q10、Q11。D83): 上の 2026-11-18 の追記の「Emumet は client_id と ShuttlePub の origin の対応を持つ」は、暫定では Hydra の client の `metadata.origin` が正本
   (運営者が管理 API で登録)。最終形では Stellar が受付口と対応表を持つ。link は同意フローでのみ作る。
 - **鍵** (Q19、Q20b。D89): 既存の `sign_as_profile` の毎回 KDF の復号は、上の「鍵運用モデル」と矛盾している。Profile 鍵のキャッシュ (`PreparedSigner`、有界、TTL) で置き換える。
-  鍵の更新・失効の操作 (K2) は別単位で、範囲を Profile 鍵にも広げる。暗号実装は aws-lc-rs に移行する (範囲は K2 の grill で決める)。
+  鍵の更新・失効の操作 (K2) は別単位で、範囲を Profile 鍵にも広げる。暗号実装は aws-lc-rs に移行する (範囲は K2 の grill (`key-lifecycle`) と署名 API の単位で決める)。
 - **互換** (P1-prerelease、Q4、Q5。D78-D80): 本番公開 (運営者の宣言) までは、署名 API に版も unstable も付けず、互換を維持しない。
 - **エラー** (Q15。D86): RFC 9457 (`application/problem+json`)。所有者の停止の詳細は外に出さず、`profile_unavailable` に一本化する。
 - **SLO** (Q16、Q16b、Q17、Q20。D87・D90): 上の 2026-11-18 の「SLO (p99 100ms) は負荷試験で確かめる」を、要求あたりで測る形に具体化した。レート制限は署名 1 件を 1 単位とする。

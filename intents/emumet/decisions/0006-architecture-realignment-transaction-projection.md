@@ -296,6 +296,7 @@
 - **Stage 3 確定配置 (2026-08-14、PR #29 closeout より)**: `application::projection`
   に `AccountProjector` を新設し、調停は `ProjectAccountBatch` trait の
   `project_batch()` (poll 1回 = 窓再読 → fold → 書込み → checkpoint の1 transaction)
+  (→ 2026-11-29 の訂正を参照: 「同一 transaction」という記述は、現行の Account・Profile の projector と一致しない (Q16b)。末尾の訂正を参照)
   に集約した。driver は `PostgresProjectionStore` (checkpoint / seq 窓 / version-gated
   upsert の SQL)。server は `ProjectionWorker` + `ProjectionShutdown`
   (watch channel による graceful shutdown、poll interval は
@@ -305,6 +306,7 @@
     `ProjectAccountBatch` と同一の tailing プロトコル (checkpoint `profile_projector` /
     `metadata_projector`、WINDOW=100 / BATCH_LIMIT=1000、per-aggregate version 順 fold、
     savepoint 隔離、version-gated upsert、同一 tx) で動作。ProjectionWorker から
+    (→ 2026-11-29 の訂正を参照: version-gated upsert は完全に反映済みであることを保証せず、「同一 tx」という記述も現行の projector と一致しない (Q16b)。末尾の訂正を参照)
     Account → Profile → Metadata の順に起動
   - **cross-projector 規約 (重要)**: Profile/Metadata projector は fresh
     materialization (既存 projection なし) のとき、Created イベントの account_id から
