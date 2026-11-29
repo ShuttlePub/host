@@ -250,6 +250,7 @@ packet 起こしは `architecture-foundation` から。
 - **状態**: 候補 (未着手。packet・issue は未作成。記録のみ)
 - **内容**: Profile の表示情報を変更したとき (表示名・アイコンなど) の Update(Person) 配送。現状、Emumet が配送するのは Follow/Accept/Reject/Undo/Block の 5 種だけで、Profile を編集しても相手に通知されない (`kernel/src/entity/profile_graph/delivery_job.rs:18-26`)。K2 で作る Update(Person) の配送基盤を流用できる。
 - **出どころ**: grill session `key-lifecycle` の事前調査 (Q15 の記録)。
+- **区別の注記**: grill (key-lifecycle の Q1・Q5・Q15) が裏付けているのは、現在の配送種別 (5 種) と、鍵変更時の Update(Person) まで。表示名・アイコンの変更時の配送は、grill で決めたものではない別の候補 (事前調査で見つけたもの)。なお、この項目の追記は、親 (オーケストレータ) の指示によるもの。
 - **完了条件**: 未定。
 
 ## 候補 (署名 API の grill、2026-11-29)

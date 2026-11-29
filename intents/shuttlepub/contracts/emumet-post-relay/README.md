@@ -50,6 +50,6 @@ D61 (置き場所)・D62 (解除と送信開始)・D63 (除外条件)・D64 (30 
 決定: [../../decisions/2026-11-29-emumet-key-lifecycle.md](../../decisions/2026-11-29-emumet-key-lifecycle.md) (D92-D101。grill session `key-lifecycle`、質問 `Q13`・`Q16`)。
 
 - **instance 鍵の鍵長** (D100、Q13): instance 鍵は RSA-3072 にする。v1.md の「5. Outer signature」にある「RSA-2048 keys」は、これに合わせて直す。
-  v1.md の末尾に、同じ内容の注記を入れた (revision 3 の項目・経路・規則は変えていない)。
+  v1.md の末尾に、同じ内容の注記を入れた (旧本文・項目・経路は維持し、鍵長 (Q13) と受け手の規則 (未知 keyId の取り直し、Q16) は追記で変更した)。
 - **知らない keyId の扱い** (D96、Q16): 知らない keyId を受け取ったら、instance actor 文書を取り直す。ShuttlePub 側にも実装する。詳細な規則は未決 (v1.md の注記を参照)。
 - **触れていないもの**: Emumet 側にある契約の写しと checksum。写しに commit・checksum を記録する手順は、判断保留のまま (上の 2026-11-29 の追記を参照)。fixture と署名ベクトルの鍵長も、この追記では確認していない。

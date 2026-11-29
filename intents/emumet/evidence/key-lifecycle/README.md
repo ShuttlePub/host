@@ -30,9 +30,11 @@ Emumet の e2e (origin/main `439f747` の worktree) で、Profile 鍵の生成�
 | `poc-mastodon-result.txt`、`poc-iceshrimp-result.txt` | PoC の e2e テストの結果行 (4 件とも成功) |
 | `base-mastodon-result.txt`、`base-iceshrimp-result.txt` | 対照の e2e テストの結果行 |
 | `actor-mastodon.json`、`actor-iceshrimp.json` | PoC 時の Emumet の actor 文書 (公開鍵だけを含む) |
-| `evidence.sh` | `*-evidence.txt` と `actor-*.json` を作ったスクリプト (出力先は一時ディレクトリの絶対パスのまま) |
+| `evidence.sh` | 採取時の参考資料 (再実行を想定していない)。`*-evidence.txt` と `actor-*.json` を作ったスクリプトで、出力先は一時ディレクトリの絶対パスのまま |
 
 - `*-result.txt` は、テストログの結果行だけを抜き出したもの。ログの本文には、テスト用アカウントの認証情報が含まれるので、`test … ...` の行の後続のログは省略した (置き換えた旨を行内に書いた)。
 - 省略したもの: サーバー・コンテナ・ビルドのログ全体 (`*-server*.log` は合計 約 110MB、`*-container.log`、`*-web.log`、`*-sidekiq.log`、`build1.log`、`server1.log`)。
-- 観察した点 (原因は未調査): `base-mastodon-evidence.txt` の最後の確認は、`Emumet actor publicKeyPem` を OpenSSL で解釈できず失敗している。`base-iceshrimp-evidence.txt` では同じ確認が成功している。
+- 観察した点 (原因は未調査): 対照の 2 つの `base-*-evidence.txt` は、どちらも Mastodon 側と Iceshrimp 側の確認を両方含み、それぞれ一部の確認が失敗している。
+  - `base-mastodon-evidence.txt`: actor 文書の公開鍵 (`Emumet actor publicKeyPem`) は 2048 ビットとして読めている。失敗したのは、末尾の Iceshrimp の DB の鍵 (`user_publickey.keyPem`) の読み取り。
+  - `base-iceshrimp-evidence.txt`: actor 文書の公開鍵の読み取りが失敗している。Iceshrimp の DB の鍵は 2048 ビットとして読めている。
 - PoC の限界は、Q13 の回答に書いたとおり: 相手 actor の鍵は test-mode で注入している。Misskey と GoToSocial は実機で未確認 (連合 E2E で確認する項目)。
