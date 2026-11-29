@@ -201,6 +201,14 @@ packet 起こしは `architecture-foundation` から。
   `POST /api/v1/profiles/{nanoid}/links` の削除 (`link-consent-flow`)、Emumet の API 全体の RFC 9457 への置き換え (`api-error-problem-json`)。
   決定: [2026-11-29-emumet-signing-api.md](../../shuttlepub/decisions/2026-11-29-emumet-signing-api.md) (D77)。
 
+### `remote-get-signing`
+
+- **状態**: 候補 (未着手。packet・issue は未作成。記録のみ)
+- **問題**: リモートへの GET に署名していない (`resolver.rs:35,103-107`、`fetch.rs:16-27`)。Mastodon の authorized fetch が有効な相手では、Follow 送信時の宛先解決と、検証用の鍵の取得が失敗する可能性がある。
+  既定値と実機の挙動は未確認。連合 E2E の前に、確認と対応が必要。
+- **出どころ**: grill session `key-lifecycle` の Q1 の事前調査 ([key-lifecycle.json](../interviews/key-lifecycle.json))。K2 とは別の課題 (K2 の範囲には含めない)。
+- **完了条件**: 未定。
+
 ## 候補 (署名 API の grill、2026-11-29)
 
 grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json)、人が読む整理は [2026-11-29-signing-api-grill.md](../interview/2026-11-29-signing-api-grill.md)) で決めた内容から切り出す単位の候補。
