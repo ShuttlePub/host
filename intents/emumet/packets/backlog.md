@@ -196,6 +196,116 @@ packet 起こしは `architecture-foundation` から。
   `pending_challenge` の生成型と fixture、`environment_import` の変換。
 - **未決**: 6 と username の nullable について、既存のイベントをどう扱うか (DB を作り直すか、移行するか)。
 - **完了条件**: 未定 (着手時に grill か設計で決める)。
+- **追記 (2026-11-29、署名 API の grill)**: 上の 2 (旧 Account の署名 API の 410) は、新しい署名 API の単位 (下の `signing-api`) で消す (D77)。
+  grill で、次も互換を持たない方針 (P0) の対象になった。いずれもこの単位ではなく、下の該当の単位に含める:
+  `POST /api/v1/profiles/{nanoid}/links` の削除 (`link-consent-flow`)、Emumet の API 全体の RFC 9457 への置き換え (`api-error-problem-json`)。
+  決定: [2026-11-29-emumet-signing-api.md](../../shuttlepub/decisions/2026-11-29-emumet-signing-api.md) (D77)。
+
+## 候補 (署名 API の grill、2026-11-29)
+
+grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json)、人が読む整理は [2026-11-29-signing-api-grill.md](../interview/2026-11-29-signing-api-grill.md)) で決めた内容から切り出す単位の候補。
+決定は [2026-11-29-emumet-signing-api.md](../../shuttlepub/decisions/2026-11-29-emumet-signing-api.md) (D77-D91)。**ここに書くのは記録にある範囲だけで、単位の名前は仮**
+(packet 化のときに確定する)。packet・issue は未作成。
+
+**実装の順序 (D89、Q19)**: 先行単位 `event-store-revision-integrity` と `key-lifecycle-k2` は、互いに独立なので並行してよい。署名 API (`signing-api`) は、この 2 つの後。
+`object-proxy`、`link-consent-flow`、`api-error-problem-json`、`post-relay-receive-scope` と、署名 API との前後関係は、記録にない (packet 化のときに決める)。ただし `object-proxy` の完成は、本番公開の宣言の前提条件 (D79)。
+
+### `event-store-revision-integrity` (先行単位)
+
+- **状態**: 候補 (未着手)
+- **出どころ**: Q16b (D87)。ADR 0006 の訂正 ([0006](../decisions/0006-architecture-realignment-transaction-projection.md) の末尾)。
+- **問題**: origin/main `439f747` の調査で、イベントストアの連番性・集約内のコミット順・projection の反映済みの保証が成立していない (反例はコードからの推論で、未再現)。
+  署名 API の認可の照合 (projection + 差分、fail closed) は、この修正に依存する。
+- **範囲**:
+  1. 最初に、反例をテストで再現し、独立にレビューする (high-reasoning)。
+  2. 集約ごとに連番 `stream_revision` を持つ。stream-head 行をロックして `head+1` で追記し、`UNIQUE(id, stream_revision)` を張る。全書き手 (復旧 CLI、移行を含む) をこの契約に乗せる。
+  3. projection は、連続して適用済みの `applied_revision` を状態と原子的に保存し、欠落があれば進めない。seq の窓は合図に限り、追いつきは集約ごとの範囲読みで行う。既存の行を検査・再構築する。
+  4. 照合は、projection・差分・head を同じスナップショットで比較し、欠落があれば拒否する。
+  5. 性質テストで、projection と再構成の結果の一致を担保する。
+  - 対象の集約: Account・Profile・Metadata・AccountReport・ProfileTransferRequest。
+- **計測 (Q20、D90)**: この単位で、現行の経路と新しい方式の p99 を比較する (計測の 2 回目)。
+- **依存**: なし。`key-lifecycle-k2` と並行してよい。
+- **未決**: 署名 API・S1 の送信許可・link の登録/解除/移管の「全件の再構成の経路」を新しい方式に置き換える作業を、この単位に含めるか、別の単位にするか (Q16b は置き換えを決めたが、単位の切り方は記録にない)。
+- **完了条件**: 未定 (上の範囲と計測。packet 化のときに決める)。
+
+### `key-lifecycle-k2` (先行単位)
+
+- **状態**: 候補 (未着手)。詳細は別の grill (session `key-lifecycle`、未実施) で決める。
+- **出どころ**: Q19、Q20b (D89)。
+- **範囲 (記録にある範囲)**: K2 (鍵の更新・失効) の範囲は、instance 鍵だけでなく **Profile 鍵の更新・失効**にも広げる。
+  K2 で決まる鍵のモデルは、複数の鍵、scheme ごとの unique、鍵ごとの keyId、旧鍵の公開を重ねる期間、actor 文書での複数鍵の公開、Profile 鍵の `PreparedSigner` キャッシュ。
+- **背景 (Q19 の調査)**: Profile 鍵は DB で 1 Profile あたり active 1 本に制限されている (部分 unique index)。`key_id_uri` は Profile ごとの固定値。
+  既存の `sign_as_profile` は毎回 KDF で復号しており、ADR 0003 の方針と矛盾する。
+- **未決 (`key-lifecycle` の grill で決める)**: `sign_as_profile` の置き換えを、この単位と署名 API のどちらに置くか。暗号実装 (aws-lc-rs) への移行の範囲 (Profile 鍵・instance 鍵・post-relay の外側署名の全部か)。
+- **依存**: なし。`event-store-revision-integrity` と並行してよい。本番公開の宣言の前提条件 (D79 の 6)。
+- **完了条件**: 未定 (`key-lifecycle` の grill の後に決める)。
+
+### `signing-api`
+
+- **状態**: 候補 (未着手)。**依存の 2 単位 (上の 2 つ) の後に着手する** (D89)。
+- **出どころ**: grill 全体 (D77-D91)。
+- **範囲**: ShuttlePub 向けの代理署名 API。決定の要約は、D81 (認可の根拠)、D82 (認証・トークン)、D84 (署名方式と応答の形)、D85 (許可する type と宛先の検査)、D86 (エラーと再試行の分類)、
+  D87 (バッチ・SLO・照合・レート制限)、D88 (監査と台帳)、D89 (鍵の契約)、D91 (unlink・停止の後の Delete と Undo)。
+  経路には、本番公開までは版も unstable も付けない (D78)。旧 Account の署名 API の 410 ルートは、この単位で削除する (D77)。
+  契約の正本 (本文・schema・fixture・署名ベクトル) は host の `intents/shuttlepub/contracts/` 配下に置く (ディレクトリ名は未決)。
+- **完了条件 (Q20、D90)**:
+  - 実装に入る前に、現行の経路で p99 と署名 1 件の処理時間を計測する (マイクロベンチは 2026-11-29 に実施済み。参考値は D90)。
+  - 自動テスト: Host の導出ベクトルを入れた fixture、全 type の fixture と type ごとの最小 shape の検証、ShuttlePub のモックと Emumet の実装が同じ fixture を通る適合テスト、
+    方式追加に備えた適合テスト (`scheme`・`scheme_not_supported`)、projection と再構成の一致の性質テスト、失効が署名中の鍵を追い越すときと壊れた鍵の行の挙動。
+  - 負荷試験で SLO (p99 100ms、エラー率 0.1% 未満) を満たし、暫定値 (バッチの上限 20、共有バケットの持続・バースト、鍵のキャッシュの上限・TTL、台帳の保管 90 日の行数見積もり) を確定して記録に反映する。
+    SLO に届かない場合の逃げ道 (バッチの上限を下げる、台帳の書き込みを 1 要求 1 文にまとめる) は、そのときユーザーに確認する。
+  - 台帳 (または deletion marker) の同期書き込みが失敗したら、署名を拒否して `signing_unavailable`。
+- **本番公開前の QA (D41) に回す**: RFC 9421 の既存の署名処理が本文 digest を束縛していない点の確認 (方式追加の時)、Misskey・Sharkey・Akkoma の受信対応 (Cavage `rsa-sha256`、Ed25519、RFC 9421)。
+- **依存**: `event-store-revision-integrity`、`key-lifecycle-k2`。link のトークン (`link-consent-flow`) との前後関係は、記録にない。
+- **未決・実装時の確認**: [grill の記録](../interview/2026-11-29-signing-api-grill.md) の「残っている未決・保留」と、各回答の実装時の確認事項 (Q21 の origin の照合と Account の Deactivated を含む)。
+
+### `object-proxy`
+
+- **状態**: 候補 (未着手)。本番公開の宣言の前提条件 (D79 の 5)。
+- **出どころ**: Q13 (D85)、Q4 (D79)、ADR 0003。
+- **範囲 (記録にある範囲)**: `/objects/<link-id>/…` への GET への応答と、deletion marker の読み出し。ADR 0003 の透過リバースプロキシの方針 (document `id` と要求 URL の完全一致、`attributedTo` の正当性、upstream のリダイレクトは拒否) に従う。
+  deletion marker (`object_id / profile_id / link_id / deleted_at`) は、`signing-api` が署名した Delete について、署名の前に記録する (期限なし)。削除済み object の URL には Tombstone または 410 を返す (ADR 0003)。
+- **依存**: marker の書き込みは `signing-api`。この単位の詳細 (範囲・完了条件) は、grill では決めていない。
+- **完了条件**: 未定。
+
+### `link-consent-flow`
+
+- **状態**: 候補 (未着手)
+- **出どころ**: Q10、Q11、Q7、Q9 (D82・D83)。
+- **範囲**: link は同意フロー (authorization code) でのみ作る。`POST /api/v1/profiles/{nanoid}/links` を削除し、`GET` と `DELETE` は残す。承認時に同じ transaction で link を作り、claim (`link_id`、Profile の actor URL、scope) を付ける。
+  origin は client の `metadata.origin` から決め、同意画面で Profile を選ぶ。link の同意は remember=false。最初は `trust_mode=3` の束を付与する。すでに active なホームを持つ Profile は、選択できないか、エラー。
+  E2E は、Hydra 上のテスト client (運営者登録と同じ方式) に書き換える。
+  **FE の作業を含める**: shuttlepub-frontends の `apps/emumet-web` の同意画面に、Profile 選択を足す (変更の範囲は実装時の確認事項)。
+  運営者による client 登録は、暫定では Hydra の管理 API (`register-hydra-client.ts` と同じ方式)。
+- **実装時の確認事項**: 承認後にコードが交換されないときに残る link の扱い、同意画面の変更範囲、remembered consent、並行 refresh の競合、JWKS の初回取得。
+- **依存**: 記録にない (packet 化のときに決める)。
+- **完了条件**: 未定。
+
+### `api-error-problem-json`
+
+- **状態**: 候補 (未着手)
+- **出どころ**: Q15 (D86)。
+- **範囲**: Emumet の API 全体 (`/api/v1` を含む) のエラーを RFC 9457 (`application/problem+json`、拡張メンバー `code`) にそろえる。互換は持たない (P0)。shuttlepub-frontends の BFF のエラー処理の修正を含める。
+  作業単位を分けるときに、現行の `/api/v1` のエラーの形を確認する (Q15)。
+- **依存**: 記録にない。署名 API のエラー (D86) は、この単位の形に合わせる。
+- **完了条件**: 未定。
+
+### `post-relay-receive-scope`
+
+- **状態**: 候補 (未着手。詳細は未決)
+- **出どころ**: Q10 (D83)。
+- **範囲 (記録にある範囲)**: 転送の許可 (現行は `POST_RELAY_ALLOWED_ORIGINS`) を、`emumet:receive.inbox` (scope) に置き換える。`POST_RELAY_ALLOWED_ORIGINS` の「link 登録の許可」という用途は廃止する (署名 API の grill で決定)。
+  転送の送信先としての適格性の検証 (SSRF・DNS) は残す。この単位の設計は、grill では決めていない。
+- **依存**: 記録にない。
+- **完了条件**: 未定。
+
+### 他のドメインへの引き継ぎ (Emumet の単位ではない)
+
+- **Stellar の open registration** (D83 の最終形): 受付口と対応表は Stellar が持つ。引き継ぐリスク 5 点 (似た origin による同意フィッシング、大量登録と使われない client の掃除、`redirect_uris` の正規化の検証漏れ、
+  悪意ある client への対処が事後になること、対策案) は、[決定](../../shuttlepub/decisions/2026-11-29-emumet-signing-api.md) の D83 に記録した。
+- **ShuttlePub 側**: D74 の最小版の認証 (自分の鍵での HTTP 署名と静的な許可) から、D82 の OAuth へいつ切り替えるかは未決 (ShuttlePub 側の D76 の (2) の単位で決める)。
+  ShuttlePub のモックは、署名 API の契約の fixture を通る (D78)。
+- **運営者の作業 (単位ではない)**: 本番公開の宣言 (D79。前提条件 6 つ) は、運営者が host に決定記録として commit する。
 
 ## 初回リリース (publish 対象外の運用作業)
 
@@ -221,8 +331,8 @@ packet 起こしは `architecture-foundation` から。
 
 | feature | ブロッカー |
 |---|---|
-| post-relay | **P1 Emumet 側の実装・受入完了**: C0/K1/L1/Q1/S1/I1 はマージ済み (Emumet PR #115 `f8fe0b4`、#119 `24a65ae`、#120 `a625d59`、#122 `7efe25c`、#125 `e26fced`、#126 `b054788`)。B1 (issue #127) は PR #129・squash `5b0b7b5`、T1 (issue #128、モック受け手を使う E2E) は PR #130・squash `439f747` でマージ済み。転送契約などの基本方針は D61–D67 で確定。**残件**: K2 (鍵の更新・失効)、ShuttlePub 側の受け口、連合 E2E、署名 API と sharedInbox (P2/P3)。`POST_RELAY_INBOX_ENABLED` は既定オフとし、ShuttlePub の受け口・必要な運用準備・連合 E2E がそろったら有効化する (D68、host commit `da15c2e`)。**作業基盤の残件**: team-mode の `stalled-work` 診断が `shuttlepub` domain に設定された `solo-conductor` を unknown mode として拒否する既知の intent-cli / host team-mode 設定の問題。Emumet の製品不具合ではなく、未修正。 |
-| shuttlepub-link | 連携先との認証方式、ShuttlePub 本体側の実装状況。**再開条件: 同上 (C2 と同時)** (2026-08-12 grill) |
+| post-relay | **P1 Emumet 側の実装・受入完了**: C0/K1/L1/Q1/S1/I1 はマージ済み (Emumet PR #115 `f8fe0b4`、#119 `24a65ae`、#120 `a625d59`、#122 `7efe25c`、#125 `e26fced`、#126 `b054788`)。B1 (issue #127) は PR #129・squash `5b0b7b5`、T1 (issue #128、モック受け手を使う E2E) は PR #130・squash `439f747` でマージ済み。転送契約などの基本方針は D61–D67 で確定。**残件**: K2 (鍵の更新・失効。→ 2026-11-29 の訂正を参照: 範囲を Profile 鍵にも広げた。D89、上の `key-lifecycle-k2`)、ShuttlePub 側の受け口、連合 E2E、署名 API と sharedInbox (P2/P3)。`POST_RELAY_INBOX_ENABLED` は既定オフとし、ShuttlePub の受け口・必要な運用準備・連合 E2E がそろったら有効化する (D68、host commit `da15c2e`)。**作業基盤の残件**: team-mode の `stalled-work` 診断が `shuttlepub` domain に設定された `solo-conductor` を unknown mode として拒否する既知の intent-cli / host team-mode 設定の問題。Emumet の製品不具合ではなく、未修正。 |
+| shuttlepub-link | 連携先との認証方式、ShuttlePub 本体側の実装状況。**再開条件: 同上 (C2 と同時)** (2026-08-12 grill) (→ 2026-11-29 の訂正を参照: 認証方式は Hydra の OAuth で確定 (D82・D83)。link の作り方は上の `link-consent-flow`) |
 
 ## Host-only(publish 対象外)
 
