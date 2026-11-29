@@ -244,6 +244,7 @@
   **後退しない**。tail 読み出し → 投影書込み → checkpoint 更新は**同一
   transaction**。per-aggregate は version 順 fold + version gate で収束させ、
   書込みは per-aggregate savepoint で隔離 (他集約の wedge 防止)。
+  (→ 2026-11-29 の訂正を参照: 「窓再読 + version gate で収束する」は保証になっておらず、「同一 transaction」の記述も現行の Account・Profile の projector と一致しない。末尾の訂正を参照)
   `account_events(seq)` に index `idx_account_events_seq` を追加済み。
   グローバル tailing (seq 順) と per-stream fold (version 順) の順序分離
     (決定9 の Stage 3 入力) もこの通り実装した
@@ -536,3 +537,25 @@
 
 - [packets/backlog.md](../packets/backlog.md) — Ready 先頭の 8 ユニット
 - Emumet `AGENTS.md` Architecture 節 — 移行完了後に本 ADR の内容で更新する
+
+## Amended 2026-11-29: 認可の照合と revision 整合性 (署名 API の grill、Q16b)
+
+[shuttlepub の decisions/2026-11-29-emumet-signing-api.md](../../shuttlepub/decisions/2026-11-29-emumet-signing-api.md) (D87) と、
+`intents/emumet/interviews/signing-api.json` の Q16b による訂正。上の本文は 2026-11-29 より前の記録として残し、
+食い違う箇所には「→ 2026-11-29 の訂正を参照」の注記を入れた。
+
+- **根拠**: origin/main `439f747` でコードに照らして不変条件を検証した結果 (Q16b に記録。コードからの推論で、反例は未再現):
+  - 一意性は成立する (5 つのイベントテーブルとも `PRIMARY KEY (id, version)`)。
+  - 連番性は不成立。`version` は Rust 側の `kernel::generate_id()` (Snowflake) で採番している。
+  - 集約内のコミット順は不成立。`ExpectedVersion::At(p)` は `INSERT … WHERE (SELECT MAX(version)…) = p` で、READ COMMITTED では 2 つの書き手がともに通過できる。
+  - projection の version 列は、完全に反映済みであることを保証しない (version-gated upsert は「より新しいか」しか見ない)。
+- **本文との関係**: seq (グローバルな tailing の順) と version (集約内の順) を別の順序として扱う点は、整合している。
+  ただし、決定 4 の Stage 3 確定値にある「窓の再読 + version gate で収束する」という記述は、保証になっていない。
+  「同一 transaction」という記述も、現行の Account・Profile の projector と一致しない。ADR と実装の両方を直す必要がある。
+- **訂正後の方式** (Q16b): 集約ごとに連番 `stream_revision` を持つ (stream-head 行をロックして `head+1` で追記し、`UNIQUE(id, stream_revision)` を張る。
+  全書き手 (復旧 CLI、移行を含む) をこの契約に乗せる)。projection は、連続して適用済みの `applied_revision` を状態と原子的に保存し、欠落があれば進めない
+  (seq の窓は合図に限り、追いつきは集約ごとの範囲読みで行う)。認可の照合は、projection・差分・head を同じスナップショットで比較し、欠落があれば拒否する (fail closed)。
+  対象の集約は Account・Profile・Metadata・AccountReport・ProfileTransferRequest の 5 つ。
+- **この ADR の方向 (ES+CQRS が必要な部分と CRUD でよい部分の混在、非同期 projection) は維持する**。変えるのは、追いつきの保証の作り方。
+- **実施**: 先行単位「イベントストアの revision 整合性の修正」で、反例のテストでの再現 (high-reasoning の独立レビュー付き)、`stream_revision`・`applied_revision` の導入、
+  既存の行の検査・再構築を行う。署名 API の照合方式 (D87) は、この単位に依存する。このとき、この ADR の決定 4 の本文を、実装に合わせて改める。
