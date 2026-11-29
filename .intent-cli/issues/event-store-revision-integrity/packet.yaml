@@ -14,7 +14,9 @@ implementation_issue_packet:
     - "方式は決定済み: 非同期 projection と集約ごとの範囲読みを残し、読み取り時に差分のイベントだけ読み足して追いつく。同期の認可専用表を新設する案は採らない。seq は通知・走査の順序であって集約の revision ではない。"
     - "置き換えの担当は確定 (signing-api Q16c): 共通の読み手と既存 4 経路の置き換えと回帰テストはこの単位が担当し、新署名 API は共通の読み手を使うだけ。"
     - "この単位の完了条件に p99 100 ms は含めない。署名 API の SLO (p99 100 ms、エラー率 0.1% 未満) は後続の署名 API 単位のもの。"
-    - "DB を使う試験は DATABASE_URL 不在で skip される。既定の CI (lint-and-test.yml) は kernel・application・server を DB なしの cargo test で実行し (共有 workflow check.yml)、DB 付きで実行するのは driver だけ (test-psql.yml)。そのため application・server の DB 試験は、専用の job で skip 0 件の検査をしない限り CI で走らない。既存の専用 job の例は lint-and-test.yml と post-relay-storage.yml にある。"
+    - "既存 4 経路の全件再構成の入口と読み口 (439f747): (S1) application/src/service/post_relay/delivery.rs:351-366 の authorize_send → driver/src/database/postgres/post_relay/delivery.rs:117-140 の authorize → post_relay.rs:130-175 の gate → home_link.rs:141-174 の owner → account_repository.rs:17-29 の PostgresAccountRepository.load (Account の全件再構成)。(登録・解除) application/src/service/home_link.rs:16-43 の共通 authorize (register は :90、unlink は :170 から呼ぶ。list も :132 で同じ authorize を通る) → owner() の load と、個人の所有者確認 caller_owns (home_link.rs:197-) から呼ばれる account_snapshot (home_link.rs:176-196)。(移管) application/src/service/profile_transfer/respond.rs:102-108 の owner() と :177 の transfer_owner → home_link.rs:245-260 が移管先 Account を PostgresAccountRepository.load で全件読む。account_snapshot は S1 の経路ではなく、別経路 (caller_owns) から呼ばれる。"
+    - "registered_account_version の比較 (home_link.rs:245-258, 298-300, 303-345) は Account deactivation の処理: account_event_store.rs:228-232 が Deactivated イベントの追記時に deactivate(…, version) を呼び、registered_account_version < $2 の active link を unlink する。version の大小に依存するため、stream_revision 導入後の扱いを実装開始時に確認する。"
+    - "CI: DB を使う試験は DATABASE_URL 不在で skip される。汎用の check (共有 workflow check.yml) は cargo test を DB なしで実行し、汎用の check-driver (test-psql.yml) だけが DB 付き。application・server の DB 試験は、専用の job で skip 0 件の検査をしない限り CI で走らない。既存の専用 job の例: lint-and-test.yml、post-relay-storage.yml、home-links.yml:20-38 (application と server の DB 試験を実行し、passed 1 件以上・ignored 0 件を検査している)。"
   intent_references:
     - "signing-api Q16b (認可に必要な状態の読み方と、全件再構成の経路の扱い。不変条件 I1〜I6 の検証、反例、先行単位の成立条件 1〜3)"
     - "signing-api Q16c (置き換えの担当)"
@@ -27,11 +29,11 @@ implementation_issue_packet:
     - "intents/shuttlepub/decisions/2026-11-29-emumet-signing-api.md"
     - "intents/emumet/packets/backlog.md"
   acceptance_criteria:
-    - "R-1 反例の根拠を確立する: 最初に、反例 (停止 A がコミットされる前に、ゲートなしの Account 詳細更新 B がコミットされ、停止イベントが差分にも projection にも現れない) をテストで再現し、独立にレビューする (high-reasoning)。基準版・期待した不変条件・実際の観測・レビュアーの結論を PR に残す。actual output pasted。再現できない、または別の原因しか観測できない場合は、修正に進まず親へ戻す (推奨・記録にない)。"
+    - "R-1 反例の根拠を確立する: (a) 最初に、反例 (停止 A がコミットされる前に、ゲートなしの Account 詳細更新 B がコミットされ、停止イベントが差分にも projection にも現れない) をテストで再現し、(b) 修正に進む前に、high-reasoning の独立レビューを通す (以上は signing-api Q16b の記録)。基準版・期待した不変条件・実際の観測・レビュアーの結論を PR に残す。actual output pasted。(c) 再現できない、または別の原因しか観測できない場合は、修正に進まず停止して親へ戻す (これは Q16b ではなく、W11 計画レビューで合意済みの設計制約 DC-15)。(a)(b)(c) はいずれも必須条件。推論を観測済みと書き換えない。"
     - "R-2 成功した追記に集約別の連番を与える: 5 集約すべてについて stream_revision を持ち、stream-head 行をロックして head+1 で追記し、UNIQUE(id, stream_revision) を張る。復旧 CLI・移行を含む全書き手をこの契約に乗せる。実 PostgreSQL で、成功履歴に重複・欠番・コミット順の逆転がないことを確認する。"
     - "R-3 projection は連続部分だけを反映済みとする: 状態と applied_revision を原子的に保存し、欠落があれば進めない。seq の窓は合図に限り、追いつきは集約ごとの範囲読みで行う。既存の行を検査・再構築し、結果を残す。旧履歴の順序を確定できない場合は、自動補完せず対象と根拠を親へ戻す (推奨・記録にない)。"
-    - "R-4 完全性を証明できない読み取りでは認可しない: projection・差分・head を同じスナップショットで比較し、欠落があれば拒否する。5 集約の生成履歴で、完全なら差分適用結果が全件再構成と一致し、不足なら拒否することを性質テストで示す。既存 4 経路 (post-relay の送信許可 S1、link の登録・解除・移管) の全件再構成をこの読み手に置き換え、停止・解除・移管のゲートと排他が弱まっていないことを回帰テストで示す。"
-    - "R-5 置換前後の p99 を比較する: 実装前に、認可のための全件再構成 (driver/src/database/postgres/home_link.rs の account_snapshot) の現行経路のベースラインを採り、同じ条件で projection+差分の p99 を測る。旧新の SHA・対象経路・条件・結果を PR に残す。actual output pasted。署名マイクロベンチで代用せず、100 ms をこの単位の合否線にしない。"
+    - "R-4 完全性を証明できない読み取りでは認可しない: projection・差分・head を同じスナップショットで比較し、欠落があれば拒否する。5 集約の生成履歴で、完全なら差分適用結果が全件再構成と一致し、不足なら拒否することを性質テストで示す。既存 4 経路 (post-relay の送信許可 S1、link の登録・解除・移管) の全件再構成をこの読み手に置き換える。入口と読み口は technical_baseline に記したとおり (S1: authorize_send → authorize → gate → owner → load、登録・解除: 共通 authorize、移管: transfer_owner。S1 は最終的な送信許可の回帰テストで示す)。置き換えで、停止・解除・移管のゲートと排他が弱まっていないことを経路ごとの回帰テストで示す。共有の gate・authorize を変える場合でも、他の呼び出し元 (list など) の挙動を変える仕様にはしない。"
+    - "R-5 置換前後の p99 を比較する: 比較対象は「現行の認可のための全件再構成の経路と、同じ経路を置き換えた後」。実装前に現行経路のベースラインを採り、同じ経路・同じ条件で projection+差分の p99 を測る。旧新の SHA・対象経路・条件・結果を PR に残す。actual output pasted。署名マイクロベンチで代用しない。全 4 経路の測定や 100 ms の合否線は、この単位の条件に足さない。対象経路の候補 (推奨・記録にない): S1 の authorize_send、または caller_owns から呼ばれる account_snapshot。"
 intent_placement:
   primary_intent: intents/emumet/decisions/0006-architecture-realignment-transaction-projection.md
   supporting_intents:

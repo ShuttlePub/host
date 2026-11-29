@@ -17,14 +17,14 @@ K2-01〜08 が K-Q15「1. 自動テスト」の 8 項目に順に対応する。
 | K2-05 再暗号化の版と再開 | K-Q15 ①-5、Q9〜10 | 鍵ごとの版の記録、中断後の新旧の版の読み分け、鍵・keyId を変えない再開・完了、途中状態を破損扱いしない |
 | K2-06 401 の再送分類 | K-Q15 ①-6、Q11 | 401 を新たに再送対象に加える。408・429 を含む 401 以外の現行分類は不変 (基準観測: `delivery_policy.rs:71-74`)。成功・上限到達・他の 4xx を区別する配送試験 |
 | K2-07 相手の `publicKey` の配列解決 | K-Q15 ①-7、Q4・Q14・Q16 | 単体と配列の両方を同じ受信経路で解決。送信側は Profile で owner 付き単体、instance で配列。実装名で出し分けない |
-| K2-08 RSA 移行 | K-Q15 ①-8、Q12〜13 | aws-lc-rs と OpenSSL の双方向検証、SPKI 出力、RSA-3072、鍵入出力の往復、PKCS#8 の即時暗号化、読めない既存形式の一度限りの再生成、本番依存から `rsa` 除去 (依存グラフ)、`nix develop` ビルド |
-| K2-09 連合 E2E (K2 の E2E) | K-Q15 ②・実装時確認、Q13 | Mastodon と Iceshrimp のそれぞれでローテーション、切替後の Follow・Create の成功、相手側の新 keyId。少数 Profile の全鍵一括。Mastodon の tombstone と D85 への影響。D79(2) の連合 E2E とは別で、K-Q14 の別単位を待たない (これは**推奨・記録にない**の整理) |
+| K2-08 RSA 移行 | K-Q15 ①-8、Q12〜13 | aws-lc-rs と OpenSSL の双方向検証、SPKI 出力、RSA-3072、鍵入出力の往復、PKCS#8 の即時暗号化、読めない既存形式の一度限りの再生成、本番依存から `rsa` 除去 (依存グラフ)、`nix develop` ビルド。方式と鍵長を替えられる下地 (K-Q13: (所有者, scheme) ごとの鍵、`assertionMethod`、署名経路での scheme 指定、鍵長のパラメータ化。新 scheme・新 endpoint は作らない) |
+| K2-09 連合 E2E (K2 の E2E) | K-Q15 ②・実装時確認、Q13 | Mastodon と Iceshrimp のそれぞれでローテーション、切替後の Follow・Create の成功、相手側の新 keyId。少数 Profile の全鍵一括。Mastodon の tombstone と D85 への影響。D79(2) の連合 E2E とは別 (K-Q15 ②と D79(2) の区別は維持)。Mastodon・Iceshrimp の試験が未実行なら合格にしない。K-Q14 の別単位を待たずに実施できる、という整理は**推奨・記録にない** |
 | K2-10 計測と暫定値の再決定 | K-Q15 ③、Q5・Q8〜9・Q11 | ロック時間・一括ローテーション所要時間・配送停止時間の実測。余裕 2 分・上限 30 分・retired 保持 7 日・間隔 24 時間・401 再送 3 回の維持/変更の根拠。Q8 の再認証 5 分は別。計測条件の固定は**推奨・記録にない** |
-| K2-11 インシデント対応手順書 | K-Q15 ④、Q9〜10 | 一括ローテーション・マスターパスワード再設定・復号不能の切り分けを追える。設定誤り/再暗号化の中断/個別破損の区別。再開で済む鍵を再生成しない |
-| K2-12 管理 API の防止措置 | K-Q15 ⑤、Q7〜9 | MFA 検証以外の Q8 の措置を API 側で強制。拒否ケース、操作者付き監査、全 admin 通知、Q9 の間隔制限の例外 (2 操作だけ) |
-| K2-13 instance の無停止切替 | K-Q16、Q16b、Q2・Q13 | (1) 事前公開中は新鍵で署名しない、(2) post-relay を止めない、(3) retired→revoked、(4) 待ち時間と保持期間が設定値、(5) 契約の写しと整合。**15 分・7 日の決め直しは K2 本体の完了条件に含めない** (K-Q16b、host `5242300`) |
+| K2-11 インシデント対応手順書 | K-Q15 ④、Q9〜10 | 一括ローテーション・マスターパスワード再設定・復号不能の切り分けを追える。設定誤り/再暗号化の中断/個別破損の区別。再開で済む鍵を再生成しない。K-Q10 の手動の復旧経路 2 つ (パスワード喪失・控えなしの全鍵一括ローテーション、破損時の運営者による対象鍵の作り直し) と、「旧鍵で署名できない場合 Update(Person) で相手が回復することは保証できない」を載せる。禁止は自動での作り直しだけ |
+| K2-12 管理 API の防止措置 | K-Q15 ⑤、Q7〜9 | MFA 検証以外の Q8 の措置を API 側で強制。拒否ケース、操作者付き監査、全 admin 通知、Q9 の間隔制限の例外 (2 操作だけ)。対象鍵の作り直しを API の操作として用意することは**推奨・記録にない** (K-Q10 の「運営画面から」を API の操作と読んだもの)。`auth_time` は `server/src/auth.rs:54-62` の `AuthClaims` が取り込んでおらず、供給元・値は未確認 (UNRESOLVED) |
+| K2-13 instance の無停止切替 | K-Q16、Q16b、Q2・Q13 | (1) 事前公開中は新鍵で署名しない、(2) post-relay を止めない、(3) retired→revoked、(4) 待ち時間と保持期間が設定値、(5) 契約の写しと整合。(5) は 2 つの別々の証跡: (5a) host commit `e3654ab54dc4357806f6f2791717a03f5d671b3d` (v1.md に追記が入っている最新の commit) での再 snapshot (`post-relay-v1.snapshot.json` の host_commit と sha256 の更新、`cmp` 一致)、(5b) Emumet の実際の外側署名・公開鍵 (RSA-3072、keyId、`publicKey` 配列、Cavage rsa-sha256) の新契約への適合試験。古い写し (`b068e16`) のままで既存の試験が通っても K2-13 の証拠にならない。fixture 一式の再生成は必須にしない。写しは host の checkout を読めない子が手で作らない (読めなければ停止して親へ)。**15 分・7 日の決め直しは K2 本体の完了条件に含めない** (K-Q16b、host `5242300`) |
 
-K2-06 の根拠: `kernel/src/entity/profile_graph/delivery_policy.rs:71-74` で、408 は Transient (HttpRequestTimeout)、429 は Transient (HttpTooManyRequests)、それ以外の 400〜499 は Permanent。K-Q11 の「現状」記述 (`delivery_policy.rs:68-81` が 401 を含む 4xx を永続失敗にしている) は、408・429 については基準版と一致しない。AC は「401 を新たに再送対象に加える。401 以外の現行の分類は変えない」とした。
+K2-06 の根拠: `kernel/src/entity/profile_graph/delivery_policy.rs:71-74` で、408 は Transient (HttpRequestTimeout)、429 は Transient (HttpTooManyRequests)、それ以外の 400〜499 は Permanent。K-Q11 の「現状」記述 (`delivery_policy.rs:68-81` が 401 を含む 4xx を永続失敗にしている) は、408・429 については基準版と一致しなかったが、host `dcb4b9b` で Q11 に訂正が追記済み (401 を新たに加え、408・429 を含む 401 以外は現行のまま)。AC はその訂正に従う。
 
 ## 適用する設計制約 (DC)
 
@@ -34,10 +34,11 @@ K2-06 の根拠: `kernel/src/entity/profile_graph/delivery_policy.rs:71-74` で�
 - DC-04 `dependencies: []`。K2 は本体のみで、運営画面と `auth-renewal-mfa` は待たない。
 - DC-12 子は host と他 repo を編集しない。契約の正本は host、子は写しと適合試験。ShuttlePub 側の再取得を Emumet PR の差分にせず、子の試験成功だけで受け手実装も完了したと報告しない (K-Q16b)。
 - DC-13 調査基準は Emumet `439f747`。実装開始時の 40 桁 SHA を PR に記録する。
+- 「後から統合する側が両方の回帰を引き受ける」「Q14 の別単位を待たずに実施できる」「対象鍵の作り直しを API の操作として用意する」は、記録にない推奨。
 
 ## 宣言外のパスが必要になったら
 
-**宣言外のパスが必要になったら、黙って触らず親に戻す。** 理由: DB 試験は `DATABASE_URL` 不在では skip され、既定の CI (`lint-and-test.yml`) は kernel・application・server の試験を DB なしで実行する (DB 付きは driver のみ)。宣言外の変更は CI が通っても検査されていない可能性がある。宣言した Target paths は `kernel/, application/, driver/, server/, migrations/, Cargo.toml, Cargo.lock, docs/, e2e/, compose.ap-e2e.yml, flake.nix, openapi.json, .github/workflows/`。
+**宣言外のパスが必要になったら、黙って触らず親に戻す。** 理由: DB 試験は `DATABASE_URL` 不在では skip され、汎用の `check` (共有 workflow `check.yml`) は `cargo test` を DB なしで実行し、DB 付きなのは汎用の `check-driver` だけ。application・server の DB 試験は専用 job (例: `home-links.yml:20-38`) でしか走らない。対象テストが実際に走ったことを名前と件数で示すこと。宣言外の変更は CI が通っても検査されていない可能性がある。宣言した Target paths は `kernel/, application/, driver/, server/, migrations/, Cargo.toml, Cargo.lock, docs/, e2e/, compose.ap-e2e.yml, flake.nix, openapi.json, .github/workflows/`。
 
 ## 差し戻す逸脱
 
@@ -47,12 +48,13 @@ Flag findings if the implementation:
 - Profile の切替で署名ロック・配送キュー停止・旧鍵署名の Update(Person)・待ちの上限のいずれかを欠く、または Update(Person) を指定先以外 (フォロワー・フォロー先以外) へ配送する。有効鍵のない actor を 410 にする。
 - instance の切替でロック型を流用する、事前公開の間に新鍵で署名する、post-relay を止める。
 - 署名ごとの KDF が残る、`PreparedSigner` が無限・TTL なし、または失効・keyId/revision 変更後に古い signer を使う。
-- 通常運用で復号に失敗した鍵を自動再生成する (再生成は欠損の自己修復と、読めない既存形式の一度限りの移行だけ)。自己修復で Update(Person) を配る。instance 鍵に自己修復を広げる。
+- 復号に失敗した鍵を**自動で**作り直す (自動での作り直しは欠損の自己修復と、読めない既存形式の一度限りの移行だけ。運営者の手動の復旧は禁止ではない)。自己修復で Update(Person) を配る。instance 鍵に自己修復を広げる。
 - 401 以外の分類 (408・429 を含む) を変える、または 401 を無制限に再送する。
 - 本番依存に `rsa` crate が残る、SPKI でなく PKCS#1 を公開する、PKCS#8 を平文のまま保存する、RSA-3072 でない鍵を新規に作る。
 - 管理 API が防止措置 (権限・確認トークン・識別子手入力・理由・直前再認証・監査・通知・間隔制限) のいずれかを欠く、または間隔制限の例外が 2 操作以外に及ぶ。`auth_time` を確認できないまま危険な操作を許可する。
 - 連合 E2E の未実行・skip を合格に数える。15 分・7 日の決め直しを K2 本体の完了に含める。暫定値を確定値として扱う。
-- 運営画面・MFA・相手鍵の取得・ShuttlePub 側の取り直しに広げる。`docs/contracts/` の写しを手で編集する。宣言外のパスを黙って変更する。host 状態を編集する。intent-cli から AI プロバイダを起動する。
+- 契約の写しを古い host commit (`b068e16`) のまま K2-13 の証拠にする、または再 snapshot と適合試験の一方だけで K2-13 を満たしたとする。
+- 運営画面・MFA・相手鍵の取得・ShuttlePub 側の取り直しに広げる。新しい scheme・endpoint を作る。`docs/contracts/` の写しを手で編集する。宣言外のパスを黙って変更する。host 状態を編集する。intent-cli から AI プロバイダを起動する。
 
 ## Facet context
 

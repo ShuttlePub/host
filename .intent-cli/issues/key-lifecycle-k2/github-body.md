@@ -17,7 +17,9 @@ Emumet の Profile 鍵と instance 鍵について、**更新と失効の状態�
 - **Profile 配送の分類 (基準観測)**: `kernel/src/entity/profile_graph/delivery_policy.rs:71-74` の `classify` は、**408 を Transient、429 を Transient**、500〜599 を Transient、それ以外の 400〜499 (**401 を含む**) を Permanent にしている。401 だけがこの分類を変える対象で、408・429 はすでに Transient であり、変えない。
 - **暗号依存**: 本番の `rsa` crate は `driver/Cargo.toml:24` (ルートの `Cargo.toml` にはない)。`server/Cargo.toml` の `rsa` は dev-dependencies (試験用)。
 - **RSA-3072 の既存 PoC**: Mastodon v4.6.2 と Iceshrimp v2026.5.1 が RSA-3072 の鍵を取り込んだ証拠 (相手 actor の鍵は test-mode で注入) です。**切替後の配送と keyId の更新を確認する K-Q15 の E2E ではありません。** Misskey・GoToSocial は実機で未確認です。
-- DB を使う試験は `DATABASE_URL` 不在で skip されます。既定の CI (`lint-and-test.yml`) は kernel・application・server を DB なしで実行し、DB 付きは driver だけです。application・server の DB 試験は、専用の job で skip 0 件を検査しない限り CI で走りません。
+- DB を使う試験は `DATABASE_URL` 不在で skip されます。汎用の `check` (共有 workflow `check.yml`) は `cargo test` を DB なしで実行し、DB 付きなのは汎用の `check-driver` (`test-psql.yml`) だけです。application・server の DB 試験は、専用の job で skip 0 件を検査しない限り CI で走りません。既存の専用 job の例は `home-links.yml:20-38` (application と server の DB 試験を実行し、passed 1 件以上・ignored 0 件を検査している) です。対象のテストが実際に走ったことを、名前と件数で示してください。
+- **認証の現状**: `server/src/auth.rs:54-62` の `AuthClaims` は `iss`・`sub`・`aud`・`exp` だけを取り込み、`auth_time` を取り込んでいません (`server/src`・`application/src` に `auth_time` の参照はありません)。Q8 の直前再認証 (`max_age` と `auth_time` の検証) は、このままでは検証できません (下の未決・未確認の表)。
+- **契約の写し**: Emumet の `docs/contracts/` の写しは host `b068e16` (v1 revision 3) のスナップショットで、RSA-3072 と未知 keyId の取り直しの追記を含みません (In Scope の「契約の写し」)。
 
 ## Accepted Baseline You May Assume
 
@@ -51,13 +53,15 @@ Target part: 鍵・配送・管理の接点。crate 全体を宣言しても、�
 - **鍵モデル・署名 (Q2・Q3)**: active は署名・公開、retired は公開のみ、revoked は署名も公開もしない。`(所有者, scheme)` ごとに active は最大 1 本 (instance 鍵にも適用)。最初の既存 `#main-key` は保持し、新しい鍵は `{actor}#key-{opaque}` で再利用せず、`key_id_uri` は一意 (UNIQUE)。署名時は DB の active 鍵に基づいて選択し、復号済み `PreparedSigner` は有界・TTL 付きで、keyId と鍵の revision で無効化する。この鍵の revision は `event-store-revision-integrity` の `stream_revision` とは別のもの。`sign_as_profile` を置き換える (署名ごとの Argon2 KDF をやめる)。
 - **Profile のロック型ローテーション (Q5・Q6)**: 対象の署名をロックし、署名不可 (`503 signing_unavailable` と `Retry-After` の契約) にし、Emumet 自身の**通常の Profile 配送キュー**を止める (post-relay などは含めない)。新 RSA 鍵を `owner` 付きの単一 `publicKey`、旧鍵を `assertionMethod` に置き、**旧鍵で署名した Update(Person)** をフォロワーとフォロー先だけに配送する。全宛先の 2xx か打切りを待ち、余裕 (暫定 2 分) を置く。ロックの上限は暫定 30 分。新 active・旧 retired の切替は同一 transaction で行い、ロックを解除する。retired の鍵は `assertionMethod` に載せたまま保持期間 (暫定 7 日) を置いて revoked にする。平常時の retired・非 RSA 鍵は FEP-521a の `assertionMethod`、revoked は非公開。有効鍵を欠く失効中の actor は 404 で、削除を意味する 410 にはしない。
 - **instance の事前公開型ローテーション (Q16)**: 新しい鍵を `/ap/instance` の `publicKey` 配列に先に加えて公開し (署名には使わない)、受け手のキャッシュ期間 (暫定 15 分) を待って署名鍵を切り替え、旧鍵を retired にし、保持期間 (暫定 7 日) の後に revoked にする。Profile のロック型は使わず、post-relay の配送は止めない。
-- **暗号移行・回復 (Q12・Q13)**: RSA の生成・署名・`PreparedSigner`・検証を aws-lc-rs 1.18.1 以降 (非 FIPS) に移し、本番依存から `rsa` crate を外す。Profile 鍵・instance 鍵は RSA-3072、公開鍵は SPKI (注意: `public_key().as_ref()` は PKCS#1 で SPKI ではない)、秘密鍵は PKCS#8 で、平文出力を直ちに暗号化して保存する。Ed25519 の検証は変更しない。**aws-lc-rs で読めない既存形式の鍵は変換せず、移行手順で一度だけ作り直す** (Q12)。これは、通常運用で復号に失敗した鍵を自動再生成する許可ではない (Q10)。DB の `algorithm` ラベル (`rsa2048`) と型名 `Rsa2048*` は鍵長に合った表現へ直す。
+- **暗号移行・回復 (Q12・Q13)**: RSA の生成・署名・`PreparedSigner`・検証を aws-lc-rs 1.18.1 以降 (非 FIPS) に移し、本番依存から `rsa` crate を外す。Profile 鍵・instance 鍵は RSA-3072、公開鍵は SPKI (注意: `public_key().as_ref()` は PKCS#1 で SPKI ではない)、秘密鍵は PKCS#8 で、平文出力を直ちに暗号化して保存する。Ed25519 の検証は変更しない。**aws-lc-rs で読めない既存形式の鍵は変換せず、移行手順で一度だけ作り直す** (Q12)。これは、通常運用で復号に失敗した鍵を自動再生成する許可ではない (Q10)。DB の `algorithm` ラベル (`rsa2048`) と型名 `Rsa2048*` は鍵長に合った表現へ直す。方式と鍵長を替えられる**下地**を作る (Q13): `(所有者, scheme)` ごとの鍵、`assertionMethod`、署名経路での scheme の指定 (未指定は既定の方式)、鍵長のパラメータ化 (既定は RSA-3072)。新しい scheme の追加と新しい endpoint は作らない。
 - **鍵の自己修復・復号不能・再暗号化 (Q10)**: active な鍵を持たない Profile だけを起動時と定期点検で自動生成する。監査は actor を system とし「自己修復」と記録、admin に通知、Update(Person) は配らない。鍵の行があっても復号できない状態は自動修復せず、署名は `signing_unavailable` として記録し admin に警告する。鍵ごとに「どの版のマスターパスワードで暗号化したか」を記録し、再設定は中断しても再開でき、その間は新旧どちらのパスワードでも開ける。instance 鍵には自己修復を広げない。
 - **401 の再送 (Q11)**: Profile 配送の 401 を新たに再送対象に加え、少数回 (暫定 3 回)・指数的な間隔で打ち切る。401 以外の分類は変えない。
 - **相手の `publicKey` の配列解決 (Q4)**: `kernel/src/activitypub.rs` の `Actor.public_key` と `application/src/service/activitypub/remote_actor.rs` の受信解決。
-- **運営向けの管理 API (Q7〜Q10)**: `administrate` 限定。対象・新旧 keyId・配送先件数・想定ロック時間のプレビューと、状態に結び付けた確認トークン (状態が変わっていれば拒否)、対象識別子 (`@username` または `instance`) の手入力、理由の必須化、直前の再認証 (`max_age` と `auth_time`、暫定 5 分以内) を実行時に API 側で強制する。開始・各段階・中断・完了を操作者付きで監査し、同一対象の操作間隔を制限 (暫定 24 時間) し、実施後に全 admin へ通知する。復旧の道具として、流量を絞った**全鍵一括ローテーション**と、鍵を変えずに行う**マスターパスワード再設定**を用意する。この 2 操作は間隔制限だけが例外 (その他の防止措置は適用)。即時失効の専用経路・CLI のサブコマンドは作らない。
+- **運営向けの管理 API (Q7〜Q10)**: `administrate` 限定。対象・新旧 keyId・配送先件数・想定ロック時間のプレビューと、状態に結び付けた確認トークン (状態が変わっていれば拒否)、対象識別子 (`@username` または `instance`) の手入力、理由の必須化、直前の再認証 (`max_age` と `auth_time`、暫定 5 分以内) を実行時に API 側で強制する。開始・各段階・中断・完了を操作者付きで監査し、同一対象の操作間隔を制限 (暫定 24 時間) し、実施後に全 admin へ通知する。復旧の道具として、流量を絞った**全鍵一括ローテーション**と、鍵を変えずに行う**マスターパスワード再設定**を用意する。この 2 操作は間隔制限だけが例外 (その他の防止措置は適用)。復号できない・破損した個別の鍵は、運営者が対象鍵を作り直す操作で直す (Update(Person) は送らない)。この操作も同じ防止措置で守られる管理 API の操作として用意する (Q10 の「運営画面から」を、運営画面が別単位であるため API の操作と読んだもの。**推奨・記録にない**)。即時失効の専用経路・CLI のサブコマンドは作らない。
 - **テスト・E2E・計測・手順書 (Q15)**: 下の AC のとおり。
-- **契約の写し (Q13・Q16)**: post-relay の host 正本には、RSA-3072 と未知 keyId の再取得が追記済み。Emumet の `docs/contracts/` の写しは host の commit と checksum を記録するスナップショットで、**手で編集しない**。写しの更新が必要になったら、host 正本を整える (親) → 再 snapshot する順で行う。子は host を編集しない。
+- **契約の写し (Q13・Q16)**: post-relay の host 正本には、RSA-3072 と未知 keyId の取り直しが追記済みです。Emumet の `docs/contracts/post-relay-v1.snapshot.json` は host `b068e16` (v1 revision 3) の写しで、**この追記を含みません**。写しを更新する基準の host commit は、`v1.md` に追記が入っている最新の commit **`e3654ab54dc4357806f6f2791717a03f5d671b3d`** です (`v1.md`・`v1.schema.json`・`v1.constants.json`・`fixtures/` は、この commit と host main で同一)。追記の要点 (この本文だけで分かるように再掲): (i) instance 鍵は RSA-3072 (`v1.md` §5 の「RSA-2048 keys」はこれに読み替える)、(ii) 知らない keyId を受け取った受け手は instance actor 文書を取り直す (回数・間隔は未決。既存の失敗応答 401 `unknown_key` は変えない。取り直しの実装は ShuttlePub 側)、(iii) instance 鍵の事前公開型のローテーションに新しい契約項目は要らず、instance actor 文書は `publicKey` を配列のまま保つ。
+  - **手順** (C0 `emumet-p1-relay-contract` と同じ。子は host を編集しない): (1) host の checkout を読み取り専用で参照し、commit `e3654ab54dc4357806f6f2791717a03f5d671b3d` の `v1.md` → `post-relay-v1.md`、`v1.schema.json` → `post-relay-v1.schema.json`、`v1.constants.json` → `post-relay-v1.constants.json`、`fixtures/` → `post-relay-v1-fixtures/` を `docs/contracts/` へそのまま写す。(2) `post-relay-v1.snapshot.json` の `host_commit` と各ファイルの `sha256` を更新する (記録する手順そのものは `P1-prerelease` で判断保留。既存の snapshot の形式に従い、新しい手順を決めない)。(3) host の checkout の対応ファイルと `cmp` で一致することを PR に示す。(4) **子が host の checkout を読めない場合は、写しを手で作らず、停止して親に戻す** (親が該当 commit のファイルを渡す)。
+  - fixture 一式の再生成は必須にしない (Emumet の fixture 鍵は RSA-2048 の公開鍵のままで、既存の `key_index_is_consistent` 試験はその前提)。**写しの更新と、Emumet の実際の署名・公開鍵の適合試験は別の証跡**です (K2-13)。
 - 子は Emumet の実装・手順書・契約の写し・適合試験を担当します。ShuttlePub 側の再取得を Emumet PR の差分にせず、子の試験の成功だけで受け手の実装も完了したとは報告しません。
 
 ## Out Of Scope
@@ -94,13 +98,13 @@ AC の ID は `packet.yaml` と同じです。**K2-01〜08 が key-lifecycle Q15
 - **K2-05 再暗号化の版と再開。** 鍵ごとにマスターパスワードの版を記録する。再設定の中断後、混在する新旧の版を読み分け、鍵・keyId を変えずに再開・完了できる。途中状態を破損扱いして鍵を捨てない。
 - **K2-06 401 の再送分類。** Profile 配送の **401 を新たに再送対象に加える** (少数回・指数的な間隔で打ち切る)。**408・429 を含め、401 以外の現行の分類は変えない。** 基準観測: `kernel/src/entity/profile_graph/delivery_policy.rs:71-74` で 408 と 429 はすでに Transient、それ以外の 4xx は Permanent。成功・上限到達・401 以外の 4xx を区別する配送試験を置く。
 - **K2-07 相手の `publicKey` の配列解決。** 同じ受信経路で、単一オブジェクトと配列の両方を解決できる。送信側は Profile で `owner` 付き単体、instance で配列を維持し、相手の実装名で出し分けない。
-- **K2-08 RSA 移行の相互検証・出力・長さ。** aws-lc-rs と OpenSSL の**双方向**の署名検証、**SPKI 出力、Profile・instance の RSA-3072** を確認する。鍵入出力の往復、PKCS#8 の即時暗号化、読めない既存形式の一度限りの再生成、本番依存からの `rsa` crate の除去 (依存グラフで確認)、`nix develop` でのビルドも確認する。
-- **K2-09 連合 E2E (K2 の E2E)。** Mastodon **と** Iceshrimp のそれぞれで実際にローテーションし、**切替後の Follow と Create の成功、相手側の新 keyId** を確認する。少数 Profile で全鍵一括ローテーションも通す。Mastodon の tombstone と D85 の削除整合性への影響を観測・記録する。この E2E は K2 の E2E であり、D79 の前提条件 (2)「連合 E2E の全通過」とは別。相手 actor の取得を扱う別単位 (Q14) の完了を待たない。
+- **K2-08 RSA 移行の相互検証・出力・長さ。** aws-lc-rs と OpenSSL の**双方向**の署名検証、**SPKI 出力、Profile・instance の RSA-3072** を確認する。鍵入出力の往復、PKCS#8 の即時暗号化、読めない既存形式の一度限りの再生成、本番依存からの `rsa` crate の除去 (依存グラフで確認)、`nix develop` でのビルドも確認する。**方式と鍵長を替えられる下地** (Q13) として、`(所有者, scheme)` ごとの鍵 (K2-01)、`assertionMethod` (K2-02)、署名経路での scheme の指定 (未指定は既定の方式)、鍵長のパラメータ化 (既定は RSA-3072) があることを示す。新しい scheme の追加と新しい endpoint は作らない。DB の `algorithm` ラベルと型名 `Rsa2048*` は鍵長に合った表現へ直す。
+- **K2-09 連合 E2E (K2 の E2E)。** Mastodon **と** Iceshrimp のそれぞれで実際にローテーションし、**切替後の Follow と Create の成功、相手側の新 keyId** を確認する。少数 Profile で全鍵一括ローテーションも通す。Mastodon の tombstone と D85 の削除整合性への影響を観測・記録する。この E2E は K2 の E2E であり、D79 の前提条件 (2)「連合 E2E の全通過」とは別。Mastodon と Iceshrimp の試験が未実行なら合格に数えない。**推奨 (記録にない)**: 相手 actor の取得を扱う別単位 (Q14) の完了を待たずに実施できる、という整理。
 - **K2-10 計測と暫定値の再決定。** ロック時間と一括ローテーションの所要時間・配送停止時間を実測する。Profile の**余裕 2 分、上限 30 分、retired 保持 7 日、通常操作間隔 24 時間、401 再送 3 回**はすべて暫定で、維持・変更の根拠を残す。Q8 の再認証 5 分も暫定だが、この 5 項目とは別。
   - **推奨 (記録にない)**: 計測前に Profile 数、宛先数、相手の版、並行度、成功・打切りの構成、計測の始終点を固定し、暫定値を再評価できる形にする。少数 Profile の一括試験から本番の停止時間を断定しない。
-- **K2-11 インシデント対応手順書。** 手順書で、再構築後の全鍵一括ローテーション、鍵を変えないマスターパスワード再設定、復号不能時の切り分けを追える。全体の設定誤り・再暗号化の中断・個別破損を区別し、設定復旧や再開で済む鍵を再生成しない。
+- **K2-11 インシデント対応手順書。** 手順書で、再構築後の全鍵一括ローテーション、鍵を変えないマスターパスワード再設定、復号不能時の切り分けを追える。全体の設定誤り・再暗号化の中断・個別破損を区別し、設定復旧や再開で済む鍵を再生成しない。次の **2 つの手動の復旧経路**を載せる (Q10): (i) パスワードを失い控えもないときの、**全鍵の一括ローテーション**、(ii) 本当に破損したときの、**運営者による対象鍵の作り直し**。どちらも旧鍵で署名できないため Update(Person) は送れず、**旧鍵で署名できない場合、Update(Person) で相手側が回復することは保証できない** (相手側の回復は実装しだい)と明記する。禁止するのは自動での作り直しだけで、これらの手動の経路は禁止しない。
 - **K2-12 管理 API の防止措置。** Q8 のうち MFA の検証以外を API 側で強制する。権限不足、古い再認証、確認トークンの欠落・状態変更、対象不一致、理由欠落、通常操作の間隔違反が拒否されること、操作者付き監査・全 admin 通知、Q9 の間隔制限の例外 (全鍵一括ローテーションとマスターパスワード再設定だけ) を検証する。
-- **K2-13 instance の無停止切替。** (1) 事前公開の間 (新しい鍵を `publicKey` 配列に加えた後、切替前) は新しい鍵で署名しない、(2) 切替中も post-relay を止めない、(3) 旧鍵が retired から revoked へ遷移する、(4) 待ち時間と保持期間を設定値にする、(5) 契約の写しと整合している、を検証する。**15 分・7 日の決め直しは K2 本体の完了条件に含めない** (key-lifecycle Q16b)。
+- **K2-13 instance の無停止切替。** (1) 事前公開の間 (新しい鍵を `publicKey` 配列に加えた後、切替前) は新しい鍵で署名しない、(2) 切替中も post-relay を止めない、(3) 旧鍵が retired から revoked へ遷移する、(4) 待ち時間と保持期間を設定値にする、(5) 契約の写しと整合している、を検証する。(5) は次の **2 つを別々の証跡**として示す: **(5a) 再 snapshot**: `docs/contracts/` を host commit `e3654ab54dc4357806f6f2791717a03f5d671b3d` に合わせて写し直し、`post-relay-v1.snapshot.json` の `host_commit` と各 `sha256` を更新し、host の checkout の対応ファイルと `cmp` で一致することを示す。**(5b) 適合試験**: Emumet の**実際の**外側署名と公開鍵が新しい契約に適合することを試験する (instance 鍵は RSA-3072、keyId は `{origin}/ap/instance#key-{opaque}`、instance actor 文書は `publicKey` の配列、外側署名は Cavage `rsa-sha256` で `(request-target) host date digest`。実際の `/ap/instance` の文書と実際の送信署名を使い、keyId で選んだ公開鍵で検証する)。**古い写し (`b068e16`) のままで既存の試験が通っても、K2-13 の証拠にならない。****15 分・7 日の決め直しは K2 本体の完了条件に含めない** (key-lifecycle Q16b)。
 
 ## Verification
 
@@ -108,7 +112,7 @@ AC の ID は `packet.yaml` と同じです。**K2-01〜08 が key-lifecycle Q15
 - **依存グラフ (K2-08)**: `cargo tree` などで、本番 (非 dev) 依存グラフから `rsa` crate が除かれていること、aws-lc-rs が 1.18.1 以降・非 FIPS であることを示してください。actual output pasted。
 - **連合 E2E (K2-09)**: 相手のバージョン、実行手順、切替前後の Follow・Create の結果、相手側の新 keyId の確認、Mastodon の tombstone の観測を記録します。実行できなかった項目は未実行と書き、合格に数えないでください。
 - **計測 (K2-10)**: 測定条件と値を PR に載せます。暫定値を維持するか変更するかの結論と根拠を書きます。実測のない値を推定で書かないでください。
-- **契約の写し (K2-13)**: `server/tests/post_relay_contract.rs` (`nix develop -c cargo test -p server --test post_relay_contract`) など既存の適合試験が通ること。
+- **契約の写し (K2-13)**: (5a) 再 snapshot (host commit `e3654ab54dc4357806f6f2791717a03f5d671b3d`、`cmp` の結果、`nix develop -c cargo test -p server --test post_relay_contract` が新しい `snapshot.json` で通ること) と、(5b) Emumet の実際の署名・公開鍵の適合試験 (RSA-3072 の instance 鍵、keyId、`publicKey` 配列、外側署名の検証) を、別々に提示してください。古い写しのまま既存の試験が通っただけでは、K2-13 の証拠になりません。
 - **検証の境界**: DB migration 前後の試験、署名・配送・管理の自動試験、依存グラフ、連合 E2E、計測結果は別々に提示します。
 - 全体: `cargo fmt --check`、`cargo clippy`、`cargo test` (ワークスペース全体)、`git diff --check`。
 
@@ -124,8 +128,8 @@ AC の ID は `packet.yaml` と同じです。**K2-01〜08 が key-lifecycle Q15
 
 ## Knowledge Maintenance
 
-- Intent placement: 鍵の更新・失効の intent node が domain にまだない (`new_intent_needed: true`)。closeout 後に、親が鍵運用の node を作るか既存 node へ統合するかを決める。
-- ADR candidate: なし (決定は D92〜D101 に記録済み)。
+- Intent placement: 鍵の更新・失効の intent node が domain にまだない (`new_intent_needed: true`: closeout 後に、親が鍵運用の node を新設するか既存 node へ統合するかを決める、という意味)。ADR 0003 (委任署名) は参照先であり、書き戻し先の候補でもある。
+- ADR candidate: ADR 0003 の「署名要求ごとの KDF 復号は採用しない」と、K2 の実装結果 (`sign_as_profile` の置き換え、`PreparedSigner` のキャッシュと失効) の整合の追記が必要 (親が closeout 時に行う)。決定そのものは D92〜D101 に記録済み。
 - Diagram candidate: なし。
 - Docs update: 必要。インシデント対応の手順書を `docs/` に新設し、`docs/instance-identity.md` を RSA-3072・事前公開型の切替に合わせて更新する。契約の写し (`docs/contracts/`) は再 snapshot で合わせる。
 - Closeout writeback expected: yes。親が、E2E と計測の結果、暫定値の結論、Misskey・GoToSocial の未確認事項、鍵運用の intent を、決定索引・backlog・契約正本に書き戻す。
@@ -139,7 +143,7 @@ intent-cli のロール向けの新しい導線は追加しません (no role-fa
 Policy: `direct-main`
 Expected PR base branch: `main`
 
-子 PR は Emumet の `main` に向けて開きます。PR 本文には `Closes #<この issue の番号>` を含め、実装開始時の `main` の 40 桁 SHA を記録してください。`event-store-revision-integrity` と並行する場合は、イベント表と鍵表の migration を別ファイルにして番号を調整し (推奨・記録にない)、後から統合する側が最新 `main` 上の両方の接点 (`driver/src/database/postgres.rs`、migration、DI、Profile 鍵の試験内のイベント fixture、post-relay の回帰) を再試験してください。これは依存関係や PR の順序を強制するものではありません。
+子 PR は Emumet の `main` に向けて開きます。PR 本文には `Closes #<この issue の番号>` を含め、実装開始時の `main` の 40 桁 SHA を記録してください。`event-store-revision-integrity` と並行する場合の**推奨 (記録にない)**: イベント表と鍵表の migration を別ファイルにして番号を調整し、後から統合する側が最新 `main` 上の両方の接点 (`driver/src/database/postgres.rs`、migration、DI、Profile 鍵の試験内のイベント fixture、post-relay の回帰) を再試験する。これは依存関係や PR の順序を強制するものではありません。
 
 ## Additional Required Guidance
 
@@ -147,5 +151,5 @@ Expected PR base branch: `main`
 - 宣言外のパスが必要になった場合は、黙って触らず、親に戻してください。
 - 記録にない決定を足さないでください。判断が必要な点は、親に戻してください。暫定値を確定値として書かないでください。
 - 運営画面・MFA・相手鍵の取得・ShuttlePub 側の取り直しに広げないでください。連合 E2E で未実行の項目を合格に数えないでください。
-- 通常運用で復号に失敗した鍵を自動で再生成しないでください (再生成は、読めない既存形式の一度限りの移行と、欠損の自己修復だけ)。
+- 復号に失敗した鍵を**自動で**作り直さないでください (自動での作り直しは、読めない既存形式の一度限りの移行と、欠損の自己修復だけ)。運営者が手動で行う復旧 (全鍵の一括ローテーション、対象鍵の作り直し) は禁止ではなく、K2-11 の手順書に載せます。
 - intent-cli から AI プロバイダを起動しないでください。ワークフローのラベル遷移は intent-cli で行い、手でラベルを編集しないでください。
