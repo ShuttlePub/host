@@ -1,0 +1,7 @@
+== Iceshrimp user row
+au5cfulrghrznqwh|ap.e2e_1795953124233-09e2f7|emumet.127.0.0.1.nip.io|https://emumet.127.0.0.1.nip.io/ap/profiles/vHDRx3QbcUl8GWQ12QB5Q
+== Iceshrimp user_publickey row
+au5cfulrghrznqwh|https://emumet.127.0.0.1.nip.io/ap/profiles/vHDRx3QbcUl8GWQ12QB5Q#main-key
+Iceshrimp user_publickey.keyPem -> OpenSSL::PKey::RSA bits=3072
+actor id: https://emumet.127.0.0.1.nip.io/ap/profiles/vHDRx3QbcUl8GWQ12QB5Q  publicKey.id: https://emumet.127.0.0.1.nip.io/ap/profiles/vHDRx3QbcUl8GWQ12QB5Q#main-key
+Emumet actor publicKeyPem (SPKI) -> OpenSSL::PKey::RSA bits=3072

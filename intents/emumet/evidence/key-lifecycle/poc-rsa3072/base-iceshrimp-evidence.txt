@@ -1,0 +1,13 @@
+== Mastodon accounts (remote emumet, latest)
+117699553062022235|ap.e2e_1795952635242-6fc776|emumet.127.0.0.1.nip.io|https://emumet.127.0.0.1.nip.io/ap/profiles/EKFeYdxJ_f_L_0ucvda2g|f
+== Mastodon keypairs for that account
+1|0|https://emumet.127.0.0.1.nip.io/ap/profiles/EKFeYdxJ_f_L_0ucvda2g#main-key|f|2026-11-29 11:44:13.001162
+Mastodon keypairs.public_key -> OpenSSL::PKey::RSA bits=2048
+== Emumet actor doc (https://emumet.127.0.0.1.nip.io/ap/profiles/EKFeYdxJ_f_L_0ucvda2g)
+Emumet actor publicKeyPem -> -e:1:in 'OpenSSL::PKey.read': Could not parse PKey (OpenSSL::PKey::PKeyError)
+OpenSSL error queue reported 0 errors:
+	from -e:1:in '<main>'
+== Iceshrimp remote emumet users (latest)
+au5c7qybxu2laru9|ap.e2e_1795952751470-622a27|emumet.127.0.0.1.nip.io|https://emumet.127.0.0.1.nip.io/ap/profiles/kqi65DJYyojgMRY_4MgWQ
+au5c7qybxu2laru9|https://emumet.127.0.0.1.nip.io/ap/profiles/kqi65DJYyojgMRY_4MgWQ#main-key
+Iceshrimp user_publickey.keyPem -> OpenSSL::PKey::RSA bits=2048

@@ -1,0 +1,16 @@
+diff --git a/driver/src/crypto/rsa.rs b/driver/src/crypto/rsa.rs
+index 44d1345..4be4f87 100644
+--- a/driver/src/crypto/rsa.rs
++++ b/driver/src/crypto/rsa.rs
+@@ -21,9 +21,9 @@ pub struct Rsa2048RawGenerator;
+ impl RawKeyGenerator for Rsa2048RawGenerator {
+     fn generate_raw(&self) -> Result<RawKeyPair, KernelError> {
+         // Generate RSA-2048 key pair
+-        let private_key = RsaPrivateKey::new(&mut OsRng, 2048).map_err(|e| {
++        let private_key = RsaPrivateKey::new(&mut OsRng, 3072).map_err(|e| {
+             Report::new(KernelError::Internal)
+-                .attach_printable(format!("Failed to generate RSA-2048 key: {e}"))
++                .attach_printable(format!("Failed to generate RSA-3072 key (PoC): {e}"))
+         })?;
+ 
+         let public_key = RsaPublicKey::from(&private_key);

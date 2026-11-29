@@ -1,0 +1,7 @@
+== Mastodon accounts row
+117699581373051645|ap.e2e_1795953033683-d604f5|emumet.127.0.0.1.nip.io|https://emumet.127.0.0.1.nip.io/ap/profiles/-9pBWZ4Kr4-508X6CK8aL
+== Mastodon keypairs row
+3|0|https://emumet.127.0.0.1.nip.io/ap/profiles/-9pBWZ4Kr4-508X6CK8aL#main-key|f|2026-11-29 11:51:25.020273
+Mastodon keypairs.public_key -> OpenSSL::PKey::RSA bits=3072
+actor id: https://emumet.127.0.0.1.nip.io/ap/profiles/-9pBWZ4Kr4-508X6CK8aL  publicKey.id: https://emumet.127.0.0.1.nip.io/ap/profiles/-9pBWZ4Kr4-508X6CK8aL#main-key
+Emumet actor publicKeyPem (SPKI) -> OpenSSL::PKey::RSA bits=3072

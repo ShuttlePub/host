@@ -1,0 +1,8 @@
+running 4 tests
+test mastodon_full_federation_scenario ... [この行の後続のログ (認証情報を含む) は省略]
+ok
+test support::ap_peer::tests::ap_peer_captures_inbox_activity ... [この行の後続のログ (認証情報を含む) は省略]
+test support::ap_peer::tests::ap_peer_serves_actor_document ... [この行の後続のログ (認証情報を含む) は省略]
+test support::ap_peer::tests::ap_peer_serves_webfinger ... [この行の後続のログ (認証情報を含む) は省略]
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 50.03s
+TEST_DONE rc=0
