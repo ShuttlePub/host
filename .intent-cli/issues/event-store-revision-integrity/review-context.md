@@ -1,0 +1,64 @@
+# event-store-revision-integrity Review Context
+
+Review whether the implementation makes "revision *r* applied" mean "no event up to *r* was missed" for the five aggregates, without widening scope into the new signing API, key management or CRUD event sourcing.
+
+`S-Q…` は host の `intents/emumet/interviews/signing-api.json`、`K-Q…` は `key-lifecycle.json` の回答。追記・訂正を含む JSON が正本で、D 番号の文書は索引。食い違いは JSON が正。
+
+## AC ↔ 正本の項目 ↔ 合格を示す証跡
+
+| AC | 正本の項目 | 合格を示す証跡 |
+|---|---|---|
+| R-1 反例の根拠を確立する | S-Q16b「先行単位の内容」末尾 (最初に反例をテストで再現し、独立にレビュー。high-reasoning) | 反例の再現テストと出力 (actual output pasted)、基準版、期待した不変条件、実際の観測、独立レビュアーの結論。再現できない・別原因なら修正に進まず親へ戻した記録 (戻す条件は**推奨・記録にない**) |
+| R-2 集約別の連番 | S-Q16b 成立条件 1・対象 5 集約 | stream-head のロック、`head+1` 追記、`UNIQUE(id, stream_revision)`。初回追記の競合・同じ期待値からの競合・rollback・復旧/移行経路の実 PostgreSQL 試験 (場面は**推奨・記録にない**)。復旧 CLI と移行が同じ契約に乗っている |
+| R-3 projection の連続適用 | S-Q16b 成立条件 2 | 状態と `applied_revision` の原子保存、欠落で進まない、`seq` は合図、範囲読みで追いつく。既存行の検査・再構築結果。再起動・再読・通知の欠落/重複後の一致 |
+| R-4 完全性を証明できない読み取りでは認可しない | S-Q16b 成立条件 3・照合方式、S-Q16c、S-Q20 項目 12 | 5 集約の性質テスト (完全なら一致、不足なら拒否)。既存 4 経路 (S1 送信許可、link の登録・解除・移管) の置き換えと、停止・解除・移管のゲートと排他の回帰テスト |
+| R-5 置換前後の p99 | S-Q20 項目 1・「計測の時期と方法 (合意)」第 2 回、D90 | 実装前の現行ベースライン (`home_link.rs` の `account_snapshot` による認可のための全件再構成) と、同条件の projection+差分の p99。旧新の SHA・経路・条件・結果。100 ms は合否線ではない。条件の固定は**推奨・記録にない** |
+
+R-1 の 2 つの根拠を分けて読む: 「最初に再現し、独立にレビューする (high-reasoning)」は S-Q16b の記録。「再現できなければ修正に進まず親へ戻す」は記録にない推奨で、親が起草時に加えた。
+
+## 適用する設計制約 (DC)
+
+- DC-01 細部は JSON の Qx が決める。索引と食い違えば JSON。
+- DC-02 記録にない決定・順序・割当は足さない。足すなら「推奨 (記録にない)」。暫定値は暫定と書く。
+- DC-03 1 単位は 1 packet・1 issue・1 完了 PR。途中の merge を完了と扱わない。独立 merge が要るなら親が単位を切り直す。
+- DC-04 `dependencies: []`。K2 と並行してよい (D89)。署名 API はこの単位と K2 の後。
+- DC-09/10 置き換えの担当は確定 (S-Q16c): 共通の読み手と既存 4 経路の置き換え・回帰テストはこの単位。署名 API 単位は共通の読み手を使うだけ。二重にも無担当にもしない。
+- DC-11 この単位は旧新の p99 比較で、100 ms を合否線にしない。要求あたり p99 100 ms・エラー率 0.1% 未満は署名 API 単位のもの。
+- DC-12 子は host と他 repo を編集しない。ADR 0006・intent への書き戻しは親。
+- DC-13 調査基準は Emumet `439f747`。実装開始時の 40 桁 SHA を PR に記録する。
+
+## 宣言外のパスが必要になったら
+
+**宣言外のパスが必要になったら、黙って触らず親に戻す。** 理由: DB 試験は `DATABASE_URL` 不在では skip され、既定の CI (`lint-and-test.yml`) は kernel・application・server の試験を DB なしで実行する (DB 付きは driver のみ)。宣言外の変更は CI が通っても検査されていない可能性がある。宣言した Target paths は `kernel/, application/, driver/, server/, migrations/, .github/workflows/, CLAUDE.md, docs/`。
+
+## 差し戻す逸脱
+
+Flag findings if the implementation:
+
+- 反例を再現せずに修正へ進む、または再現できていないのに「観測済み」と書く。独立レビューがない。
+- 5 集約のいずれかに `stream_revision`・`UNIQUE(id, stream_revision)` がない、または復旧 CLI・移行・イベント表へ直接 INSERT する書き手が契約の外に残る。
+- projection が欠落を飛ばして `applied_revision` を進める、状態と `applied_revision` が別 transaction。`seq` を revision として扱う。
+- 照合が projection・差分・head を同じスナップショットで比較しない、または欠落があっても許可する (fail open)。
+- 既存 4 経路のいずれかが全件再構成のまま残る、または置き換えで停止・解除・移管のゲートと排他が弱まる。署名 API の endpoint・鍵管理に踏み込む。
+- DB 試験が skip されたまま合格扱い、または専用の CI job がなく application・server の DB 試験が CI で走らない。
+- 100 ms を合否線にする、署名マイクロベンチで R-5 を代用する、旧新で条件の違う測定を同列に比較する。
+- 宣言外のパスを黙って変更する。host 状態を編集する。intent-cli から AI プロバイダを起動する。
+
+## Facet context
+
+<!-- BEGIN GENERATED FACET CONTEXT (G530) -->
+### vocabulary
+- (none overlapping this packet's intent_references)
+### invariant
+- (none overlapping this packet's intent_references)
+### decider
+- (none overlapping this packet's intent_references)
+### acceptance-property
+- (none overlapping this packet's intent_references)
+<!-- END GENERATED FACET CONTEXT (G530) -->
+
+`intent-cli intent facet-check --domain emumet --packet event-store-revision-integrity --format json` の起草時の記録: `no_facet_data: false`、抽出された語はすべて `unmatched`、`coverage.nodes` は空、`coverage.gap` は `true`。これは lexical scaffold の結果であり、合格でも意味の承認でもない (この intent には一致する facet がなく、**未検査**として扱う)。facet node は作っていない。意味の整合は、`intents/emumet/interviews/signing-api.json` の Q16b・Q16c・Q20 と ADR 0006 の訂正に照らして手動でレビューする。
+
+## Knowledge Writeback Expectation (G461)
+
+`closeout_learning.write_back_required` は `true`。親が ADR 0006、backlog、D87/D89/D90 に、反例の再現結果、追記経路の一覧と移行検査、4 経路の置き換えと回帰テスト、旧新 p99 の条件と結果を書き戻すことを確認する。PR では `CLAUDE.md` と復旧 CLI の手順の更新を確認する。

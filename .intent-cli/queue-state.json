@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-11-28T09:49:03.9315715+00:00",
+  "updated_at": "2026-11-29T15:46:46.2835246+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2110,6 +2110,40 @@
         "repo": "ShuttlePub/ShuttlePub",
         "number": 36,
         "url": "https://github.com/ShuttlePub/ShuttlePub/issues/36"
+      },
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "event-store-revision-integrity",
+      "title": "event-store-revision-integrity: \u96C6\u7D04\u306E revision \u3068 projection \u306E\u6574\u5408\u6027\u3092\u4FDD\u8A3C\u3059\u308B",
+      "state": "queued",
+      "dependencies": [],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/event-store-revision-integrity/implementation.md",
+        "review_context": ".intent-cli/issues/event-store-revision-integrity/review-context.md",
+        "yaml": ".intent-cli/issues/event-store-revision-integrity/packet.yaml"
+      },
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "key-lifecycle-k2",
+      "title": "key-lifecycle-k2: Profile\u30FBinstance \u9375\u306E\u66F4\u65B0\u3068\u5931\u52B9\u3092\u5B9F\u88C5\u3059\u308B (K2 \u672C\u4F53)",
+      "state": "queued",
+      "dependencies": [],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/key-lifecycle-k2/implementation.md",
+        "review_context": ".intent-cli/issues/key-lifecycle-k2/review-context.md",
+        "yaml": ".intent-cli/issues/key-lifecycle-k2/packet.yaml"
       },
       "worker_role": "builder",
       "review_role": "reviewer",

@@ -1,0 +1,72 @@
+implementation_issue_packet:
+  issue_title: "event-store-revision-integrity: 集約の revision と projection の整合性を保証する"
+  issue_kind: feature
+  source_execution_unit: event-store-revision-integrity
+  domain: emumet
+  target_repo: ShuttlePub/Emumet
+  target_path: "kernel/, application/, driver/, server/, migrations/, .github/workflows/, CLAUDE.md, docs/"
+  target_part: "Account・Profile・Metadata・AccountReport・ProfileTransferRequest の 5 集約について、集約別の連番 stream_revision、連続適用位置 applied_revision を持つ projection、同一スナップショットで差分を照合する共通の読み手を作り、既存 4 経路 (post-relay の送信許可 S1、link の登録・解除・移管) の全件再構成をそれに置き換える。"
+  dependencies: []
+  technical_baseline:
+    - "調査基準は Emumet origin/main 439f7470990afbb79f286824fd59bb2b413a943a。子は実装開始時の Emumet main の 40 桁 SHA を PR に記録する。"
+    - "5 つのイベントテーブルは PRIMARY KEY (id, version)。version は集約別の連番ではなく、Rust 側の kernel::generate_id() (Snowflake) で採番される。ExpectedVersion::At(p) は INSERT ... WHERE (SELECT MAX(version) ...) = p (5 つの *_event_store.rs) で、READ COMMITTED では 2 つの書き手がともに通過できる、とコードから推論した (未再現)。"
+    - "projection の version 列は、完全に反映済みであることを保証しない (version-gated upsert は「より新しいか」しか見ない)。"
+    - "方式は決定済み: 非同期 projection と集約ごとの範囲読みを残し、読み取り時に差分のイベントだけ読み足して追いつく。同期の認可専用表を新設する案は採らない。seq は通知・走査の順序であって集約の revision ではない。"
+    - "置き換えの担当は確定 (signing-api Q16c): 共通の読み手と既存 4 経路の置き換えと回帰テストはこの単位が担当し、新署名 API は共通の読み手を使うだけ。"
+    - "この単位の完了条件に p99 100 ms は含めない。署名 API の SLO (p99 100 ms、エラー率 0.1% 未満) は後続の署名 API 単位のもの。"
+    - "DB を使う試験は DATABASE_URL 不在で skip される。既定の CI (lint-and-test.yml) は kernel・application・server を DB なしの cargo test で実行し (共有 workflow check.yml)、DB 付きで実行するのは driver だけ (test-psql.yml)。そのため application・server の DB 試験は、専用の job で skip 0 件の検査をしない限り CI で走らない。既存の専用 job の例は lint-and-test.yml と post-relay-storage.yml にある。"
+  intent_references:
+    - "signing-api Q16b (認可に必要な状態の読み方と、全件再構成の経路の扱い。不変条件 I1〜I6 の検証、反例、先行単位の成立条件 1〜3)"
+    - "signing-api Q16c (置き換えの担当)"
+    - "signing-api Q20 (項目 1・12、計測の時期と方法 第 2 回、実装時の確認事項)"
+    - "D87 (バッチ・SLO・認可の照合の方式)、D89 (実装の順序)、D90 (検証と計測)"
+    - "ADR 0006 の訂正 (2026-11-29)"
+  intent_reference_paths:
+    - "intents/emumet/interviews/signing-api.json"
+    - "intents/emumet/decisions/0006-architecture-realignment-transaction-projection.md"
+    - "intents/shuttlepub/decisions/2026-11-29-emumet-signing-api.md"
+    - "intents/emumet/packets/backlog.md"
+  acceptance_criteria:
+    - "R-1 反例の根拠を確立する: 最初に、反例 (停止 A がコミットされる前に、ゲートなしの Account 詳細更新 B がコミットされ、停止イベントが差分にも projection にも現れない) をテストで再現し、独立にレビューする (high-reasoning)。基準版・期待した不変条件・実際の観測・レビュアーの結論を PR に残す。actual output pasted。再現できない、または別の原因しか観測できない場合は、修正に進まず親へ戻す (推奨・記録にない)。"
+    - "R-2 成功した追記に集約別の連番を与える: 5 集約すべてについて stream_revision を持ち、stream-head 行をロックして head+1 で追記し、UNIQUE(id, stream_revision) を張る。復旧 CLI・移行を含む全書き手をこの契約に乗せる。実 PostgreSQL で、成功履歴に重複・欠番・コミット順の逆転がないことを確認する。"
+    - "R-3 projection は連続部分だけを反映済みとする: 状態と applied_revision を原子的に保存し、欠落があれば進めない。seq の窓は合図に限り、追いつきは集約ごとの範囲読みで行う。既存の行を検査・再構築し、結果を残す。旧履歴の順序を確定できない場合は、自動補完せず対象と根拠を親へ戻す (推奨・記録にない)。"
+    - "R-4 完全性を証明できない読み取りでは認可しない: projection・差分・head を同じスナップショットで比較し、欠落があれば拒否する。5 集約の生成履歴で、完全なら差分適用結果が全件再構成と一致し、不足なら拒否することを性質テストで示す。既存 4 経路 (post-relay の送信許可 S1、link の登録・解除・移管) の全件再構成をこの読み手に置き換え、停止・解除・移管のゲートと排他が弱まっていないことを回帰テストで示す。"
+    - "R-5 置換前後の p99 を比較する: 実装前に、認可のための全件再構成 (driver/src/database/postgres/home_link.rs の account_snapshot) の現行経路のベースラインを採り、同じ条件で projection+差分の p99 を測る。旧新の SHA・対象経路・条件・結果を PR に残す。actual output pasted。署名マイクロベンチで代用せず、100 ms をこの単位の合否線にしない。"
+intent_placement:
+  primary_intent: intents/emumet/decisions/0006-architecture-realignment-transaction-projection.md
+  supporting_intents:
+    - intents/shuttlepub/decisions/2026-11-29-emumet-signing-api.md
+  new_intent_needed: false
+  placement_rationale: "ADR 0006 (transaction と projection の再編) の訂正で、projection の保証と同一 transaction の記述が実装と一致しないと分かった。この単位はその訂正の実装であり、新しい intent node は要らない。"
+knowledge_updates:
+  intent_tree:
+    required: true
+    target_paths:
+      - intents/emumet/packets/backlog.md
+      - intents/shuttlepub/decisions/2026-11-29-emumet-signing-api.md
+    summary: "closeout 後に親が、反例の再現結果 (R-1)、追記・照合・置き換えの実装結果、旧新 p99 の比較 (R-5) を backlog と D87・D89・D90 の状態に書き戻す。"
+  adr:
+    required: true
+    target_paths:
+      - intents/emumet/decisions/0006-architecture-realignment-transaction-projection.md
+    decision_title: "ADR 0006 訂正の実装結果 (stream_revision、applied_revision、同一スナップショットの照合)"
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: true
+    target_paths:
+      - CLAUDE.md
+      - docs/profile-federation-cutover.md
+    summary: "CLAUDE.md の Optimistic concurrency control と Projection の記述 (ExpectedVersion::At(version)、version 順の畳み込み) を stream_revision・applied_revision の契約に合わせる。復旧 CLI の手順が変わるなら docs/profile-federation-cutover.md を更新する。"
+closeout_learning:
+  expected: "反例の再現結果、5 集約の追記経路の一覧と移行検査の結果、4 経路の置き換えと回帰テストの結果、旧新 p99 の測定条件と結果を、ADR 0006 と backlog に書き戻す。"
+  write_back_required: true
+  write_back_targets:
+    - intents/emumet/decisions/0006-architecture-realignment-transaction-projection.md
+    - intents/emumet/packets/backlog.md
+    - intents/shuttlepub/decisions/2026-11-29-emumet-signing-api.md
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []

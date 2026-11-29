@@ -370,3 +370,5 @@
 {"ts":"2026-11-22T16:19:37.329466+00:00","execution_unit":"shuttlepub-producer-intake","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/ShuttlePub","pr":35}
 {"ts":"2026-11-28T09:48:55.1560907+00:00","execution_unit":"shuttlepub-foundation-refresh","event":"queue_seeded_from_packet","by":"automation queue-seed-from-packet (G363)","packet_ref":".intent-cli/issues/shuttlepub-foundation-refresh/"}
 {"ts":"2026-11-28T09:49:03.9315715+00:00","execution_unit":"shuttlepub-foundation-refresh","event":"issue-created","by":"issue-publish-flow","linked_issue":"ShuttlePub/ShuttlePub#36","reason":"https://github.com/ShuttlePub/ShuttlePub/issues/36"}
+{"ts":"2026-11-29T15:46:44.9530837+00:00","execution_unit":"event-store-revision-integrity","event":"queue_seeded_from_packet","by":"automation queue-seed-from-packet (G363)","packet_ref":".intent-cli/issues/event-store-revision-integrity/"}
+{"ts":"2026-11-29T15:46:46.3166832+00:00","execution_unit":"key-lifecycle-k2","event":"queue_seeded_from_packet","by":"automation queue-seed-from-packet (G363)","packet_ref":".intent-cli/issues/key-lifecycle-k2/"}

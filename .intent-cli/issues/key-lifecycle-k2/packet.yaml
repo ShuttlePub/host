@@ -1,0 +1,83 @@
+implementation_issue_packet:
+  issue_title: "key-lifecycle-k2: Profile・instance 鍵の更新と失効を実装する (K2 本体)"
+  issue_kind: feature
+  source_execution_unit: key-lifecycle-k2
+  domain: emumet
+  target_repo: ShuttlePub/Emumet
+  target_path: "kernel/, application/, driver/, server/, migrations/, Cargo.toml, Cargo.lock, docs/, e2e/, compose.ap-e2e.yml, flake.nix, openapi.json, .github/workflows/"
+  target_part: "Profile 鍵と instance 鍵の更新・失効の状態を、署名・actor 文書・配送・運営操作で一致させる K2 本体: 鍵モデルと既存 sign_as_profile の置き換え、Profile のロック型ローテーションと instance の事前公開型ローテーション、RSA の aws-lc-rs への移行と RSA-3072、運営向けの管理 API、自動テスト、連合 E2E、計測、インシデント対応手順書。"
+  dependencies: []
+  technical_baseline:
+    - "調査基準は Emumet origin/main 439f7470990afbb79f286824fd59bb2b413a943a。子は実装開始時の Emumet main の 40 桁 SHA を PR に記録する。K1・P1 post-relay は統合済み。"
+    - "基準版の Profile 鍵は keyId が #main-key 固定で、未失効鍵に部分 unique index (profile_signing_keys_one_active_per_profile) はあるが key_id_uri 自体は一意でない。revoke は revoked_at を入れるだけで retired の状態はない。application/src/profile_signing_key.rs の sign_as_profile は署名ごとに鍵を復号する (毎回 Argon2 KDF)。ensure_profile_signing_keys は起動時の一回限りの生成の名残。通常の Profile 配送に鍵変更の Update(Person) はない。"
+    - "基準版の instance actor は既に publicKey 配列を返す。application/src/instance_identity.rs は復号済み PreparedSigner を持つ (上限 2、TTL 15 分) が、鍵が SigningAlgorithm::Rsa2048 でなければ UnsupportedAlgorithm として拒否する (RSA-3072 への変更で直す必要がある)。起動時は、復号できない・壊れた instance 鍵を再生成せず起動を拒否する。"
+    - "基準観測 (Profile 配送の分類): kernel/src/entity/profile_graph/delivery_policy.rs:71-74 の classify は、408 を Transient (HttpRequestTimeout)、429 を Transient (HttpTooManyRequests)、500〜599 を Transient、それ以外の 400〜499 (401 を含む) を Permanent (HttpClientError) にしている。401 だけがこの分類を変える対象で、408・429 はすでに Transient であり、変えない。"
+    - "本番依存の rsa crate は driver/Cargo.toml:24 にある (ルートの Cargo.toml にはない)。server/Cargo.toml にも rsa があるが dev-dependencies (試験用)。"
+    - "K-Q13 の既存 PoC (Mastodon v4.6.2・Iceshrimp v2026.5.1 が RSA-3072 の鍵を取り込んだ証拠) は、切替後の配送と keyId の更新を確認する K-Q15 の E2E ではない。相手 actor の鍵は test-mode で注入されている。"
+    - "K2 運営画面 (emumet-web の /admin の鍵管理画面と admin の MFA (AAL2) の必須化) は別単位で、auth-renewal-mfa の後。署名 API は K2 本体を待つが、運営画面は待たない。"
+    - "instance 鍵の ShuttlePub 側の取り直し (知らない keyId を受けたら instance actor 文書を取り直す) の実装と細則は、ShuttlePub repo の別単位が担当する (key-lifecycle Q16b)。15 分・7 日の決め直しは K2 本体の完了条件に含めない。"
+    - "DB を使う試験は DATABASE_URL 不在で skip される。既定の CI (lint-and-test.yml) は kernel・application・server を DB なしの cargo test で実行し、DB 付きは driver だけ (test-psql.yml)。application・server の DB 試験は専用の job で skip 0 件を検査しない限り CI で走らない。"
+  intent_references:
+    - "key-lifecycle Q1〜Q16b (鍵の状態、keyId、actor 文書、ローテーション、運営操作、緊急時、401、aws-lc-rs、RSA-3072、受信側の範囲外、完了条件、instance 鍵の手順、ShuttlePub 側の担当)"
+    - "D92〜D101 (key-lifecycle の決定索引)"
+    - "signing-api Q19・Q20b・S-Q15 (署名 API が K2 に求める契約。署名不可の 503 signing_unavailable)"
+    - "ADR 0003 (委任署名。署名要求ごとの KDF 復号は採用しない)"
+    - "post-relay 契約の追記 (instance 鍵 RSA-3072、未知 keyId の取り直し)"
+  intent_reference_paths:
+    - "intents/emumet/interviews/key-lifecycle.json"
+    - "intents/shuttlepub/decisions/2026-11-29-emumet-key-lifecycle.md"
+    - "intents/emumet/evidence/key-lifecycle/README.md"
+    - "intents/shuttlepub/contracts/emumet-post-relay/README.md"
+    - "intents/emumet/decisions/0003-delegated-signing.md"
+    - "intents/emumet/packets/backlog.md"
+  acceptance_criteria:
+    - "K2-01 状態遷移と一意性: DB 試験で、active は署名・公開、retired は公開のみ、revoked は署名も公開もしないことを検証する。(所有者, scheme) ごとに active は最大 1 本、keyId は {actor}#key-{opaque} で一意・非再利用 (key_id_uri に UNIQUE)。移行で既存の最初の #main-key を保持する。Profile 作成と初回鍵生成、切替時の新旧の更新は、それぞれ同一 transaction で原子的に行う。"
+    - "K2-02 Profile ロック型の 4 点: (1) ロック中は署名不可 (503 signing_unavailable と Retry-After の契約)、(2) 通常の Profile 配送キューが止まる、(3) 旧鍵で署名した Update(Person) がフォロワー・フォロー先だけに配送される、(4) 宛先の待ちに上限がある、を別々に assert する。余裕時間、新 active・旧 retired の同一 transaction での切替と解除、保持期間後の revoked、actor 文書の表現 (publicKey は owner 付きの単一オブジェクト、旧鍵は assertionMethod、revoked は非公開、有効鍵を欠く失効中の actor は 404 で 410 にしない) も検証する。K2 は新しい署名 endpoint を作らない。"
+    - "K2-03 復号済みキャッシュの無効化: sign_as_profile を置き換え、署名ごとの Argon2 KDF をなくす。PreparedSigner は有界・TTL 付きで、キャッシュを温めた後も DB の active 選択を尊重し、keyId と鍵の revision の変更・失効後に古い signer を再利用しない。"
+    - "K2-04 欠損のみ自己修復: ensure_profile_signing_keys を置き換え、active 鍵を持たない Profile だけを起動時・定期に生成する。system 監査と admin 通知を行い、Update(Person) は配送しない。既存行が復号不能なら再生成せず signing_unavailable と admin 警告。instance 鍵には広げない。"
+    - "K2-05 再暗号化の版と再開: 鍵ごとにマスターパスワードの版を記録する。再設定の中断後、混在する新旧の版を読み分け、鍵・keyId を変えずに再開・完了できる。途中状態を破損扱いして鍵を捨てない。"
+    - "K2-06 401 の再送分類: Profile 配送の 401 を新たに再送対象に加える (少数回・指数的な間隔で打ち切る)。408・429 を含め、401 以外の現行の分類は変えない (基準観測: delivery_policy.rs:71-74)。成功・上限到達・401 以外の 4xx を区別する配送試験を置く。"
+    - "K2-07 相手の publicKey の配列解決: 同じ受信経路で、相手の publicKey が単一オブジェクトでも配列でも解決できる (kernel/src/activitypub.rs と application/src/service/activitypub/remote_actor.rs)。送信側は Profile で owner 付き単体、instance で配列を維持し、相手の実装名で出し分けない。"
+    - "K2-08 RSA 移行の相互検証・出力・長さ: aws-lc-rs と OpenSSL の双方向の署名検証、SPKI 出力、Profile・instance の RSA-3072、鍵の入出力の往復、PKCS#8 の即時暗号化、読めない既存形式の一度限りの再生成、本番依存からの rsa crate の除去、nix develop でのビルドを確認する。"
+    - "K2-09 連合 E2E (K2 の E2E): Mastodon と Iceshrimp のそれぞれで実際にローテーションし、切替後の Follow と Create の成功と、相手側の新 keyId を確認する。少数 Profile で全鍵一括ローテーションも通す。Mastodon の tombstone と D85 の削除整合性への影響を観測・記録する。"
+    - "K2-10 計測と暫定値の再決定: ロック時間と一括ローテーションの所要時間・配送停止時間を実測し、Profile の余裕 2 分・上限 30 分・retired 保持 7 日・通常操作間隔 24 時間・401 再送 3 回を維持するか変更するかの根拠を残す。Q8 の再認証 5 分はこの 5 項目とは別。"
+    - "K2-11 インシデント対応手順書: 手順書で、再構築後の全鍵一括ローテーション、鍵を変えないマスターパスワード再設定、復号不能時の切り分けを追える。全体の設定誤り・再暗号化の中断・個別破損を区別し、設定復旧や再開で済む鍵を再生成しない。"
+    - "K2-12 管理 API の防止措置: administrate 限定。プレビュー (対象・新旧 keyId・配送先件数・想定ロック時間) と、状態に結び付けた確認トークン、対象識別子の手入力、理由、直前再認証 (max_age と auth_time) を API 側で強制する (MFA の検証を除く)。権限不足、古い再認証、確認トークンの欠落・状態変更、対象不一致、理由欠落、通常操作の間隔違反が拒否されること、操作者付き監査と全 admin への通知、全鍵一括ローテーションとマスターパスワード再設定だけが間隔制限の例外であることを検証する。"
+    - "K2-13 instance の無停止切替: (1) 事前公開の間 (新鍵を publicKey 配列に加えた後、切替前) は新しい鍵で署名しない、(2) 切替中も post-relay を止めない、(3) 旧鍵が retired から revoked へ遷移する、(4) 待ち時間と保持期間を設定値にする、(5) 契約の写しと整合している、を検証する。15 分・7 日の決め直しは K2 本体の完了条件に含めない (key-lifecycle Q16b、host 5242300)。"
+intent_placement:
+  primary_intent: intents/emumet/features/ap-federation/overview.md
+  supporting_intents:
+    - intents/emumet/features/post-relay/overview.md
+  new_intent_needed: true
+  placement_rationale: "鍵の更新・失効 (Profile 鍵と instance 鍵の状態、ローテーション、運営操作、インシデント対応) を持つ intent node が domain にまだない。近いのは actor 文書と配送を扱う ap-federation と instance 鍵を扱う post-relay。closeout 後に、親が鍵運用の node を作るか既存 node へ統合するかを決める。"
+knowledge_updates:
+  intent_tree:
+    required: true
+    target_paths:
+      - intents/shuttlepub/decisions/2026-11-29-emumet-key-lifecycle.md
+      - intents/emumet/packets/backlog.md
+    summary: "closeout 後に親が、鍵運用の intent (状態、ローテーション、運営操作)、暫定値 (2 分・30 分・7 日・24 時間・3 回) の維持・変更の結論、E2E と計測の結果を、決定索引 D92〜D101 と backlog に書き戻す。"
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: true
+    target_paths:
+      - docs/instance-identity.md
+      - docs/contracts/
+    summary: "インシデント対応の手順書を docs/ に新設する (全鍵一括ローテーション、マスターパスワード再設定、復号不能時の切り分け)。docs/instance-identity.md を RSA-3072・事前公開型の切替に合わせて更新する。契約の写し (docs/contracts/) は host 正本を再 snapshot して合わせる (手で編集しない)。"
+closeout_learning:
+  expected: "鍵モデルと切替の実装結果、連合 E2E (Mastodon・Iceshrimp) の結果と Mastodon の tombstone・D85 への影響、ロック時間と一括ローテーションの実測、暫定値 (2 分・30 分・7 日・24 時間・3 回) の維持・変更の結論、Misskey・GoToSocial の RSA-3072 の未確認事項を、決定索引・backlog・鍵運用の intent に書き戻す。"
+  write_back_required: true
+  write_back_targets:
+    - intents/shuttlepub/decisions/2026-11-29-emumet-key-lifecycle.md
+    - intents/emumet/packets/backlog.md
+    - intents/shuttlepub/contracts/emumet-post-relay/README.md
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []

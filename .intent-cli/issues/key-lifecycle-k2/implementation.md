@@ -1,0 +1,58 @@
+# key-lifecycle-k2 Implementation Packet
+
+## Goal
+
+Profile 鍵と instance 鍵の更新・失効の状態を、署名・actor 文書・配送・運営操作で一致させる (K2 本体)。鍵テーブルだけでなく、既存 `sign_as_profile` の置き換え、運営向け管理 API、自動テスト、連合 E2E、計測、インシデント対応手順書までを引き渡す。後続の署名 API はこの鍵選択と署名不可の契約を使うだけで、復号・ローテーションを再実装しない (K-Q1・Q15、S-Q19)。
+
+## Why
+
+入れ替えた鍵を相手に伝えられないと、ローテーションも失効も機能しない (K-Q1)。署名 API は K2 本体の後 (D89)。この単位は `event-store-revision-integrity` と互いに独立で並行してよい (`dependencies: []`)。本番公開の宣言の前提 (D79 の 6) は K2 本体と K2 運営画面の両方の完了。
+
+`K-Q…` は host の `intents/emumet/interviews/key-lifecycle.json`、`S-Q…` は `signing-api.json` の回答を指す。D 番号の文書は索引で、細部は JSON の該当回答が正本。記録にない決定は足さず、足す場合は「推奨 (記録にない)」と付ける。
+
+## Scope
+
+データ・処理・エラー契約。以下は担当面であって PR 内の実装順ではない (Profile と instance それぞれの鍵切替の順は K-Q5・Q16 の仕様)。
+
+1. **鍵モデル・署名 (K-Q2・Q3)**: active/retired/revoked、(所有者, scheme) ごとの active 最大 1 本、`{actor}#key-{opaque}` の一意・非再利用、最初の既存 `#main-key` を保持。署名は DB の active 鍵で選び、`PreparedSigner` は有界・TTL、keyId と鍵の revision で無効化 (鍵の revision は revision 整合性の `stream_revision` とは別)。
+2. **Profile のロック型 (K-Q5・Q6、D95)**: 署名ロック (503 `signing_unavailable`＋`Retry-After`)、通常の Profile 配送キュー停止 (post-relay などは含めない)、旧鍵署名の Update(Person) をフォロワー・フォロー先だけに配送、2xx か打切りを待って余裕 (暫定 2 分)、ロック上限 (暫定 30 分)、新 active・旧 retired を同一 transaction、保持 (暫定 7 日) 後 revoked。actor 文書は `publicKey` に owner 付き単一 RSA、旧鍵・非 RSA は `assertionMethod`、revoked は非公開、有効鍵なしは 404 (410 にしない)。
+3. **instance の事前公開型 (K-Q16)**: 新鍵を `publicKey` 配列に先に公開 (署名しない) → 待ち (暫定 15 分) → 署名鍵を切替・旧鍵 retired → 保持 (暫定 7 日) 後 revoked。ロックなし、post-relay を止めない。
+4. **暗号移行 (K-Q12・Q13)**: RSA を aws-lc-rs 1.18.1 以降・非 FIPS に全面移行し、本番依存から `rsa` を外す。RSA-3072、SPKI、PKCS#8 は即時暗号化。読めない既存形式は変換せず移行手順で一度だけ作り直す (通常運用の復号失敗の自動再生成は許可しない)。`Rsa2048*` と `algorithm` ラベルの表記を鍵長に合わせる。
+5. **自己修復・再暗号化 (K-Q10)**: 欠損のみ Profile で自動生成 (system 監査、admin 通知、Update(Person) なし)。復号不能は自動修復せず `signing_unavailable` と admin 警告。マスターパスワードの版を鍵ごとに記録し、中断後の再開が可能。
+6. **401 の再送 (K-Q11)**: 401 を新たに再送対象に加える。408・429 を含む 401 以外の現行分類は変えない (基準観測: `delivery_policy.rs:71-74`)。
+7. **受信の `publicKey` 配列解決 (K-Q4)**。
+8. **運営向け管理 API (K-Q7〜Q10)**: `administrate` 限定。プレビューと確認トークン、識別子の手入力、理由、直前再認証 (`max_age`・`auth_time`)、操作者付き監査、間隔制限 (暫定 24 時間)、全 admin 通知。全鍵一括ローテーションとマスターパスワード再設定は間隔制限だけ例外。
+9. **テスト・E2E・計測・手順書 (K-Q15)**: AC K2-01〜13。
+
+担当境界: ShuttlePub 側の取り直し (K-Q16b)、運営画面・MFA、相手鍵の取得 (K-Q14) は含まない。契約の写し (`docs/contracts/`) は host のスナップショットで手で編集しない。
+
+## Out of scope
+
+- emumet-web の `/admin` 画面、MFA (AAL2)・認証刷新、所有者向け操作、鍵管理 CLI、即時失効の専用経路、署名 API の endpoint。
+- 相手 actor の署名付き GET・相手鍵のキャッシュ・検証失敗時の再取得・受信 Update(Person) の取込み (K-Q14)。
+- ShuttlePub 側の instance actor 文書の取り直し (ShuttlePub repo の別単位、K-Q16b)。15 分・7 日の決め直しは K2 本体の完了条件に含めない。
+- host 状態の編集。
+
+## Verification
+
+- DB 試験は `DATABASE_URL` を設定し skip 0 件を示す。application・server の DB 試験は既定の CI で走らないため、専用 job を `.github/workflows/` に置く。
+- 依存グラフ、連合 E2E、計測は別々に提示し、実行できなかった項目は合格に数えない。
+- `cargo fmt --check`、`cargo clippy`、`cargo test`、`git diff --check`。
+
+## 未確認・未決 (UNRESOLVED)
+
+- 管理 API が検証する access token に `auth_time` が載るか (供給元・値)。載らない・確認できないなら危険な操作を許可せず親に戻す。MFA の延期を再認証の延期に読み替えない。
+- マスターパスワード再設定の入力方法 (記録にない)。
+- 既存鍵の保存形式、`algorithm`・`Rsa2048*` の表記、旧鍵で署名できない場合の相手側の回復。
+- Misskey・GoToSocial の RSA-3072 受理 (実機未確認)。
+- authorized fetch が必要な相手との連合試験に別単位が必要か。
+- 親側の公開前確認 (推奨・記録にない): 契約の写し (`docs/contracts/`、スナップショットの host commit は `b068e16` rev 3) を host の最新正本に合わせる必要があるか、fixture (RSA-2048 の公開鍵) を変えるかを、K2 を公開する前に親が確認する。変える場合は host 正本を先に整え、子に commit SHA を渡す。
+
+## Knowledge Maintenance (G461)
+
+- Intent placement: 鍵運用の intent node が未整備 (`new_intent_needed: true`)。closeout 後に親が判断。
+- ADR candidate: なし (D92〜D101 に記録済み)。
+- Diagram candidate: なし。
+- Docs update: インシデント対応の手順書の新設、`docs/instance-identity.md` の更新、契約の写しの再 snapshot。
+- Closeout learning: `write_back_required: true`。E2E・計測・暫定値の結論・未確認事項を決定索引・backlog・契約正本へ。
+- Guide reachability (G645): `no_role_facing_surface: true`。運営向けの手順書 (K2-11) は `docs/` で引き渡し、これを不要にする指定ではない。
