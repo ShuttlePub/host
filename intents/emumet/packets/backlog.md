@@ -225,6 +225,21 @@ packet 起こしは `architecture-foundation` から。
 - **出どころ**: grill session `key-lifecycle` の Q6 ([key-lifecycle.json](../interviews/key-lifecycle.json))。
 - **完了条件**: 未定。
 
+### `auth-renewal-mfa`
+
+- **状態**: 候補 (未着手。packet・issue は未作成。記録のみ)
+- **内容**: 認証刷新: パスワードレスと 2FA (ユーザーの意向、key-lifecycle Q8 の補足)。少なくとも admin の MFA (AAL2) は、K2 の運営画面で行う鍵操作の前提 (key-lifecycle Q8)。
+  現状は、Kratos が password と code だけで、AAL・MFA・step-up は未実装 (`ory/kratos/kratos.yml:49-63`、`driver/src/kratos.rs:93-101`、`server/src/auth.rs:56-61`)。範囲と方式は、別途 grill で決める。
+- **出どころ**: grill session `key-lifecycle` の Q8 ([key-lifecycle.json](../interviews/key-lifecycle.json))。
+- **完了条件**: 未定。
+
+### `profile-owner-key-rotation`
+
+- **状態**: 候補 (未着手。packet・issue は未作成。記録のみ)
+- **内容**: Profile 持ち主による鍵ローテーション (key-lifecycle Q7)。判断は運用開始後。
+- **出どころ**: grill session `key-lifecycle` の Q7 ([key-lifecycle.json](../interviews/key-lifecycle.json))。
+- **完了条件**: 未定。
+
 ## 候補 (署名 API の grill、2026-11-29)
 
 grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json)、人が読む整理は [2026-11-29-signing-api-grill.md](../interview/2026-11-29-signing-api-grill.md)) で決めた内容から切り出す単位の候補。
