@@ -38,23 +38,28 @@ operator のプロダクト vision(2026-08-24 確認): Emumet は Google Workspa
   **配送(ファンアウト・送信・再送・配送状態管理)は ShuttlePub がハンドリングする**
 - 署名 API は「任意バイト列への署名」ではなく、**狭い形に限定する**:
   - 入力: profile 指定 + 配送先 URL + 送信する正確な body バイト列
+    (→ 2026-11-29 の訂正を参照: profile と link はトークンの claim が正。要求は `{body, inboxes, scheme?}`)
   - Emumet が `Date` / `Digest` / `Host` / `keyId` / 署名対象ヘッダリストを生成し、
     署名済みヘッダを返す。呼び出し側に署名文字列の構築を許さない
+    (→ 2026-11-29 の訂正を参照: 応答の `headers` は `Host` を除く全ヘッダ。`Host` は署名した URL から ShuttlePub が決める)
   - **配送試行ごと・ターゲットごとに呼ぶ**(事前署名の使い回しは不可)
   - wire contract: ShuttlePub は返却された body/ヘッダを byte-exact で送信する。
     外向きペイロードは 64KiB 上限(Misskey 互換 + DoS 防止)
 - 認可は **Profile スコープの link capability**(shuttlepub-link 参照):
   - リンク時に `sign:post` 等の scope を付与。unlink で即時失効
+    (→ 2026-11-29 の訂正を参照: scope 名は D71 の許可名 (`emumet:sign` など)。unlink で止まるのは Delete・Undo 以外 (D91))
   - request-time の構造検証は最小限: capability 有効性 / POST・HTTPS・canonical URL /
     body は JSON Activity で `actor` が対象 Profile に一致 / Create・Update では
     `attributedTo` 一致・ID が当該 link の namespace 内 / MVP で許可する Activity type
     のみ受理
   - 事前登録・digest 照合・履歴管理・内容の意味検証は行わない
+    (→ 2026-11-29 の訂正を参照: 署名した Activity の台帳 (本文なし、digest・時刻などだけ) を残す (D88)。内容の意味検証は行わない点は変わらない)
     (=「capability を持つ ShuttlePub はその Profile として投稿できる」という
     信頼委譲を明示的に受け入れる。operator 判断 2026-08-24)
 - 鍵運用モデル: 起動時に KEK/マスターシークレットで unlock し、復号鍵はプロセス内の
   bounded キャッシュ(TTL・上限付き)に保持。署名要求ごとの KDF 復号は
   fan-out × retry で CPU 枯渇するため採用しない
+  (→ 2026-11-29 の訂正を参照: 既存の `sign_as_profile` は毎回 KDF で復号しており、この方針と矛盾する。Profile 鍵のキャッシュで置き換える (D89))
 
 ### ID とコンテンツ配布
 
@@ -64,6 +69,7 @@ operator のプロダクト vision(2026-08-24 確認): Emumet は Google Workspa
   - `local-id` は ShuttlePub が採番(衝突は名前空間分離で構造的に防止)
   - `local-id` は URL-safe な opaque segment に制限(path traversal / normalization 差異対策)
 - **投稿コンテンツは Emumet に保存しない**(1回目 amend の「署名時記録」を撤回)。
+  (→ 2026-11-29 の訂正を参照: 本文は保存しないまま、署名した Activity の台帳 (digest のみ) を残す (D88))
   object / outbox の GET は Emumet ドメインの URL から発行元 ShuttlePub へ
   **透過リバースプロキシ**で配布する(302 は Misskey strict fetch で不可のため)
   - プロキシは document `id` と要求 URL の完全一致、および `attributedTo` の
@@ -144,3 +150,29 @@ shuttlepub domain の decisions/2026-11-21-emumet-p1-open-items.md (D61-D66) と
 - 隔離した本文は投稿の保存・検索・通常の配信に使わない。受付済みの本文を、新着の受付のために 30 日より前に
   自動で破棄しない (容量が足りないときは新着を拒否する)。
 - 2026-08-25 の「72h で打ち切り、監査記録は 30 日保管」は、監査記録に加えて本文もこの例外で 30 日保持する形に具体化する。
+
+## Amended 2026-11-29: 署名 API の grill (session `signing-api`) による訂正
+
+[shuttlepub の decisions/2026-11-29-emumet-signing-api.md](../../shuttlepub/decisions/2026-11-29-emumet-signing-api.md) (D77-D91) と、
+`intents/emumet/interviews/signing-api.json` による追記・訂正。上の本文は 2026-11-29 より前の記録として残し、
+食い違う箇所には「→ 2026-11-29 の訂正を参照」の注記を入れた。
+
+- **scope 名** (Q1、Q6a、Q7。D81・D82): 上の `sign:post` 表記は、D71 の許可名 (`emumet:sign` など) に読み替える。最初は `trust_mode=3` の束を付与し、許可の細かい区別と参加 link は後続。
+  認可の根拠は `profile_links`。照合は、呼び出し元の origin と link の origin の一致、link が active、Profile と所有者が停止・BAN 中でない、の 3 点。
+- **認証** (Q6a、Q7、Q9。D82): Hydra の OAuth (authorization code) の同意で link を作り、トークンは link 単位の JWT。claim は `link_id`、Profile の actor URL、scope。
+  署名 API は JWKS でローカル検証し、毎回 DB で link の状態を照合する。リプレイ対策は置かない (Q6b)。
+- **要求と応答の形** (Q12、Q12b、Q13。D84・D85): 要求は `{body, inboxes, scheme?}`。応答の宛先ごとに `inbox`・`scheme`・`key_id`・`valid_until`・`headers` (`Host` 以外の全ヘッダ)。
+  当面は Cavage `rsa-sha256` で、署名対象は `(request-target) host date digest` ちょうど。全 type (Create・Update・Delete・Like・EmojiReact・Announce・Undo) を許可する。
+- **バッチ** (Q16。D87): 上の 2026-11-18 の追記の「バッチ化」を、最初の単位から実装する (暫定の上限 20)。宛先の検査は文法と方針だけ (Q14。D85)。
+- **deletion marker** (Q13、Q18。D85・D88): 署名した Delete について、署名の前に同期で記録する (冪等、期限なし)。object プロキシが読む。
+- **台帳** (Q18。D88): 本文は保存しないまま、署名した Activity の台帳 (activity_id、type、link_id、profile_id、本文の digest (SHA-256)、最初に署名した時刻、宛先数) を残す。
+  既定 90 日。上の「事前登録・digest 照合・履歴管理は行わない」を、この点で訂正する。「内容の意味検証は行わない」は変えない。
+  「投稿コンテンツは Emumet に保存しない」は、この台帳が本文を含まないので維持する (deletion marker と、2026-11-21 の隔離の限定例外はそのまま)。
+- **unlink・停止の後** (Q21。D91): link の解除後、および Profile や所有者の停止・BAN 中でも、Delete と Undo だけは署名する (対象はトークンの claim の `link_id` の名前空間内)。
+- **サービス間認証** (Q10、Q11。D83): 上の 2026-11-18 の追記の「Emumet は client_id と ShuttlePub の origin の対応を持つ」は、暫定では Hydra の client の `metadata.origin` が正本
+  (運営者が管理 API で登録)。最終形では Stellar が受付口と対応表を持つ。link は同意フローでのみ作る。
+- **鍵** (Q19、Q20b。D89): 既存の `sign_as_profile` の毎回 KDF の復号は、上の「鍵運用モデル」と矛盾している。Profile 鍵のキャッシュ (`PreparedSigner`、有界、TTL) で置き換える。
+  鍵の更新・失効の操作 (K2) は別単位で、範囲を Profile 鍵にも広げる。暗号実装は aws-lc-rs に移行する (範囲は K2 の grill で決める)。
+- **互換** (P1-prerelease、Q4、Q5。D78-D80): 本番公開 (運営者の宣言) までは、署名 API に版も unstable も付けず、互換を維持しない。
+- **エラー** (Q15。D86): RFC 9457 (`application/problem+json`)。所有者の停止の詳細は外に出さず、`profile_unavailable` に一本化する。
+- **SLO** (Q16、Q16b、Q17、Q20。D87・D90): 上の 2026-11-18 の「SLO (p99 100ms) は負荷試験で確かめる」を、要求あたりで測る形に具体化した。レート制限は署名 1 件を 1 単位とする。
