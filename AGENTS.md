@@ -190,6 +190,28 @@ remove an entry only after verifying against a newer binary.
   `linked_pr` correctly; the earlier incorrect resolution on FE PR #42 was
   in a different repo and is a separate known case.
 
+- **team-mode.json `solo-conductor` blocks 0.27.1 and earlier; fixed by the 0.32.1 flake update** (verified 0.32.1, 2026-11-29): `.intent-cli/team-mode.json` records
+  domains `shuttlepub` (fd5830e, 2026-11-15) and `stellar` (2e5f580, 2026-11-29) with `mode: "solo-conductor"`. intent-cli 0.26.0 and 0.27.1 do not know that mode
+  (`team-mode set` accepts only `delivery|authoring-only`), so `team-mode show` and **`issue publish-flow` (even without `--write`) stop with
+  `team-mode-unreadable: ... unknown mode 'solo-conductor' for domain 'shuttlepub'`**, for every domain on this host. 0.32.x reads the mode
+  (`team-mode set --mode delivery|authoring-only|solo-conductor`; `team-mode show --domain emumet` → default `delivery`; shuttlepub/stellar → recorded `solo-conductor`).
+  Fix applied: `nix flake update intent-system-flake` (only `intent-system-flake` and its nested `intent-system` moved: intent-system rev 9a66fea2f81b1eb4ebd67111706995451b68e6e7,
+  intent-system-flake rev 15994674941e347f1cd09745c64af976ea555166; the top-level `nixpkgs`/`flake-utils` locks are unchanged). Do NOT hand-edit team-mode.json.
+- **0.32.1 via the flake reports `0.32.2`; PATH may still hold an old binary** (verified 0.32.1, 2026-11-29): the flake derives the package version from upstream's `nextVersion`,
+  so `nix develop --command intent-cli --version` prints `intent-cli 0.32.2` although the source is the 0.32.1 release commit 9a66fea (the release tarball prints
+  `0.32.1-9a66fea-G865`). A shell that did not load direnv (for example an evorch-spawned shell) keeps the older store path in PATH (it was 0.26.0, not even the flake's 0.27.1):
+  check `command -v intent-cli` and run `direnv exec . intent-cli ...` or `nix develop --command intent-cli ...` when in doubt.
+- **0.32.1 interface differences that matter for packet/issue work** (verified 0.32.1, 2026-11-29, read-only checks against emumet; `--write` paths not re-verified):
+  `interview record-answer` is unchanged (`--session <id> --question <q> --from-file <path> [--domain <name>] [--prompt <text>] [--write]`; `--question-id`/`--answer` are still rejected;
+  without `--write` it is a dry-run; `next-question` still requires `--session`). `packet draft --help`, `issue publish-flow --help` and `automation issue-publish --help` are identical to 0.27.1;
+  a dry-run of `packet draft` / `issue publish-flow` for an unclaimed unit still stops at `status: unheld` (claim first; the claim check fetches GitHub, so run it outside the sandbox).
+  New: (1) G845-G847 body-size checks: bodies over 65,536 bytes are refused and a 58,000-byte warning band applies (intent-cli's own limits, not a verified GitHub boundary);
+  `issue validate-body --from-file <path> --format json` now reports `body_bytes`, `body_too_large`, `body_size_warning`; `packet draft` and `issue publish-flow` report the size before any GitHub write.
+  Existing host bodies are at most 29,743 bytes. (2) `intent-cli issue sync-body <unit> --repo <owner/repo>` (dry-run) then `--expected-remote-sha256 <hex> --write` republishes a changed
+  `github-body.md` to the existing issue and changes only the body; it relates to the "packet revision after publish" entry above, which says no such command exists (0.26.0). Title changes are not covered by it
+  (not verified). (3) Optional `packet validate-sources` / `packet validate-verification`, root `scope_sources` in packet.yaml, `claim stranded`, `automation progress-supervision` / `pr-created-stale-recovery`.
+  Not re-verified on 0.32.1: the `title-fallback` hazard, the G779 title-token gate of `worker claim`, and the closeout/merge order.
+
 ## Wrong-host detection (G301)
 
 `.intent-cli/host-binding.toml` records the canonical host repo for this
