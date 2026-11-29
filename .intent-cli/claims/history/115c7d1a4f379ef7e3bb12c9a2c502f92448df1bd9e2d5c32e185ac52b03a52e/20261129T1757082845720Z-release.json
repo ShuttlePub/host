@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:event-store-revision-integrity",
+  "actor": "design",
+  "team": "emumet-main",
+  "recorded_at": "2026-11-29T17:57:08.284572+00:00",
+  "reason": "hand off after publish",
+  "displaced_holder": "design",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2026-11-29T15:39:10.8489256+00:00",
+  "base_commit": "81ca816495747d4c0285f50fec0556f1d97eab7d"
+}
