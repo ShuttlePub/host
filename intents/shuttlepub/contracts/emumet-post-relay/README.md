@@ -31,3 +31,16 @@ inbox の読み取り。契約を変えるときは、この directory を変え
 
 D61 (置き場所)・D62 (解除と送信開始)・D63 (除外条件)・D64 (30 日隔離)・D65 (移管・再有効化)・D66 (P1/P2)・D67 (revision 2 のレビュー反映)
 — [../../decisions/2026-11-21-emumet-p1-open-items.md](../../decisions/2026-11-21-emumet-p1-open-items.md)。
+
+## 追記 (2026-11-29): 署名 API の grill による訂正
+
+決定: [../../decisions/2026-11-29-emumet-signing-api.md](../../decisions/2026-11-29-emumet-signing-api.md) (D77-D91。grill session `signing-api`、質問 `P1-prerelease`・`Q3`)。
+
+- **snapshot rule の上書き** (D78): v1.md の「12. Snapshot rule」にある「互換が崩れる変更は新しい版」は、サービス全体の本番公開 (運営者の宣言: D79) までは適用しない。
+  互換が崩れる変更をしてもよく、その場合は正本と両方の実装を同時に直す。版付けは本番公開のときに初めて行う (互換規則は D80)。
+  v1.md の末尾に、同じ内容の注記を入れた (revision 3 の項目・経路・規則は変えていない)。
+- **D72 の unstable 指定**: 署名 API については上書きされた (本番公開までは unstable も版も付けない)。この契約 (post-relay、v1 revision 3) の経路 `/internal/v1/emumet/activities` は、この決定では変えない。
+- **残す方針**: D61 の正本・fixture・署名ベクトルの仕組み、D68 (`POST_RELAY_INBOX_ENABLED` 既定オフ)。
+- **判断保留**: 写しに commit・checksum を記録する手順 (D78)。本番公開の宣言までに決める。それまで、上の「検証」の記述 (写しの checksum を Emumet の CI が確かめる) は現状のまま。
+- **署名 API の契約の置き場所** (Q3): host の `intents/shuttlepub/contracts/` 配下に、この契約と同じ形式 (本文・schema・fixture・署名ベクトル) で置く。
+  ディレクトリ名は未決で、署名 API の実装単位で決める。ShuttlePub のモックと Emumet の実装は、同じ fixture を通る適合テストを持つ (D90)。
