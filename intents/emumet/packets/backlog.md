@@ -245,6 +245,13 @@ packet 起こしは `architecture-foundation` から。
 - **出どころ**: grill session `key-lifecycle` の Q7 ([key-lifecycle.json](../interviews/key-lifecycle.json))。
 - **完了条件**: 未定。
 
+### `profile-update-person-delivery`
+
+- **状態**: 候補 (未着手。packet・issue は未作成。記録のみ)
+- **内容**: Profile の表示情報を変更したとき (表示名・アイコンなど) の Update(Person) 配送。現状、Emumet が配送するのは Follow/Accept/Reject/Undo/Block の 5 種だけで、Profile を編集しても相手に通知されない (`kernel/src/entity/profile_graph/delivery_job.rs:18-26`)。K2 で作る Update(Person) の配送基盤を流用できる。
+- **出どころ**: grill session `key-lifecycle` の事前調査 (Q15 の記録)。
+- **完了条件**: 未定。
+
 ## 候補 (署名 API の grill、2026-11-29)
 
 grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json)、人が読む整理は [2026-11-29-signing-api-grill.md](../interview/2026-11-29-signing-api-grill.md)) で決めた内容から切り出す単位の候補。
@@ -275,15 +282,16 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 
 ### `key-lifecycle-k2` (先行単位)
 
-- **状態**: 候補 (未着手)。詳細は別の grill (session `key-lifecycle`、未実施) で決める。
-- **出どころ**: Q19、Q20b (D89)。
+- **状態**: 候補 (未着手)。詳細は grill session `key-lifecycle` ([key-lifecycle.json](../interviews/key-lifecycle.json)) の Q1〜Q15 で決めた (packet 化のときは該当する回答を読む)。
+- **出どころ**: signing-api の Q19、Q20b (D89)、key-lifecycle の Q1〜Q15。
+- **2 段に分ける** (key-lifecycle Q15): **K2 本体** (鍵の内部処理、相手への伝達、運営向けの管理 API、自動テスト・E2E・計測・インシデント対応の手順書) と、**K2 運営画面** (emumet-web の鍵管理画面と、admin の MFA (AAL2) の必須化)。K2 運営画面は、`auth-renewal-mfa` の完了後に行う。
 - **範囲 (記録にある範囲)**: K2 (鍵の更新・失効) の範囲は、instance 鍵だけでなく **Profile 鍵の更新・失効**にも広げる。
   K2 で決まる鍵のモデルは、複数の鍵、scheme ごとの unique、鍵ごとの keyId、旧鍵の公開を重ねる期間、actor 文書での複数鍵の公開、Profile 鍵の `PreparedSigner` キャッシュ。
 - **背景 (Q19 の調査)**: Profile 鍵は DB で 1 Profile あたり active 1 本に制限されている (部分 unique index)。`key_id_uri` は Profile ごとの固定値。
   既存の `sign_as_profile` は毎回 KDF で復号しており、ADR 0003 の方針と矛盾する。
-- **未決**: `sign_as_profile` の置き換えを、この単位と署名 API のどちらに置くか (`key-lifecycle` の grill で決める。Q19)。暗号実装 (aws-lc-rs) への移行の範囲 (Profile 鍵・instance 鍵・post-relay の外側署名の全部か) と、`sign_as_profile` の置き換えとの関係 (K2 の grill (`key-lifecycle`) と署名 API の単位で決める。Q20b)。
-- **依存**: なし。`event-store-revision-integrity` と並行してよい。本番公開の宣言の前提条件 (D79 の 6)。
-- **完了条件**: 未定 (`key-lifecycle` の grill の後に決める)。
+- **決定の参照先**: `sign_as_profile` の置き換えの帰属は K2 (key-lifecycle Q1)。暗号実装 (aws-lc-rs) への移行の範囲と鍵長は、key-lifecycle の Q12・Q13。
+- **依存**: K2 本体は、なし (`event-store-revision-integrity` と並行してよい)。K2 運営画面は、`auth-renewal-mfa` の完了後。本番公開の宣言の前提条件 (D79 の 6) は、K2 本体と K2 運営画面の両方の完了と読む (key-lifecycle Q15)。署名 API は、K2 本体が完了すれば着手できる。
+- **完了条件**: key-lifecycle の Q15 を参照 (K2 本体: 自動テスト、E2E、計測、インシデント対応の手順書、運営向けの管理 API。K2 運営画面: 鍵管理画面と admin の MFA の必須化)。
 
 ### `signing-api`
 
@@ -301,7 +309,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
     SLO に届かない場合の逃げ道 (バッチの上限を下げる、台帳の書き込みを 1 要求 1 文にまとめる) は、そのときユーザーに確認する。
   - 台帳 (または deletion marker) の同期書き込みが失敗したら、署名を拒否して `signing_unavailable`。
 - **本番公開前の QA (D41) に回す**: RFC 9421 の既存の署名処理が本文 digest を束縛していない点の確認 (方式追加の時)、Misskey・Sharkey・Akkoma の受信対応 (Cavage `rsa-sha256`、Ed25519、RFC 9421)。
-- **依存**: `event-store-revision-integrity`、`key-lifecycle-k2`。link のトークン (`link-consent-flow`) との前後関係は、記録にない。
+- **依存**: `event-store-revision-integrity`、`key-lifecycle-k2` (K2 本体の完了で着手できる。key-lifecycle Q15)。link のトークン (`link-consent-flow`) との前後関係は、記録にない。
 - **未決・実装時の確認**: signing-api.json の各回答の「実装時の確認事項」(Q21 の origin の照合と Account の Deactivated を含む)。body の転送表現 (JSON オブジェクトか base64 か) は json に明示がなく、未決 (関連: Q13・Q15・Q20)。
 
 ### `object-proxy`
