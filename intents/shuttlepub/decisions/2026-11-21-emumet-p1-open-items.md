@@ -78,7 +78,7 @@ Emumet の P1 実装計画 (C0・K1・L1・Q1・S1・I1・A1・B1・T1 の 9 単
 ### 今回の決定に含めないもの
 
 - **退会後の猶予期間と物理削除** (ユーザー決定⑥): 別の課題として `intents/emumet/packets/backlog.md` に残している。link の失効は猶予や物理削除を待たない (D65)。
-- **K2** (instance 鍵のローテーション・失効の操作)、P2 の link 状態同期、DCR、dev イメージ公開。
+- **K2** (instance 鍵のローテーション・失効の操作)、P2 の link 状態同期、DCR、dev イメージ公開。(→ 2026-11-29 の訂正を参照: K2 の範囲は、instance 鍵だけでなく Profile 鍵の更新・失効にも広げた。[D89](2026-11-29-emumet-signing-api.md)。詳細は別の grill `key-lifecycle` で決める)
 
 ## 追記 (2026-11-22): Emumet の `POST_RELAY_INBOX_ENABLED` の扱い (D68)
 
