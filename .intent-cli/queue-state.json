@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-11-29T15:46:46.2835246+00:00",
+  "updated_at": "2026-11-29T17:56:02.7412195+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2127,6 +2127,11 @@
         "implementation": ".intent-cli/issues/event-store-revision-integrity/implementation.md",
         "review_context": ".intent-cli/issues/event-store-revision-integrity/review-context.md",
         "yaml": ".intent-cli/issues/event-store-revision-integrity/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/Emumet",
+        "number": 131,
+        "url": "https://github.com/ShuttlePub/Emumet/issues/131"
       },
       "worker_role": "builder",
       "review_role": "reviewer",
