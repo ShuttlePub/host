@@ -20,10 +20,10 @@ Account・Profile・Metadata・AccountReport・ProfileTransferRequest の 5 集�
 4. **既存 4 経路の置き換え (S-Q16c)**: post-relay の送信許可 S1、link の登録・解除・移管の全件再構成を、共通の読み手に置き換える。入口と読み口 (439f747):
    - S1: `application/src/service/post_relay/delivery.rs:351-366` の `authorize_send` → `driver/src/database/postgres/post_relay/delivery.rs:117-140` の `authorize` → `post_relay.rs:130-175` の `gate` → `home_link.rs:141-174` の `owner` → `account_repository.rs:17-29` の `load`。
    - 登録・解除: `application/src/service/home_link.rs:16-43` の共通 `authorize` (`register_home_link` :90、`unlink_home_link` :170。`list_home_links` :132 も共有) → `owner` の `load` と、`caller_owns` (`home_link.rs:197-`) → `account_snapshot` (`:176-196`)。
-   - 移管: `application/src/service/profile_transfer/respond.rs:102-108` の `owner` と :177 の `transfer_owner` → `home_link.rs:245-260` (移管先 Account の `load`)。
+   - 移管: `application/src/service/profile_transfer/respond.rs` の全件再構成。`:102-108` の `owner` (移管元の active 確認)、**`:120-127`** の移管依頼 (`profile_transfer_request_repository.rs:25-27` の `load`。pending でなければ拒否)、**`:149-157`** の Profile (`profile_repository.rs:22-24` の `load`。所有者が移管元でなければ拒否)、`:177` の `transfer_owner` → `home_link.rs:245-260` (移管先 Account の `load`)。`:120-127`・`:149-157` の `load` の結果は書き込みの基底・期待 version (:135・:167-168) にも使われるが、置き換えるのは判定のための再構成で、書き込み用の再構成には広げない (分け方は推奨・記録にない: 実装者が決めて PR の対応表に残す)。
    - `account_snapshot` は S1 の経路ではなく、`caller_owns` を通る別経路 (projector からも使われる)。
 
-   停止・解除・移管のゲートと排他が弱まっていないことを、経路ごとの回帰テストで確かめる。S1 は最終的な送信許可 (`Permitted`/`Held`/`Stale`/`Expired`) の回帰テストで示す。共有の `gate`・`authorize` を変える場合でも、他の呼び出し元の挙動を変える仕様にはしない。新署名経路からの利用は後続の署名 API 単位の担当で、ここでは置き換えない。
+   停止・解除・移管のゲートと排他が弱まっていないことを、経路ごとの回帰テストで確かめる。移管の回帰テストには、pending でない依頼の拒否 (`respond.rs:125-128`) と、Profile の所有者が移管元でない場合の拒否 (`:154-157`) を含める。S1 は最終的な送信許可 (`Authorization` の `Permitted`/`Held`/`Expired`/`Stale`/`Busy`。`Busy` は slot の取得失敗、driver `post_relay/delivery.rs:150-152`) の回帰テストで示す。共有の `gate`・`authorize` を変える場合でも、他の呼び出し元の挙動を変える仕様にはしない。新署名経路からの利用は後続の署名 API 単位の担当で、ここでは置き換えない。
 5. **性質テスト (S-Q20 項目 12 の先行単位の分)**: projection と再構成の結果の一致 (完全なら一致、不足なら拒否)。
 6. **計測 (S-Q20 項目 1、「計測の時期と方法 (合意)」第 2 回)**: 実装前に、現行の認可のための全件再構成の経路のベースラインを採り、同じ経路を置き換えた後と、同じ条件で p99 を比較する。対象経路の候補は S1 の `authorize_send`、または `caller_owns` から呼ばれる `account_snapshot` (推奨・記録にない)。全 4 経路の測定と 100 ms の合否線は足さない。
 
@@ -47,7 +47,7 @@ Account・Profile・Metadata・AccountReport・ProfileTransferRequest の 5 集�
 
 - 反例は **コードからの推論で、未再現** (S-Q16b)。観測済みと書かない。
 - 4 経路の入口と読み口は 439f747 で特定済み (上の Scope 4)。実装開始時に `main` の SHA が変わっていれば、行番号と経路を再確認して PR に対応表を残す。
-- `registered_account_version < $2` (`home_link.rs:245-258, 298-300, 303-345`) は Account deactivation の処理 (`account_event_store.rs:228-232` が `Deactivated` 追記時に呼ぶ)。`version` の大小に依存するため、`stream_revision` 導入後の扱いを実装開始時に確認する。
+- `registered_account_version` は書き込みと比較で場所と役割が別: 書き込みは home_link.rs:298-300 の register (owner.account_version を INSERT。owner() の load の version、:172) と :257-258 の transfer_owner (移管先 Account の version で UPDATE)、比較は home_link.rs:340-341 の deactivate (:324-345) の registered_account_version < $2 (Account deactivation の処理。$2 は account_event_store.rs:228-232 が Deactivated 追記時に渡す version)。どちらも version の大小に依存するため、stream_revision 導入後の扱いを実装開始時に確認する。
 - 実装順序は記録にない。段階の順序を必須にしない (R-1 を最初に、R-5 のベースラインを実装前に、の 2 点を除く。どちらも S-Q16b・S-Q20 の記録)。
 
 ## Knowledge Maintenance (G461)
