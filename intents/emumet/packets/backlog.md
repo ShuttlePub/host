@@ -289,7 +289,8 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
   K2 で決まる鍵のモデルは、複数の鍵、scheme ごとの unique、鍵ごとの keyId、旧鍵の公開を重ねる期間、actor 文書での複数鍵の公開、Profile 鍵の `PreparedSigner` キャッシュ。
 - **背景 (Q19 の調査)**: Profile 鍵は DB で 1 Profile あたり active 1 本に制限されている (部分 unique index)。`key_id_uri` は Profile ごとの固定値。
   既存の `sign_as_profile` は毎回 KDF で復号しており、ADR 0003 の方針と矛盾する。
-- **決定の参照先**: `sign_as_profile` の置き換えの帰属は K2 (key-lifecycle Q1)。暗号実装 (aws-lc-rs) への移行の範囲と鍵長は、key-lifecycle の Q12・Q13。
+- **決定の参照先**: 決定の索引は [2026-11-29-emumet-key-lifecycle.md](../../shuttlepub/decisions/2026-11-29-emumet-key-lifecycle.md) (D92〜D101)。`sign_as_profile` の置き換えの帰属は K2 (key-lifecycle Q1)。暗号実装 (aws-lc-rs) への移行の範囲と鍵長は、key-lifecycle の Q12・Q13。instance 鍵のローテーションは Q16 (post-relay の契約に、知らない keyId を受け取ったら instance actor 文書を取り直す、を加える)。
+- **未決**: Q16 の ShuttlePub 側の取り直しの実装を、どの単位に置くか (記録にない)。
 - **依存**: K2 本体は、なし (`event-store-revision-integrity` と並行してよい)。K2 運営画面は、`auth-renewal-mfa` の完了後。本番公開の宣言の前提条件 (D79 の 6) は、K2 本体と K2 運営画面の両方の完了と読む (key-lifecycle Q15)。署名 API は、K2 本体が完了すれば着手できる。
 - **完了条件**: key-lifecycle の Q15 を参照 (K2 本体: 自動テスト、E2E、計測、インシデント対応の手順書、運営向けの管理 API。K2 運営画面: 鍵管理画面と admin の MFA の必須化)。
 

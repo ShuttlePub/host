@@ -59,7 +59,7 @@ operator のプロダクト vision(2026-08-24 確認): Emumet は Google Workspa
 - 鍵運用モデル: 起動時に KEK/マスターシークレットで unlock し、復号鍵はプロセス内の
   bounded キャッシュ(TTL・上限付き)に保持。署名要求ごとの KDF 復号は
   fan-out × retry で CPU 枯渇するため採用しない
-  (→ 2026-11-29 の訂正を参照: 既存の `sign_as_profile` は毎回 KDF で復号しており、この方針と矛盾する。Profile 鍵のキャッシュで置き換える (D89))
+  (→ 2026-11-29 の訂正を参照: 既存の `sign_as_profile` は毎回 KDF で復号しており、この方針と矛盾する。Profile 鍵のキャッシュで置き換える (D89)。置き換えは K2 の範囲 (D92)。→ 2026-11-29 の key-lifecycle の追記も参照)
 
 ### ID とコンテンツ配布
 
@@ -178,3 +178,14 @@ shuttlepub domain の decisions/2026-11-21-emumet-p1-open-items.md (D61-D66) と
 - **互換** (P1-prerelease、Q4、Q5。D78-D80): 本番公開 (運営者の宣言) までは、署名 API に版も unstable も付けず、互換を維持しない。
 - **エラー** (Q15。D86): RFC 9457 (`application/problem+json`)。所有者の停止の詳細は外に出さず、`profile_unavailable` に一本化する。
 - **SLO** (Q16、Q16b、Q17、Q20。D87・D90): 上の 2026-11-18 の「SLO (p99 100ms) は負荷試験で確かめる」を、要求あたりで測る形に具体化した。レート制限は署名 1 件を 1 単位とする。
+
+## Amended 2026-11-29: 鍵の更新・失効 K2 の grill (session `key-lifecycle`) による追記
+
+[shuttlepub の decisions/2026-11-29-emumet-key-lifecycle.md](../../shuttlepub/decisions/2026-11-29-emumet-key-lifecycle.md) (D92-D101) と、
+`intents/emumet/interviews/key-lifecycle.json` による追記。上の本文は書き換えていない。細部は json の該当回答を正とする。
+
+- **鍵運用モデル** (Q1。D92): 復号済みの鍵を持つキャッシュ (`PreparedSigner`、無効化を含む) と、`sign_as_profile` の置き換えは、K2 の範囲。署名 API は K2 の成果を使うだけ。
+- **暗号実装と鍵長** (Q12、Q13。D100): RSA の処理は aws-lc-rs に移し、Profile 鍵と instance 鍵は RSA-3072。上の「署名用秘密鍵は … `driver/src/crypto/rsa.rs`」の実装は、この方針で置き換わる。
+- **鍵の状態と keyId** (Q2、Q3。D93): active / retired / revoked と revision。keyId は鍵ごとに `{actor}#key-{opaque}` で、再利用しない。
+- **鍵の公開形式** (Q4、Q16。D94): Profile actor は `publicKey` に active な RSA 鍵 1 本、retired などは `assertionMethod`。instance actor は `publicKey` の配列。
+- **ローテーション** (Q5、Q6、Q16。D95・D96): Profile 鍵はロック型、instance 鍵は事前公開型。

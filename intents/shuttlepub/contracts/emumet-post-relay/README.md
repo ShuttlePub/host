@@ -44,3 +44,12 @@ D61 (置き場所)・D62 (解除と送信開始)・D63 (除外条件)・D64 (30 
 - **判断保留**: 写しに commit・checksum を記録する手順 (D78)。本番公開の宣言までに決める。それまで、上の「検証」の記述 (写しの checksum を Emumet の CI が確かめる) は現状のまま。
 - **署名 API の契約の置き場所** (Q3): host の `intents/shuttlepub/contracts/` 配下に、この契約と同じ形式 (本文・schema・fixture・署名ベクトル) で置く。
   ディレクトリ名は未決 (関連: Q3)。ShuttlePub のモックと Emumet の実装は、同じ fixture を通る適合テストを持つ (D90)。
+
+## 追記 (2026-11-29): 鍵の更新・失効 K2 の grill による追記
+
+決定: [../../decisions/2026-11-29-emumet-key-lifecycle.md](../../decisions/2026-11-29-emumet-key-lifecycle.md) (D92-D101。grill session `key-lifecycle`、質問 `Q13`・`Q16`)。
+
+- **instance 鍵の鍵長** (D100、Q13): instance 鍵は RSA-3072 にする。v1.md の「5. Outer signature」にある「RSA-2048 keys」は、これに合わせて直す。
+  v1.md の末尾に、同じ内容の注記を入れた (revision 3 の項目・経路・規則は変えていない)。
+- **知らない keyId の扱い** (D96、Q16): 知らない keyId を受け取ったら、instance actor 文書を取り直す。ShuttlePub 側にも実装する。詳細な規則は未決 (v1.md の注記を参照)。
+- **触れていないもの**: Emumet 側にある契約の写しと checksum。写しに commit・checksum を記録する手順は、判断保留のまま (上の 2026-11-29 の追記を参照)。fixture と署名ベクトルの鍵長も、この追記では確認していない。
