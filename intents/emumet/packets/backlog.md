@@ -218,7 +218,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 - **問題**: origin/main `439f747` の調査で、イベントストアの連番性・集約内のコミット順・projection の反映済みの保証が成立していない (反例はコードからの推論で、未再現)。
   署名 API の認可の照合 (projection + 差分、fail closed) は、この修正に依存する。
 - **範囲**:
-  1. 最初に、反例をテストで再現し、独立にレビューする (high-reasoning)。確認事項: Account と Profile の projector が origin/main で同一 tx でないかを確認する (Advisor の確認では、ローカルの 1259c73 では同一 tx に見えた)。
+  1. 最初に、反例をテストで再現し、独立にレビューする (high-reasoning)。
   2. 集約ごとに連番 `stream_revision` を持つ。stream-head 行をロックして `head+1` で追記し、`UNIQUE(id, stream_revision)` を張る。全書き手 (復旧 CLI、移行を含む) をこの契約に乗せる。
   3. projection は、連続して適用済みの `applied_revision` を状態と原子的に保存し、欠落があれば進めない。seq の窓は合図に限り、追いつきは集約ごとの範囲読みで行う。既存の行を検査・再構築する。
   4. 照合は、projection・差分・head を同じスナップショットで比較し、欠落があれば拒否する。
@@ -258,7 +258,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
   - 台帳 (または deletion marker) の同期書き込みが失敗したら、署名を拒否して `signing_unavailable`。
 - **本番公開前の QA (D41) に回す**: RFC 9421 の既存の署名処理が本文 digest を束縛していない点の確認 (方式追加の時)、Misskey・Sharkey・Akkoma の受信対応 (Cavage `rsa-sha256`、Ed25519、RFC 9421)。
 - **依存**: `event-store-revision-integrity`、`key-lifecycle-k2`。link のトークン (`link-consent-flow`) との前後関係は、記録にない。
-- **未決・実装時の確認**: signing-api.json の各回答の「実装時の確認事項」(Q21 の origin の照合と Account の Deactivated を含む)。body の転送表現 (JSON オブジェクトか base64 か) は json に明示がなく、契約の正本を書く単位で確定する。
+- **未決・実装時の確認**: signing-api.json の各回答の「実装時の確認事項」(Q21 の origin の照合と Account の Deactivated を含む)。body の転送表現 (JSON オブジェクトか base64 か) は json に明示がなく、未決 (関連: Q13・Q15・Q20)。
 
 ### `object-proxy`
 
@@ -290,7 +290,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 - **出どころ**: Q15 (D86)。
 - **範囲**: Emumet の API 全体 (`/api/v1` を含む) のエラーを RFC 9457 (`application/problem+json`、拡張メンバー `code`) にそろえる。互換は持たない (P0)。shuttlepub-frontends の BFF のエラー処理の修正を含める。
   作業単位を分けるときに、現行の `/api/v1` のエラーの形を確認する (Q15)。
-- **依存**: 記録にない。署名 API のエラー (D86) は、この単位の形に合わせる。
+- **依存**: 記録にない。署名 API の単位とこの単位は、どちらも Q15 を参照する。
 - **完了条件**: 未定。
 
 ### `post-relay-receive-scope`

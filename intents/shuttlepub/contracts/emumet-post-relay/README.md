@@ -43,4 +43,4 @@ D61 (置き場所)・D62 (解除と送信開始)・D63 (除外条件)・D64 (30 
 - **残す方針**: D61 の正本・fixture・署名ベクトルの仕組み、D68 (`POST_RELAY_INBOX_ENABLED` 既定オフ)。
 - **判断保留**: 写しに commit・checksum を記録する手順 (D78)。本番公開の宣言までに決める。それまで、上の「検証」の記述 (写しの checksum を Emumet の CI が確かめる) は現状のまま。
 - **署名 API の契約の置き場所** (Q3): host の `intents/shuttlepub/contracts/` 配下に、この契約と同じ形式 (本文・schema・fixture・署名ベクトル) で置く。
-  ディレクトリ名は未決で、署名 API の実装単位で決める。ShuttlePub のモックと Emumet の実装は、同じ fixture を通る適合テストを持つ (D90)。
+  ディレクトリ名は未決 (関連: Q3)。ShuttlePub のモックと Emumet の実装は、同じ fixture を通る適合テストを持つ (D90)。

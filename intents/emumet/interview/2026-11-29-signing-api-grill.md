@@ -184,8 +184,8 @@ Profile の domain block に当たる inbox の host は `inbox_not_allowed`。�
 ## Q15: エラーの形と再試行の分類
 
 **Answer**: RFC 9457 (`application/problem+json`、拡張メンバー `code`)。署名 API に加え、Emumet の API 全体 (`/api/v1` を含む) に
-そろえる (shuttlepub-frontends の BFF の修正も含める。互換は持たない)。再試行の分類表は、要求全体 12 行・宛先ごと 4 行
-(json の Q15 を参照。Q16・Q20・Q21 による訂正を含む)。所有者の停止の詳細は外に出さず、`profile_unavailable` に一本化する。
+そろえる (shuttlepub-frontends の BFF の修正も含める。互換は持たない)。再試行の分類表は、Q15 の本文と訂正を参照
+(422 `too_many_inboxes` を含む。Q15・Q16)。所有者の停止の詳細は外に出さず、`profile_unavailable` に一本化する。
 停止中の投稿は、解除後も配送しない。実装時の確認: ShuttlePub 側のタイムアウトと SLO、`profile_unavailable` の打ち切り。
 経緯: 親が当初推した独自の `{error, message}` を、ユーザーの指摘で RFC 9457 に改めた。
 
@@ -273,7 +273,7 @@ aws-lc-rs 1.18.0 が 0.21ms。本番の SLO を認定するものではない。
 - Q5 の暫定値 (併存期間・廃止手順) は、本番公開の直前に確定する。上限を下げる変更が互換を壊す変更であることは、確定済み (Q5・Q16)。未確定なのは、暫定 20 件の最終値だけで、負荷試験で決める (Q16・Q20)。
 - `sign_as_profile` の置き換えの帰属 (K2 の grill `key-lifecycle`。Q19)。
 - 暗号実装 (aws-lc-rs) の移行範囲 (K2 の grill と署名 API の単位で決める。Q20b)。
-- body の転送表現 (JSON オブジェクトか base64 か)。json に明示がない。契約の正本を書く単位で確定する。
+- body の転送表現 (JSON オブジェクトか base64 か)。json に明示がなく、未決 (関連: Q13・Q15・Q20)。
 - Q21 の実装時の確認事項 1 の、client 削除後の origin の照合の方法。
 - Stellar の open registration の詳細設計 (Q10 の最終形。Stellar 側で行う。Emumet の単位ではない)。
 - 転送の許可を `emumet:receive.inbox` に置き換える作業 (別単位。設計は未決)。
