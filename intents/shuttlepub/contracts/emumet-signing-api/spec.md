@@ -253,7 +253,7 @@ character are refused. No URL library may normalise the text first. Whether this
 
 **5.4 Namespace membership of referenced ids (Q26-9).** The `object.id` of a Create or Update, the target of a Delete and the original Activity of an Undo MUST lie inside the namespace of the link (5.3). An id outside it is refused with 422 `activity_invalid`, whatever the state of the link.
 
-*Recommendation (not in the record) R-01, a verification choice and not part of the contract:* judge membership on the id resolved as a URL (for example with the WHATWG URL Standard parser) and not on the raw text prefix, so that a dot-segment cannot lead out of the namespace. The fixtures only use inputs whose membership is the same under any reasonable reading: another host, another link's namespace, or a dot-segment that plainly leads out of the namespace (`/objects/{link_id}/../{other-link}/...`). Inputs whose membership depends on the interpretation (percent-encoded characters such as `%2e%2e` or `%2F`, backslashes) are not decided here (O-05); the verifier refuses any referenced id that contains `%` or `\` anywhere in the string and so no fixture uses one.
+*Recommendation (not in the record) R-01, a verification choice and not part of the contract:* judge membership on the id resolved as a URL (for example with the WHATWG URL Standard parser) and not on the raw text prefix, so that a dot-segment cannot lead out of the namespace. The fixtures only use inputs whose membership is the same under any reasonable reading: another host, another link's namespace, or a dot-segment that plainly leads out of the namespace (`/objects/{link_id}/../{other-link}/...`). Inputs whose membership depends on the interpretation (percent-encoded characters such as `%2e%2e` or `%2F`, backslashes) are not decided here (O-05); the verifier refuses any id whose namespace membership it judges (an `object.id`, a Delete target or an Undo original) that contains `%` or `\` anywhere in the string and so no fixture uses one.
 
 ## 6. Destinations, signing and results
 
@@ -446,8 +446,6 @@ closed; deleting the account or the post does not remove it inside the period (s
 - If no destination of the Delete ends signed, this request leaves no marker and no ledger change; existing records are not deleted (Q21, Q26-13). The buckets stay charged (8.1).
 
 Undo writes no marker.
-
-*Implementation suggestion (not normative, not in the record):* before computing the signatures, write the marker and the ledger row of 8.2 in one database transaction; compute the signatures; commit the transaction only if at least one destination ends signed (otherwise roll it back), and return the headers after the commit. This gives the three rules together.
 
 Whether a bucket that a request consumed stays consumed when the request later fails with 503 is open (O-04).
 
