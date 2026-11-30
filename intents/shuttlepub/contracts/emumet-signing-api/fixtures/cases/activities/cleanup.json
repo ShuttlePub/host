@@ -1,0 +1,778 @@
+{
+  "cases": [
+    {
+      "id": "cleanup-active-delete-other-namespace",
+      "sources": [
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Delete of an object outside the link namespace (active): 422 activity_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {}
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_c0de/n-9"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-active-undo-other-namespace",
+      "sources": [
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Undo of an Activity outside the link namespace (active): 422 activity_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {}
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Like",
+                "id": "https://emumet.example/objects/lnk_c0de/l-9",
+                "actor": "https://emumet.example/profiles/alice",
+                "object": "https://remote.example/notes/1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-active-delete-actor",
+      "sources": [
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Delete of the actor itself (active): refused the same way.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {}
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/profiles/alice"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-unlinked-delete-other-namespace",
+      "sources": [
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Delete of an object outside the link namespace (unlinked): 422 activity_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_c0de/n-9"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-unlinked-undo-other-namespace",
+      "sources": [
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Undo of an Activity outside the link namespace (unlinked): 422 activity_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Like",
+                "id": "https://emumet.example/objects/lnk_c0de/l-9",
+                "actor": "https://emumet.example/profiles/alice",
+                "object": "https://remote.example/notes/1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-unlinked-delete-actor",
+      "sources": [
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Delete of the actor itself (unlinked): refused the same way.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/profiles/alice"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-deactivated-delete-other-namespace",
+      "sources": [
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Delete of an object outside the link namespace (deactivated): 422 activity_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "deactivated"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_c0de/n-9"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-deactivated-undo-other-namespace",
+      "sources": [
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Undo of an Activity outside the link namespace (deactivated): 422 activity_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "deactivated"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Like",
+                "id": "https://emumet.example/objects/lnk_c0de/l-9",
+                "actor": "https://emumet.example/profiles/alice",
+                "object": "https://remote.example/notes/1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-deactivated-delete-actor",
+      "sources": [
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Delete of the actor itself (deactivated): refused the same way.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "deactivated"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/profiles/alice"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-profile-suspended-delete-other-namespace",
+      "sources": [
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Delete of an object outside the link namespace (profile-suspended): 422 activity_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "profile": {
+            "state": "suspended"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_c0de/n-9"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-profile-suspended-undo-other-namespace",
+      "sources": [
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Undo of an Activity outside the link namespace (profile-suspended): 422 activity_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "profile": {
+            "state": "suspended"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Like",
+                "id": "https://emumet.example/objects/lnk_c0de/l-9",
+                "actor": "https://emumet.example/profiles/alice",
+                "object": "https://remote.example/notes/1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-profile-suspended-delete-actor",
+      "sources": [
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Delete of the actor itself (profile-suspended): refused the same way.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "profile": {
+            "state": "suspended"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/profiles/alice"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-delete-tombstone-other-namespace",
+      "sources": [
+        "Q21",
+        "Q26-8",
+        "Q26-9"
+      ],
+      "title": "A Tombstone whose id is outside the namespace.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Tombstone",
+                "id": "https://emumet.example/objects/lnk_c0de/n-9"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-undo-embedded-other-actor",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "Undo with an embedded Activity of another actor.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Like",
+                "id": "https://emumet.example/objects/lnk_7f3a/l-1",
+                "actor": "https://emumet.example/profiles/bob",
+                "object": "https://remote.example/notes/1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "undo-embedded-actor"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-no-ledger-history-needed",
+      "sources": [
+        "Q26-9",
+        "Q21"
+      ],
+      "title": "Delete of an id in the namespace is signed even though no ledger row exists for it.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          },
+          "ledger": []
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-404"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    }
+  ]
+}

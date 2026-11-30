@@ -1,0 +1,75 @@
+{
+  "cases": [
+    {
+      "id": "bytes-vector-basic",
+      "sources": [
+        "Q13b",
+        "Q26-15"
+      ],
+      "title": "Multi-line inner JSON with Japanese text and a non-BMP character; signed over exactly the recovered bytes (vector sig-basic).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer_text": "{\"body\":\"{\\n  \\\"type\\\": \\\"Create\\\",\\n  \\\"id\\\": \\\"https://emumet.example/objects/lnk_7f3a/c-1\\\",\\n  \\\"actor\\\": \\\"https://emumet.example/profiles/alice\\\",\\n  \\\"object\\\": {\\n    \\\"type\\\": \\\"Note\\\",\\n    \\\"id\\\": \\\"https://emumet.example/objects/lnk_7f3a/n-1\\\",\\n    \\\"attributedTo\\\": \\\"https://emumet.example/profiles/alice\\\",\\n    \\\"content\\\": \\\"こんにちは、世界\\\\nふたつ  空白 🙂\\\"\\n  }\\n}\",\"inboxes\":[\"https://remote.example/inbox\"]}"
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "vector": "sig-basic",
+            "host": "remote.example",
+            "request_target": "/inbox"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bytes-vector-basic-escaped-outer",
+      "sources": [
+        "Q13b"
+      ],
+      "title": "The same inner bytes arrive through a differently spelled outer request (JSON escapes, member order, whitespace): same Digest, same signature (vector sig-basic).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer_text": "{ \"inboxes\" : [ \"https://remote.example/inbox\" ],\n  \"body\" : \"{\\u000a  \\\"type\\\": \\\"Create\\\",\\u000a  \\\"id\\\": \\\"https://emumet.example/objects/lnk_7f3a/c-1\\\",\\u000a  \\\"actor\\\": \\\"https://emumet.example/profiles/alice\\\",\\u000a  \\\"object\\\": {\\u000a    \\\"type\\\": \\\"Note\\\",\\u000a    \\\"id\\\": \\\"https://emumet.example/objects/lnk_7f3a/n-1\\\",\\u000a    \\\"attributedTo\\\": \\\"https://emumet.example/profiles/alice\\\",\\u000a    \\\"content\\\": \\\"\\u3053\\u3093\\u306b\\u3061\\u306f\\u3001\\u4e16\\u754c\\\\n\\u3075\\u305f\\u3064  \\u7a7a\\u767d \\ud83d\\ude42\\\"\\u000a  }\\u000a}\" }"
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "vector": "sig-basic",
+            "host": "remote.example",
+            "request_target": "/inbox"
+          }
+        ]
+      }
+    }
+  ]
+}

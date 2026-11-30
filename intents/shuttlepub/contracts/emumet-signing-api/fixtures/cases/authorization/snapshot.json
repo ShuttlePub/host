@@ -1,0 +1,386 @@
+{
+  "cases": [
+    {
+      "id": "auth-state-unknown",
+      "sources": [
+        "Q26-6",
+        "Q16b",
+        "Q16c"
+      ],
+      "title": "The authorization state cannot be established (projection, delta and head do not agree): fail closed with 503 signing_unavailable and Retry-After; no signature.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "authz_snapshot": "indeterminate"
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 503,
+          "headers": {
+            "Retry-After": "present"
+          }
+        },
+        "problem": {
+          "code": "signing_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "auth-state-unknown-delete",
+      "sources": [
+        "Q26-6",
+        "Q16b"
+      ],
+      "title": "Fail closed applies to Delete as well.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "authz_snapshot": "indeterminate"
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 503,
+          "headers": {
+            "Retry-After": "present"
+          }
+        },
+        "problem": {
+          "code": "signing_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "auth-state-inactive",
+      "sources": [
+        "Q26-6",
+        "Q15"
+      ],
+      "title": "Contrast: a link confirmed as unlinked is a 403 link_inactive for a normal post, not a 503.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "link_inactive"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "fault-db-failure",
+      "sources": [
+        "Q15"
+      ],
+      "title": "Database failure: 503 signing_unavailable with Retry-After.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "faults": [
+            "db_failure"
+          ]
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 503,
+          "headers": {
+            "Retry-After": "present"
+          }
+        },
+        "problem": {
+          "code": "signing_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "fault-ledger-write-failure",
+      "sources": [
+        "Q18",
+        "Q20",
+        "Q15"
+      ],
+      "title": "The synchronous ledger write fails: nothing is returned, 503 signing_unavailable.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "faults": [
+            "ledger_write_failure"
+          ]
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 503,
+          "headers": {
+            "Retry-After": "present"
+          }
+        },
+        "problem": {
+          "code": "signing_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "fault-marker-write-failure",
+      "sources": [
+        "Q13",
+        "Q15"
+      ],
+      "title": "The synchronous deletion-marker write fails: nothing is signed, 503 signing_unavailable.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "faults": [
+            "marker_write_failure"
+          ]
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 503,
+          "headers": {
+            "Retry-After": "present"
+          }
+        },
+        "problem": {
+          "code": "signing_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "fault-keys-not-unlocked",
+      "sources": [
+        "Q15"
+      ],
+      "title": "The key store is not unlocked: 503 signing_unavailable.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "faults": [
+            "keys_not_unlocked"
+          ]
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 503,
+          "headers": {
+            "Retry-After": "present"
+          }
+        },
+        "problem": {
+          "code": "signing_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    }
+  ]
+}

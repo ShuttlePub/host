@@ -1,0 +1,1217 @@
+{
+  "cases": [
+    {
+      "id": "inbox-default-port-omitted",
+      "sources": [
+        "Q12b",
+        "Q14",
+        "Q20"
+      ],
+      "title": "Default port omitted: Host is the bare host name.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "host": "remote.example",
+            "request_target": "/inbox"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-root-path",
+      "sources": [
+        "Q14"
+      ],
+      "title": "A path of just \"/\" is a non-empty path.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "host": "remote.example",
+            "request_target": "/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-nondefault-port",
+      "sources": [
+        "Q12b",
+        "Q26-11"
+      ],
+      "title": "Non-default port stays in Host.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example:8443/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "host": "remote.example:8443",
+            "request_target": "/inbox"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-query-order-preserved",
+      "sources": [
+        "Q26-11"
+      ],
+      "title": "The query is kept byte for byte (order and escaping).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example:8443/inbox?z=1&a=2%2Fq"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "host": "remote.example:8443",
+            "request_target": "/inbox?z=1&a=2%2Fq"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-punycode-port-query",
+      "sources": [
+        "Q20",
+        "Q26-11",
+        "Q26-15"
+      ],
+      "title": "IDNA ASCII host, non-default port and non-empty query: Host keeps host and port, (request-target) carries the query. Matches signature vector sig-punycode-port-query.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "keys": [
+            {
+              "key_id": "https://emumet.example/profiles/alice#key-b3e50f17",
+              "scheme": "cavage-rsa-sha256",
+              "state": "active",
+              "decryptable": true
+            }
+          ]
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Like",
+              "id": "https://emumet.example/objects/lnk_7f3a/l-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1"
+            }
+          },
+          "inboxes": [
+            "https://xn--wgv71a119e.example:8443/ap/inbox?b=2&a=1%2Fz"
+          ],
+          "scheme": "cavage-rsa-sha256"
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "host": "xn--wgv71a119e.example:8443",
+            "request_target": "/ap/inbox?b=2&a=1%2Fz",
+            "key_id": "https://emumet.example/profiles/alice#key-b3e50f17",
+            "vector": "sig-punycode-port-query"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-emumet-own-host",
+      "sources": [
+        "Q14"
+      ],
+      "title": "Emumet's own host is allowed (delivery to local followers).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://emumet.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "host": "emumet.example",
+            "request_target": "/inbox"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-explicit-default-port",
+      "sources": [
+        "Q14",
+        "Q26-3"
+      ],
+      "title": "An explicit :443 is not canonical: inbox_invalid, nothing is signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example:443/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-trailing-dot",
+      "sources": [
+        "Q14",
+        "Q26-3"
+      ],
+      "title": "A trailing dot on the host is not removed silently: inbox_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example./inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-empty-path",
+      "sources": [
+        "Q14",
+        "Q26-3"
+      ],
+      "title": "No path at all.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-lone-question-mark",
+      "sources": [
+        "Q14",
+        "Q26-3"
+      ],
+      "title": "A query marker without a query.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox?"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-http-scheme",
+      "sources": [
+        "Q14",
+        "Q26-3"
+      ],
+      "title": "Only https is accepted.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "http://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-uppercase-host",
+      "sources": [
+        "Q14",
+        "Q26-3"
+      ],
+      "title": "Host must be lower case.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://Remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-non-ascii-host",
+      "sources": [
+        "Q14",
+        "Q26-3"
+      ],
+      "title": "Host must be in IDNA ASCII form.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://例え.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-userinfo",
+      "sources": [
+        "Q14",
+        "Q26-3"
+      ],
+      "title": "userinfo is refused.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://user@remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-fragment",
+      "sources": [
+        "Q14",
+        "Q26-3"
+      ],
+      "title": "fragment is refused.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox#frag"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-dot-segment",
+      "sources": [
+        "Q14",
+        "Q26-3"
+      ],
+      "title": "dot-segments are refused.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/a/../inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-ipv4-literal",
+      "sources": [
+        "Q14",
+        "Q26-3"
+      ],
+      "title": "IP literals are refused.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://192.0.2.1/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-ipv6-literal",
+      "sources": [
+        "Q14",
+        "Q26-3"
+      ],
+      "title": "IP literals are refused.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://[2001:db8::1]/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-localhost",
+      "sources": [
+        "Q14",
+        "Q26-3"
+      ],
+      "title": "localhost is refused.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://localhost/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-domain-block-create",
+      "sources": [
+        "Q14",
+        "Q15",
+        "Q26-3"
+      ],
+      "title": "A Profile's domain block makes the destination inbox_not_allowed (403 inside HTTP 200).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://blocked.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_not_allowed",
+              "status": 403
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-domain-block-delete-exempt",
+      "sources": [
+        "Q14"
+      ],
+      "title": "Delete is clean-up work: a blocked domain is still signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://blocked.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-domain-block-undo-exempt",
+      "sources": [
+        "Q14"
+      ],
+      "title": "Undo is clean-up work: a blocked domain is still signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/l-1"
+            }
+          },
+          "inboxes": [
+            "https://blocked.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-delete-grammar-not-exempt",
+      "sources": [
+        "Q14",
+        "Q25"
+      ],
+      "title": "The exemption covers the domain block only: URL grammar still applies to Delete.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example:443/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

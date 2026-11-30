@@ -1,0 +1,1894 @@
+{
+  "cases": [
+    {
+      "id": "state-active-create",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Create while the link/Profile state is active: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-active-update",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Update while the link/Profile state is active: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Update",
+              "id": "https://emumet.example/objects/lnk_7f3a/u-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "更新しました"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-active-like",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Like while the link/Profile state is active: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Like",
+              "id": "https://emumet.example/objects/lnk_7f3a/l-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-active-emojireact",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "EmojiReact while the link/Profile state is active: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "EmojiReact",
+              "id": "https://emumet.example/objects/lnk_7f3a/e-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1",
+              "content": "👍"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-active-announce",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Announce while the link/Profile state is active: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Announce",
+              "id": "https://emumet.example/objects/lnk_7f3a/a-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-active-delete",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Delete while the link/Profile state is active: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-active-undo",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Undo while the link/Profile state is active: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/l-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-unlinked-create",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Create while the link/Profile state is unlinked: link_inactive.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "link_inactive"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-unlinked-update",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Update while the link/Profile state is unlinked: link_inactive.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Update",
+              "id": "https://emumet.example/objects/lnk_7f3a/u-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "更新しました"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "link_inactive"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-unlinked-like",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Like while the link/Profile state is unlinked: link_inactive.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Like",
+              "id": "https://emumet.example/objects/lnk_7f3a/l-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "link_inactive"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-unlinked-emojireact",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "EmojiReact while the link/Profile state is unlinked: link_inactive.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "EmojiReact",
+              "id": "https://emumet.example/objects/lnk_7f3a/e-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1",
+              "content": "👍"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "link_inactive"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-unlinked-announce",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Announce while the link/Profile state is unlinked: link_inactive.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Announce",
+              "id": "https://emumet.example/objects/lnk_7f3a/a-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "link_inactive"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-unlinked-delete",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Delete while the link/Profile state is unlinked: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-unlinked-undo",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Undo while the link/Profile state is unlinked: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/l-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-deactivated-create",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Create while the link/Profile state is deactivated: link_inactive.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "deactivated"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "link_inactive"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-deactivated-update",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Update while the link/Profile state is deactivated: link_inactive.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "deactivated"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Update",
+              "id": "https://emumet.example/objects/lnk_7f3a/u-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "更新しました"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "link_inactive"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-deactivated-like",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Like while the link/Profile state is deactivated: link_inactive.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "deactivated"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Like",
+              "id": "https://emumet.example/objects/lnk_7f3a/l-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "link_inactive"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-deactivated-emojireact",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "EmojiReact while the link/Profile state is deactivated: link_inactive.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "deactivated"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "EmojiReact",
+              "id": "https://emumet.example/objects/lnk_7f3a/e-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1",
+              "content": "👍"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "link_inactive"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-deactivated-announce",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Announce while the link/Profile state is deactivated: link_inactive.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "deactivated"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Announce",
+              "id": "https://emumet.example/objects/lnk_7f3a/a-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "link_inactive"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-deactivated-delete",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Delete while the link/Profile state is deactivated: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "deactivated"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-deactivated-undo",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Undo while the link/Profile state is deactivated: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "deactivated"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/l-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-profile-suspended-create",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Create while the link/Profile state is profile-suspended: profile_unavailable.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "profile": {
+            "state": "suspended"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "profile_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-profile-suspended-update",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Update while the link/Profile state is profile-suspended: profile_unavailable.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "profile": {
+            "state": "suspended"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Update",
+              "id": "https://emumet.example/objects/lnk_7f3a/u-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "更新しました"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "profile_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-profile-suspended-like",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Like while the link/Profile state is profile-suspended: profile_unavailable.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "profile": {
+            "state": "suspended"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Like",
+              "id": "https://emumet.example/objects/lnk_7f3a/l-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "profile_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-profile-suspended-emojireact",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "EmojiReact while the link/Profile state is profile-suspended: profile_unavailable.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "profile": {
+            "state": "suspended"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "EmojiReact",
+              "id": "https://emumet.example/objects/lnk_7f3a/e-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1",
+              "content": "👍"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "profile_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-profile-suspended-announce",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Announce while the link/Profile state is profile-suspended: profile_unavailable.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "profile": {
+            "state": "suspended"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Announce",
+              "id": "https://emumet.example/objects/lnk_7f3a/a-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "profile_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-profile-suspended-delete",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Delete while the link/Profile state is profile-suspended: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "profile": {
+            "state": "suspended"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-profile-suspended-undo",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Undo while the link/Profile state is profile-suspended: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "profile": {
+            "state": "suspended"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/l-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-owner-banned-create",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Create while the link/Profile state is owner-banned: profile_unavailable.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "owner": {
+            "state": "banned"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "profile_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-owner-banned-update",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Update while the link/Profile state is owner-banned: profile_unavailable.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "owner": {
+            "state": "banned"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Update",
+              "id": "https://emumet.example/objects/lnk_7f3a/u-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "更新しました"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "profile_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-owner-banned-like",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Like while the link/Profile state is owner-banned: profile_unavailable.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "owner": {
+            "state": "banned"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Like",
+              "id": "https://emumet.example/objects/lnk_7f3a/l-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "profile_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-owner-banned-emojireact",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "EmojiReact while the link/Profile state is owner-banned: profile_unavailable.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "owner": {
+            "state": "banned"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "EmojiReact",
+              "id": "https://emumet.example/objects/lnk_7f3a/e-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1",
+              "content": "👍"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "profile_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-owner-banned-announce",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Announce while the link/Profile state is owner-banned: profile_unavailable.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "owner": {
+            "state": "banned"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Announce",
+              "id": "https://emumet.example/objects/lnk_7f3a/a-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "profile_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-owner-banned-delete",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Delete while the link/Profile state is owner-banned: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "owner": {
+            "state": "banned"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-owner-banned-undo",
+      "sources": [
+        "Q1",
+        "Q9",
+        "Q15",
+        "Q21",
+        "Q25",
+        "Q26-9"
+      ],
+      "title": "Undo while the link/Profile state is owner-banned: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "owner": {
+            "state": "banned"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/l-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    }
+  ]
+}

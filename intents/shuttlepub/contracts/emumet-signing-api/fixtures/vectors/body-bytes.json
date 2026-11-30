@@ -1,0 +1,50 @@
+{
+  "note": "Input -> bytes -> Digest. The Digest is the base64 SHA-256 of the UTF-8 bytes of the text recovered from the outer `body`; the inner text is never re-serialised.",
+  "escape_equivalent": {
+    "description": "Different spellings of the outer request (JSON escapes, member order, whitespace) that decode to the same inner bytes: the Digest is the same.",
+    "outer_variants": [
+      "{\"body\":\"{\\\"type\\\":\\\"Like\\\",\\\"id\\\":\\\"https://emumet.example/objects/lnk_7f3a/l-3\\\",\\\"actor\\\":\\\"https://emumet.example/profiles/alice\\\",\\\"object\\\":\\\"https://remote.example/notes/3\\\",\\\"content\\\":\\\"あ/🙂\\\\n\\\"}\",\"inboxes\":[\"https://remote.example/inbox\"]}",
+      "{\"body\":\"{\\\"type\\\":\\\"Like\\\",\\\"id\\\":\\\"https://emumet.example/objects/lnk_7f3a/l-3\\\",\\\"actor\\\":\\\"https://emumet.example/profiles/alice\\\",\\\"object\\\":\\\"https://remote.example/notes/3\\\",\\\"content\\\":\\\"\\u3042/\\ud83d\\ude42\\\\n\\\"}\",\"inboxes\":[\"https://remote.example/inbox\"]}",
+      "{\"body\":\"{\\\"type\\\":\\\"Like\\\",\\\"id\\\":\\\"https://emumet.example/objects/lnk_7f3a/l-3\\\",\\\"actor\\\":\\\"https://emumet.example/profiles/alice\\\",\\\"object\\\":\\\"https://remote.example/notes/3\\\",\\\"content\\\":\\\"\\u3042\\/\\ud83d\\ude42\\\\n\\\"}\",\"inboxes\":[\"https://remote.example/inbox\"]}",
+      "{\n  \"inboxes\": [\"https://remote.example/inbox\"],\n  \"body\": \"{\\\"type\\\":\\\"Like\\\",\\\"id\\\":\\\"https://emumet.example/objects/lnk_7f3a/l-3\\\",\\\"actor\\\":\\\"https://emumet.example/profiles/alice\\\",\\\"object\\\":\\\"https://remote.example/notes/3\\\",\\\"content\\\":\\\"\\u3042/\\ud83d\\ude42\\\\n\\\"}\"\n}\n"
+    ],
+    "digest": "SHA-256=YnMzih+Ese3iu1O6nQWqNOD6SvDwHUcd7xNdEVM61cs="
+  },
+  "notation_differs": {
+    "description": "Inner texts that are equal as JSON values but differ in notation (member order, whitespace, escape of a character) have different bytes and therefore different Digests. Nothing may normalise them.",
+    "items": [
+      {
+        "id": "compact",
+        "text": "{\"type\":\"Like\",\"id\":\"https://emumet.example/objects/lnk_7f3a/l-2\",\"actor\":\"https://emumet.example/profiles/alice\",\"object\":\"https://remote.example/notes/2\"}",
+        "digest": "SHA-256=3JgusC9Fti89kH3e+a6qZQ+ATliVLJParKTFJCWiNTg="
+      },
+      {
+        "id": "member-order",
+        "text": "{\"actor\":\"https://emumet.example/profiles/alice\",\"id\":\"https://emumet.example/objects/lnk_7f3a/l-2\",\"type\":\"Like\",\"object\":\"https://remote.example/notes/2\"}",
+        "digest": "SHA-256=+5/V9VQvjjIYChXV+HmhsFF/evulccwnl/+RER3Dq4k="
+      },
+      {
+        "id": "extra-whitespace",
+        "text": "{ \"type\":\"Like\" ,\"id\":\"https://emumet.example/objects/lnk_7f3a/l-2\",\"actor\":\"https://emumet.example/profiles/alice\",\"object\":\"https://remote.example/notes/2\"}",
+        "digest": "SHA-256=jvXIawK2+b8vL3lSUzOx4QzDoVhBJ6TkQ8dIscU+G8k="
+      },
+      {
+        "id": "escaped-char",
+        "text": "{\"type\":\"Like\",\"id\":\"https://emumet.example/objects/lnk_7f3a/l-2\",\"actor\":\"https://emumet.example/profiles/alice\",\"object\":\"https://remote.example/notes/2\",\"note\":\"\\u3042\"}",
+        "digest": "SHA-256=sR+6icyFxoWwVRw9Ueuke0XxbidIonuaStND/AJ8+6Q="
+      },
+      {
+        "id": "literal-char",
+        "text": "{\"type\":\"Like\",\"id\":\"https://emumet.example/objects/lnk_7f3a/l-2\",\"actor\":\"https://emumet.example/profiles/alice\",\"object\":\"https://remote.example/notes/2\",\"note\":\"あ\"}",
+        "digest": "SHA-256=rptkXdQyEenVrR7pfCG8upn2yLWZG/gUE9s9XiezcXk="
+      }
+    ]
+  },
+  "not_encodable": {
+    "description": "Outer requests whose `body` cannot be turned into UTF-8 bytes (lone surrogate escapes). The request is answered with HTTP 400; a replacement character must never be substituted and signed.",
+    "outer_variants": [
+      "{\"body\":\"{\\\"a\\\":\\\"\\ud800\\\"}\",\"inboxes\":[\"https://remote.example/inbox\"]}",
+      "{\"body\":\"\\udc00\",\"inboxes\":[\"https://remote.example/inbox\"]}"
+    ]
+  }
+}

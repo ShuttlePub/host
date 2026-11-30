@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Problem details (RFC 9457) as used by the signing API",
+  "description": "Used for whole-request error responses (application/problem+json). Unknown codes and extra members are allowed.",
+  "type": "object",
+  "required": ["type", "status", "code"],
+  "properties": {
+    "type": { "type": "string", "minLength": 1 },
+    "title": { "type": "string" },
+    "status": { "type": "integer", "minimum": 100, "maximum": 599 },
+    "detail": { "type": "string" },
+    "code": { "type": "string", "minLength": 1 }
+  }
+}

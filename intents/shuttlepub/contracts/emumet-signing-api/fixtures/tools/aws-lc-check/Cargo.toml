@@ -1,0 +1,12 @@
+# Independent RSASSA-PKCS1-v1_5 / SHA-256 signer and verifier used only by the fixture tools.
+# The empty [workspace] table keeps this crate standalone when it is copied below another workspace.
+[package]
+name = "aws-lc-check"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+aws-lc-rs = { version = "=1.19.0", default-features = false, features = ["aws-lc-sys", "alloc"] }
+
+[workspace]

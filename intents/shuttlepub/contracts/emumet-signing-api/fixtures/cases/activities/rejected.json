@@ -1,0 +1,1568 @@
+{
+  "cases": [
+    {
+      "id": "act-type-follow",
+      "sources": [
+        "Q13",
+        "Q15"
+      ],
+      "title": "Follow is not an allowed type: 422 type_not_allowed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Follow",
+              "id": "https://emumet.example/objects/lnk_7f3a/f-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/users/bob"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "type_not_allowed"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-type-flag",
+      "sources": [
+        "Q13",
+        "Q15"
+      ],
+      "title": "Flag is not an allowed type: 422 type_not_allowed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Flag",
+              "id": "https://emumet.example/objects/lnk_7f3a/f-2",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "type_not_allowed"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-missing-type",
+      "sources": [
+        "Q13",
+        "Q26-8"
+      ],
+      "title": "The type member is missing.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-missing-id",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "The id member is missing.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-missing-actor",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "The actor member is missing.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-create-missing-object",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "Create without object.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-create-object-not-note",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "Only Note objects are accepted for Create/Update.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Article",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-note-missing-id",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "The Note has no id.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "x"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-note-missing-attributedto",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "The Note has no attributedTo.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "content": "x"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-quote-http",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "A quote property must be an absolute HTTPS URL: http is refused.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは",
+                "quoteUrl": "http://remote.example/notes/quoted"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-quote-not-string",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "A quote property must be a string.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは",
+                "quote": 5
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-quote-relative",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "A quote property must be absolute.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは",
+                "quoteUri": "/notes/quoted"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-like-missing-object",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "Like without object.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Like",
+              "id": "https://emumet.example/objects/lnk_7f3a/l-1",
+              "actor": "https://emumet.example/profiles/alice"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-like-object-not-url",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "Like with an object that is not a URL.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Like",
+              "id": "https://emumet.example/objects/lnk_7f3a/l-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "not a url"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-like-object-embedded",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "Like needs a URL, not an embedded object.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Like",
+              "id": "https://emumet.example/objects/lnk_7f3a/l-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://remote.example/notes/1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-announce-missing-object",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "Announce without object.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Announce",
+              "id": "https://emumet.example/objects/lnk_7f3a/a-1",
+              "actor": "https://emumet.example/profiles/alice"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-emoji-missing-content",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "EmojiReact without content.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "EmojiReact",
+              "id": "https://emumet.example/objects/lnk_7f3a/e-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-emoji-empty-content",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "EmojiReact with an empty content.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "EmojiReact",
+              "id": "https://emumet.example/objects/lnk_7f3a/e-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1",
+              "content": ""
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-emoji-missing-object",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "EmojiReact without object.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "EmojiReact",
+              "id": "https://emumet.example/objects/lnk_7f3a/e-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "content": "👍"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-delete-missing-object",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "Delete without object.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-delete-wrong-embedded-type",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "Delete with an embedded object that is not a Tombstone.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-delete-tombstone-no-id",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "Delete with a Tombstone that has no id.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Tombstone"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-undo-missing-object",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "Undo without object.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-undo-embedded-no-actor",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "Undo with an embedded Activity that has no actor.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Like",
+                "id": "https://emumet.example/objects/lnk_7f3a/l-1",
+                "object": "https://remote.example/notes/1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-undo-embedded-no-id",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "Undo with an embedded Activity that has no id.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Like",
+                "actor": "https://emumet.example/profiles/alice",
+                "object": "https://remote.example/notes/1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-shape-undo-embedded-type-not-allowed",
+      "sources": [
+        "Q26-8"
+      ],
+      "title": "Undo of a type that may not be signed (Follow).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Follow",
+                "id": "https://emumet.example/objects/lnk_7f3a/f-1",
+                "actor": "https://emumet.example/profiles/alice",
+                "object": "https://remote.example/users/bob"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-actor-differs-from-claim",
+      "sources": [
+        "Q13",
+        "Q26-8"
+      ],
+      "title": "actor is another Profile than the token names.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/bob",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "actor-mismatch"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-actor-claim-differs",
+      "sources": [
+        "Q13",
+        "Q26-7"
+      ],
+      "title": "The token names Bob but the Activity is Alice's: refused (the claim, not the Activity, decides who signs).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "profile_actor": "https://emumet.example/profiles/bob"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:actor-other"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "actor-mismatch"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-id-other-link-namespace",
+      "sources": [
+        "Q13",
+        "Q26-8"
+      ],
+      "title": "The Activity id is in another link namespace.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_c0de/c-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "id-namespace"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-id-other-host",
+      "sources": [
+        "Q13"
+      ],
+      "title": "The Activity id is on another host.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://other.example/objects/lnk_7f3a/c-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "id-namespace"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-id-claim-link-differs",
+      "sources": [
+        "Q13",
+        "Q26-7"
+      ],
+      "title": "The token belongs to another link: the namespace of this Activity is not the token link namespace.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "link_id": "lnk_c0de"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:link-other"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "id-namespace"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-object-other-namespace",
+      "sources": [
+        "Q13",
+        "Q26-8"
+      ],
+      "title": "The Note id is in another link namespace.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_c0de/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-namespace"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "act-object-attributedto-differs",
+      "sources": [
+        "Q13",
+        "Q26-8"
+      ],
+      "title": "attributedTo is not the actor.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/bob",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "attributed-to"
+        },
+        "signatures_returned": 0
+      }
+    }
+  ]
+}

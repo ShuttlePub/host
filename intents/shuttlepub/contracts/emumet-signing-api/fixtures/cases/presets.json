@@ -1,0 +1,34 @@
+{
+  "note": "Named starting states for cases. A case says {preset, override}; override is deep-merged (arrays and scalars are replaced). All values here are test inputs: they say what the signing service is assumed to know, and none of them is a wire value.",
+  "presets": {
+    "base": {
+      "clock": "2026-12-01T00:00:00Z",
+      "emumet_origin": "https://emumet.example",
+      "issuer": "https://hydra.example/",
+      "audience": "https://emumet.example/internal/emumet/sign",
+      "config": { "max_inboxes": 20, "inner_max_bytes": 1048576, "outer_max_bytes": 8388608 },
+      "link": {
+        "link_id": "lnk_7f3a",
+        "client_id": "client-a",
+        "origin": "https://shuttle-a.example",
+        "profile_actor": "https://emumet.example/profiles/alice",
+        "state": "active",
+        "stored_origin_info": "ok",
+        "hydra_client": "present"
+      },
+      "profile": { "state": "active" },
+      "owner": { "state": "active" },
+      "authz_snapshot": "consistent",
+      "faults": [],
+      "domain_blocks": ["blocked.example"],
+      "keys": [
+        { "key_id": "https://emumet.example/profiles/alice#key-7c1d9a42", "scheme": "cavage-rsa-sha256", "state": "active", "decryptable": true }
+      ],
+      "buckets": {
+        "link": { "tokens": 1000, "rate_per_s": 100 },
+        "global": { "tokens": 100000, "rate_per_s": 1000 }
+      },
+      "ledger": []
+    }
+  }
+}

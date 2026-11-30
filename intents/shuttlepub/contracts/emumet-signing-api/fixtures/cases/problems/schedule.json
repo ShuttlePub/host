@@ -1,0 +1,106 @@
+{
+  "cases": [
+    {
+      "id": "schedule-backoff-base",
+      "sources": [
+        "Q15",
+        "D30"
+      ],
+      "title": "Initial 30 s, factor 2, cap 1 h (before jitter).",
+      "checks": [
+        "schedule"
+      ],
+      "request": {
+        "schedule": {
+          "retries": 10
+        }
+      },
+      "expect": {
+        "delays_s": [
+          30,
+          60,
+          120,
+          240,
+          480,
+          960,
+          1920,
+          3600,
+          3600,
+          3600
+        ]
+      }
+    },
+    {
+      "id": "schedule-retry-after-floor",
+      "sources": [
+        "Q15",
+        "D30"
+      ],
+      "title": "Retry-After is a lower bound for the next wait.",
+      "checks": [
+        "schedule"
+      ],
+      "request": {
+        "schedule": {
+          "retries": 4,
+          "retry_after_s": 120
+        }
+      },
+      "expect": {
+        "delays_s": [
+          120,
+          120,
+          120,
+          240
+        ]
+      }
+    },
+    {
+      "id": "schedule-retry-after-capped-429",
+      "sources": [
+        "Q15",
+        "D30"
+      ],
+      "title": "For 429 the wait is capped at one hour even if Retry-After is larger.",
+      "checks": [
+        "schedule"
+      ],
+      "request": {
+        "schedule": {
+          "retries": 3,
+          "retry_after_s": 7200,
+          "cap_retry_after": true
+        }
+      },
+      "expect": {
+        "delays_s": [
+          3600,
+          3600,
+          3600
+        ]
+      }
+    },
+    {
+      "id": "schedule-give-up",
+      "sources": [
+        "Q15",
+        "D30"
+      ],
+      "title": "Retrying stops after 72 hours.",
+      "checks": [
+        "schedule"
+      ],
+      "request": {
+        "schedule": {
+          "retries": 1
+        }
+      },
+      "expect": {
+        "delays_s": [
+          30
+        ],
+        "give_up_after_s": 259200
+      }
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "cases": [
+    {
+      "id": "dispatch-before-valid-until",
+      "sources": [
+        "Q26-17",
+        "Q12b"
+      ],
+      "title": "Sending starts 59 s after Date: still usable.",
+      "checks": [
+        "dispatch"
+      ],
+      "request": {
+        "dispatch": {
+          "date": "Tue, 01 Dec 2026 00:00:00 GMT",
+          "start_offset_s": 59
+        }
+      },
+      "expect": {
+        "valid_until": "2026-12-01T00:01:00Z",
+        "dispatch": "send"
+      }
+    },
+    {
+      "id": "dispatch-at-valid-until",
+      "sources": [
+        "Q26-17",
+        "Q12b"
+      ],
+      "title": "Sending starts exactly at valid_until (now >= valid_until): ask for a new signature.",
+      "checks": [
+        "dispatch"
+      ],
+      "request": {
+        "dispatch": {
+          "date": "Tue, 01 Dec 2026 00:00:00 GMT",
+          "start_offset_s": 60
+        }
+      },
+      "expect": {
+        "valid_until": "2026-12-01T00:01:00Z",
+        "dispatch": "re-request"
+      }
+    },
+    {
+      "id": "dispatch-after-valid-until",
+      "sources": [
+        "Q26-17",
+        "Q12b"
+      ],
+      "title": "Sending starts 61 s after Date: ask for a new signature.",
+      "checks": [
+        "dispatch"
+      ],
+      "request": {
+        "dispatch": {
+          "date": "Tue, 01 Dec 2026 00:00:00 GMT",
+          "start_offset_s": 61
+        }
+      },
+      "expect": {
+        "valid_until": "2026-12-01T00:01:00Z",
+        "dispatch": "re-request"
+      }
+    },
+    {
+      "id": "dispatch-valid-until-spellings",
+      "sources": [
+        "Q26-17"
+      ],
+      "title": "valid_until may be spelled with Z or +00:00 (open item O-02): the two are compared as the same instant.",
+      "checks": [
+        "dispatch"
+      ],
+      "request": {
+        "dispatch": {
+          "date": "Tue, 01 Dec 2026 00:00:00 GMT",
+          "start_offset_s": 0
+        }
+      },
+      "expect": {
+        "valid_until": "2026-12-01T00:01:00+00:00",
+        "dispatch": "send"
+      }
+    }
+  ]
+}

@@ -1,0 +1,616 @@
+{
+  "cases": [
+    {
+      "id": "batch-one",
+      "sources": [
+        "Q16"
+      ],
+      "title": "One destination.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "batch-limit-20",
+      "sources": [
+        "Q16",
+        "Q26-5"
+      ],
+      "title": "Exactly the configured limit (20) is accepted; 20 results in input order.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": {
+            "$generate": {
+              "count": 20,
+              "template": "https://h{i}.example/inbox"
+            }
+          }
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "batch-over-limit-21",
+      "sources": [
+        "Q15",
+        "Q16"
+      ],
+      "title": "21 distinct destinations exceed the limit of 20: 422 too_many_inboxes.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": {
+            "$generate": {
+              "count": 21,
+              "template": "https://h{i}.example/inbox"
+            }
+          }
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "too_many_inboxes"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "batch-limit-is-configuration",
+      "sources": [
+        "Q16",
+        "Q26-5"
+      ],
+      "title": "The limit is a server setting, not a schema constant: with the setting lowered to 3, four destinations are refused.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "config": {
+            "max_inboxes": 3
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": {
+            "$generate": {
+              "count": 4,
+              "template": "https://h{i}.example/inbox"
+            }
+          }
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "too_many_inboxes"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "batch-empty",
+      "sources": [
+        "Q15"
+      ],
+      "title": "inboxes is an empty array: 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": []
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "batch-duplicate-exact",
+      "sources": [
+        "Q26-5"
+      ],
+      "title": "The same string twice: the whole request is refused with 422 duplicate_inbox.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox",
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "duplicate_inbox"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "batch-different-query-kept",
+      "sources": [
+        "Q26-5",
+        "Q26-11"
+      ],
+      "title": "Two destinations that differ only by a non-empty query are different strings and are both signed, in order.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox?a=1",
+            "https://remote.example/inbox?a=2"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "inbox": "https://remote.example/inbox?a=1",
+            "request_target": "/inbox?a=1"
+          },
+          {
+            "outcome": "signed",
+            "inbox": "https://remote.example/inbox?a=2",
+            "request_target": "/inbox?a=2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "batch-no-normalised-duplicates",
+      "sources": [
+        "Q26-5"
+      ],
+      "title": "Duplicates are judged on the exact strings: a non-canonical spelling is its own inbox_invalid result, not a duplicate of the canonical one.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://Remote.example/inbox",
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          },
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "batch-mixed-order",
+      "sources": [
+        "Q26-5",
+        "Q15"
+      ],
+      "title": "success, failure, success: results keep the input order and echo each inbox.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox",
+            "https://remote-b.example:443/inbox",
+            "https://remote-c.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "inbox": "https://remote.example/inbox"
+          },
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          },
+          {
+            "outcome": "signed",
+            "inbox": "https://remote-c.example/inbox"
+          }
+        ]
+      }
+    },
+    {
+      "id": "batch-all-problems-still-200",
+      "sources": [
+        "Q26-3",
+        "Q15"
+      ],
+      "title": "Every destination fails: the outer answer is still HTTP 200 with a problem per destination.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "http://a.example/inbox",
+            "https://b.example:443/inbox",
+            "https://c.example./inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          },
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          },
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

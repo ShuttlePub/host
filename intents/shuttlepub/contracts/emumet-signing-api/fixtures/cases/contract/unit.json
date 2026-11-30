@@ -1,0 +1,144 @@
+{
+  "cases": [
+    {
+      "id": "copy-unit",
+      "sources": [
+        "Q26-16",
+        "Q24",
+        "P1-prerelease"
+      ],
+      "title": "spec.md and fixtures/ alone are enough: the verification runs on a copy that holds nothing else, and no link leaves the unit. No manifest, commit or checksum is recorded.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "copy-unit"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "normative-language",
+      "sources": [
+        "Q26-18",
+        "Q24"
+      ],
+      "title": "The English spec.md is the only normative text; the Japanese README is a guide and a source map. (Host acceptance mode only: README.md is not part of the copied unit.)",
+      "checks": [
+        "contract"
+      ],
+      "host_only": true,
+      "request": {
+        "operation": "normative-language"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "fixed-public-only",
+      "sources": [
+        "Q26-15"
+      ],
+      "title": "Only public material is stored: Profile keys are SPKI public keys, the JWKS has no private member, no private key, build output or gzip file exists in the unit.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "fixed-public-only"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "signature-vectors",
+      "sources": [
+        "Q26-15",
+        "Q12",
+        "Q12b",
+        "Q20"
+      ],
+      "title": "Stored signatures verify with OpenSSL and with aws-lc-rs from inputs alone, and every mutation of the signing string or the signature is rejected by both.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "signature-vectors"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "body-bytes",
+      "sources": [
+        "Q13b",
+        "Q26-12"
+      ],
+      "title": "The Digest covers the exact decoded bytes: outer spellings that decode alike share it, notations that differ as text do not, and an undecodable body is not repaired.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "body-bytes"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "ephemeral-interoperability",
+      "sources": [
+        "Q26-15"
+      ],
+      "title": "With a fresh key made at run time OpenSSL and aws-lc-rs produce identical signatures and verify each other.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "ephemeral-interoperability"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "schema-open-world",
+      "sources": [
+        "Q26-5",
+        "Q16",
+        "Q5"
+      ],
+      "title": "The request schema holds structure only (no scheme enum, no inbox format, no uniqueness, no count or byte limits); response and problem schemas stay open.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "schema-open-world"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "no-version",
+      "sources": [
+        "P1-prerelease",
+        "Q24",
+        "Q26-1"
+      ],
+      "title": "No version in the path, the outer request, the schemas or any file name.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "no-version"
+      },
+      "expect": {
+        "pass": true
+      }
+    }
+  ]
+}

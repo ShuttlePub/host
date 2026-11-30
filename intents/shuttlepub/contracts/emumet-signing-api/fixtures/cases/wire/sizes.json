@@ -1,0 +1,429 @@
+{
+  "cases": [
+    {
+      "id": "size-inner-exactly-limit",
+      "sources": [
+        "Q13b",
+        "Q26-12"
+      ],
+      "title": "Inner body of exactly 1,048,576 bytes is accepted.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "recipe": {
+          "kind": "padded",
+          "inner_bytes": 1048576
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ],
+        "measure": {
+          "inner_bytes": "limit",
+          "received_bytes": "below",
+          "expanded_bytes": "below"
+        }
+      }
+    },
+    {
+      "id": "size-inner-limit-plus-one",
+      "sources": [
+        "Q13b",
+        "Q26-12",
+        "Q15"
+      ],
+      "title": "Inner body of 1,048,577 bytes: 413 body_too_large (the outer request is well below its own limit).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "recipe": {
+          "kind": "padded",
+          "inner_bytes": 1048577
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 413
+        },
+        "problem": {
+          "code": "body_too_large"
+        },
+        "signatures_returned": 0,
+        "measure": {
+          "inner_bytes": "limit+1",
+          "received_bytes": "below",
+          "expanded_bytes": "below"
+        }
+      }
+    },
+    {
+      "id": "size-inner-limit-counts-bytes",
+      "sources": [
+        "Q13b",
+        "Q26-12"
+      ],
+      "title": "The limit counts bytes, not characters: an inner body of multi-byte characters with exactly 1,048,576 bytes is accepted.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "recipe": {
+          "kind": "padded",
+          "inner_bytes": 1048576,
+          "fill": "mixed"
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ],
+        "measure": {
+          "inner_bytes": "limit"
+        }
+      }
+    },
+    {
+      "id": "size-inner-bytes-over-chars-under",
+      "sources": [
+        "Q13b",
+        "Q26-12"
+      ],
+      "title": "Fewer than 1,048,576 characters but 1,048,577 bytes: refused.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "recipe": {
+          "kind": "padded",
+          "inner_bytes": 1048577,
+          "fill": "mixed"
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 413
+        },
+        "problem": {
+          "code": "body_too_large"
+        },
+        "signatures_returned": 0,
+        "measure": {
+          "inner_bytes": "limit+1"
+        }
+      }
+    },
+    {
+      "id": "size-outer-exactly-limit",
+      "sources": [
+        "Q26-12"
+      ],
+      "title": "Outer request of exactly 8,388,608 bytes (valid small inner body, JSON whitespace padding) is accepted.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "recipe": {
+          "kind": "padded",
+          "inner_bytes": 400,
+          "outer_bytes": 8388608
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ],
+        "measure": {
+          "inner_bytes": "below",
+          "received_bytes": "limit",
+          "expanded_bytes": "limit",
+          "gzip": false
+        }
+      }
+    },
+    {
+      "id": "size-outer-limit-plus-one",
+      "sources": [
+        "Q26-12",
+        "Q15"
+      ],
+      "title": "Outer request of 8,388,609 bytes: 413 request_too_large (the inner body is small).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "recipe": {
+          "kind": "padded",
+          "inner_bytes": 400,
+          "outer_bytes": 8388609
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 413
+        },
+        "problem": {
+          "code": "request_too_large"
+        },
+        "signatures_returned": 0,
+        "measure": {
+          "inner_bytes": "below",
+          "received_bytes": "limit+1",
+          "expanded_bytes": "limit+1"
+        }
+      }
+    },
+    {
+      "id": "size-gzip-expanded-exactly-limit",
+      "sources": [
+        "Q26-12",
+        "Q13b"
+      ],
+      "title": "gzip: the received stream is tiny, the expanded outer request is exactly 8,388,608 bytes: accepted.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic",
+          "content_encoding": "gzip"
+        },
+        "recipe": {
+          "kind": "padded",
+          "inner_bytes": 400,
+          "outer_bytes": 8388608,
+          "gzip": {
+            "mode": "run"
+          }
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ],
+        "measure": {
+          "received_bytes": "below",
+          "expanded_bytes": "limit",
+          "gzip": true
+        }
+      }
+    },
+    {
+      "id": "size-gzip-expanded-limit-plus-one",
+      "sources": [
+        "Q26-12",
+        "Q15"
+      ],
+      "title": "gzip: the received stream is tiny, the expanded outer request is 8,388,609 bytes: 413 request_too_large.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic",
+          "content_encoding": "gzip"
+        },
+        "recipe": {
+          "kind": "padded",
+          "inner_bytes": 400,
+          "outer_bytes": 8388609,
+          "gzip": {
+            "mode": "run"
+          }
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 413
+        },
+        "problem": {
+          "code": "request_too_large"
+        },
+        "signatures_returned": 0,
+        "measure": {
+          "received_bytes": "below",
+          "expanded_bytes": "limit+1",
+          "gzip": true
+        }
+      }
+    },
+    {
+      "id": "size-gzip-received-exactly-limit",
+      "sources": [
+        "Q26-12"
+      ],
+      "title": "gzip: the received stream is exactly 8,388,608 bytes while the expanded request stays below the limit: accepted.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic",
+          "content_encoding": "gzip"
+        },
+        "recipe": {
+          "kind": "padded",
+          "inner_bytes": 400,
+          "gzip": {
+            "mode": "stored",
+            "received_bytes": 8388608
+          }
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ],
+        "measure": {
+          "received_bytes": "limit",
+          "expanded_bytes": "below",
+          "gzip": true
+        }
+      }
+    },
+    {
+      "id": "size-gzip-received-limit-plus-one",
+      "sources": [
+        "Q26-12",
+        "Q15"
+      ],
+      "title": "gzip: the received stream is 8,388,609 bytes while the expanded request stays below the limit: 413 request_too_large.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic",
+          "content_encoding": "gzip"
+        },
+        "recipe": {
+          "kind": "padded",
+          "inner_bytes": 400,
+          "gzip": {
+            "mode": "stored",
+            "received_bytes": 8388609
+          }
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 413
+        },
+        "problem": {
+          "code": "request_too_large"
+        },
+        "signatures_returned": 0,
+        "measure": {
+          "received_bytes": "limit+1",
+          "expanded_bytes": "below",
+          "gzip": true
+        }
+      }
+    }
+  ]
+}

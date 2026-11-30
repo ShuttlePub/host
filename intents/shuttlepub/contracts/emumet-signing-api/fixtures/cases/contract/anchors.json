@@ -1,0 +1,310 @@
+{
+  "cases": [
+    {
+      "id": "problem-anchor-invalid-request",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-invalid_request, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "invalid_request"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "problem-anchor-invalid-token",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-invalid_token, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "invalid_token"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "problem-anchor-insufficient-scope",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-insufficient_scope, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "insufficient_scope"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "problem-anchor-origin-mismatch",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-origin_mismatch, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "origin_mismatch"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "problem-anchor-link-inactive",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-link_inactive, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "link_inactive"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "problem-anchor-profile-unavailable",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-profile_unavailable, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "profile_unavailable"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "problem-anchor-body-too-large",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-body_too_large, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "body_too_large"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "problem-anchor-request-too-large",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-request_too_large, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "request_too_large"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "problem-anchor-activity-invalid",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-activity_invalid, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "activity_invalid"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "problem-anchor-type-not-allowed",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-type_not_allowed, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "type_not_allowed"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "problem-anchor-too-many-inboxes",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-too_many_inboxes, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "too_many_inboxes"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "problem-anchor-duplicate-inbox",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-duplicate_inbox, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "duplicate_inbox"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "problem-anchor-rate-limited",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-rate_limited, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "rate_limited"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "problem-anchor-signing-unavailable",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-signing_unavailable, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "signing_unavailable"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "problem-anchor-inbox-invalid",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-inbox_invalid, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "inbox_invalid"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "problem-anchor-inbox-not-allowed",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-inbox_not_allowed, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "inbox_not_allowed"
+      },
+      "expect": {
+        "pass": true
+      }
+    },
+    {
+      "id": "problem-anchor-scheme-not-supported",
+      "sources": [
+        "Q26-4",
+        "Q15"
+      ],
+      "title": "spec.md has exactly one anchor problem-scheme_not_supported, which the type URI points to; no network access is needed.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "anchor",
+        "code": "scheme_not_supported"
+      },
+      "expect": {
+        "pass": true
+      }
+    }
+  ]
+}

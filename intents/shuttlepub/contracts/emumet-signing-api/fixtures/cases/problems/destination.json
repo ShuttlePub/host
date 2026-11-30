@@ -1,0 +1,180 @@
+{
+  "cases": [
+    {
+      "id": "problem-destination-inbox-invalid",
+      "sources": [
+        "Q15",
+        "Q26-3",
+        "Q26-4"
+      ],
+      "title": "Destination problem inbox_invalid: inside HTTP 200, problem.status 422, sender action abort-destination.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "inbox-explicit-default-port",
+        "outer": {
+          "inboxes": [
+            "https://remote.example:443/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200,
+          "content_type": "application/json"
+        },
+        "body": {
+          "results": [
+            {
+              "inbox": "https://remote.example:443/inbox",
+              "problem": {
+                "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-inbox_invalid",
+                "title": "Inbox invalid",
+                "status": 422,
+                "detail": "The inbox URL is not canonical.",
+                "code": "inbox_invalid"
+              }
+            }
+          ]
+        },
+        "sender": {
+          "action": "abort-destination"
+        }
+      }
+    },
+    {
+      "id": "problem-destination-inbox-not-allowed",
+      "sources": [
+        "Q15",
+        "Q26-3",
+        "Q26-4"
+      ],
+      "title": "Destination problem inbox_not_allowed: inside HTTP 200, problem.status 403, sender action abort-destination.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "inbox-domain-block-create",
+        "outer": {
+          "inboxes": [
+            "https://blocked.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200,
+          "content_type": "application/json"
+        },
+        "body": {
+          "results": [
+            {
+              "inbox": "https://blocked.example/inbox",
+              "problem": {
+                "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-inbox_not_allowed",
+                "title": "Inbox not allowed",
+                "status": 403,
+                "detail": "The inbox host is blocked by the Profile.",
+                "code": "inbox_not_allowed"
+              }
+            }
+          ]
+        },
+        "sender": {
+          "action": "abort-destination"
+        }
+      }
+    },
+    {
+      "id": "problem-destination-scheme-not-supported",
+      "sources": [
+        "Q15",
+        "Q26-3",
+        "Q26-4"
+      ],
+      "title": "Destination problem scheme_not_supported: inside HTTP 200, problem.status 422, sender action abort-destination.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "scheme-unknown-one-inbox",
+        "outer": {
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200,
+          "content_type": "application/json"
+        },
+        "body": {
+          "results": [
+            {
+              "inbox": "https://remote.example/inbox",
+              "problem": {
+                "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-scheme_not_supported",
+                "title": "Scheme not supported",
+                "status": 422,
+                "detail": "The requested scheme is not supported.",
+                "code": "scheme_not_supported"
+              }
+            }
+          ]
+        },
+        "sender": {
+          "action": "abort-destination"
+        }
+      }
+    },
+    {
+      "id": "problem-destination-signing-unavailable",
+      "sources": [
+        "Q15",
+        "Q26-3",
+        "Q26-4"
+      ],
+      "title": "Destination problem signing_unavailable: inside HTTP 200, problem.status 503, sender action retry-destination.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "key-none-active",
+        "outer": {
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200,
+          "content_type": "application/json"
+        },
+        "body": {
+          "results": [
+            {
+              "inbox": "https://remote.example/inbox",
+              "problem": {
+                "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-signing_unavailable",
+                "title": "Signing unavailable",
+                "status": 503,
+                "detail": "No usable signing key; retry later.",
+                "code": "signing_unavailable"
+              }
+            }
+          ]
+        },
+        "sender": {
+          "action": "retry-destination"
+        }
+      }
+    }
+  ]
+}

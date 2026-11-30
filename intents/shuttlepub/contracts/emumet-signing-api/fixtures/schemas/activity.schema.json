@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Decoded Activity: minimal shape per type",
+  "description": "Applied to the JSON text recovered from the outer `body`, as a stage of its own. Types outside the seven allowed ones pass this schema (they are rejected as type_not_allowed). Namespace, actor and local-id checks are not expressed here.",
+  "type": "object",
+  "required": ["type", "id", "actor"],
+  "properties": {
+    "type": { "type": "string" },
+    "id": { "type": "string", "minLength": 1 },
+    "actor": { "type": "string", "minLength": 1 }
+  },
+  "allOf": [
+    {
+      "if": { "required": ["type"], "properties": { "type": { "enum": ["Create", "Update"] } } },
+      "then": { "required": ["object"], "properties": { "object": { "$ref": "#/$defs/note" } } }
+    },
+    {
+      "if": { "required": ["type"], "properties": { "type": { "enum": ["Like", "Announce"] } } },
+      "then": { "required": ["object"], "properties": { "object": { "$ref": "#/$defs/url" } } }
+    },
+    {
+      "if": { "required": ["type"], "properties": { "type": { "const": "EmojiReact" } } },
+      "then": {
+        "required": ["object", "content"],
+        "properties": { "object": { "$ref": "#/$defs/url" }, "content": { "type": "string", "minLength": 1 } }
+      }
+    },
+    {
+      "if": { "required": ["type"], "properties": { "type": { "const": "Delete" } } },
+      "then": {
+        "required": ["object"],
+        "properties": { "object": { "oneOf": [{ "$ref": "#/$defs/idString" }, { "$ref": "#/$defs/tombstone" }] } }
+      }
+    },
+    {
+      "if": { "required": ["type"], "properties": { "type": { "const": "Undo" } } },
+      "then": {
+        "required": ["object"],
+        "properties": { "object": { "oneOf": [{ "$ref": "#/$defs/idString" }, { "$ref": "#/$defs/embedded" }] } }
+      }
+    }
+  ],
+  "$defs": {
+    "idString": { "type": "string", "minLength": 1 },
+    "url": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9+.-]*://[^\\s]+$" },
+    "httpsUrl": { "type": "string", "pattern": "^https://[^\\s]+$" },
+    "note": {
+      "type": "object",
+      "required": ["type", "id", "attributedTo"],
+      "properties": {
+        "type": { "const": "Note" },
+        "id": { "$ref": "#/$defs/idString" },
+        "attributedTo": { "$ref": "#/$defs/idString" },
+        "quote": { "$ref": "#/$defs/httpsUrl" },
+        "quoteUrl": { "$ref": "#/$defs/httpsUrl" },
+        "quoteUri": { "$ref": "#/$defs/httpsUrl" },
+        "_misskey_quote": { "$ref": "#/$defs/httpsUrl" }
+      }
+    },
+    "tombstone": {
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": { "type": { "const": "Tombstone" }, "id": { "$ref": "#/$defs/idString" } }
+    },
+    "embedded": {
+      "type": "object",
+      "required": ["type", "id", "actor"],
+      "properties": {
+        "type": { "enum": ["Create", "Update", "Delete", "Like", "EmojiReact", "Announce", "Undo"] },
+        "id": { "$ref": "#/$defs/idString" },
+        "actor": { "$ref": "#/$defs/idString" }
+      }
+    }
+  }
+}

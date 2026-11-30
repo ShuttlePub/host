@@ -1,0 +1,88 @@
+{
+  "note": "Inputs are hand-written. `expected` and `key_file` are filled in once by tools/make-vectors.mjs (signed by OpenSSL and aws-lc-rs, byte-identical) and are never regenerated. The private key is destroyed after signing.",
+  "vectors": [
+    {
+      "id": "sig-basic",
+      "title": "Default port omitted; multi-line inner JSON with Japanese text, double spaces and a non-BMP character; the outer request is given in two spellings that decode to the same bytes.",
+      "sources": [
+        "Q12",
+        "Q12b",
+        "Q13b",
+        "Q26-2",
+        "Q26-15",
+        "Q26-17"
+      ],
+      "input": {
+        "inbox": "https://remote.example/inbox",
+        "date": "Tue, 01 Dec 2026 00:00:00 GMT",
+        "key_id": "https://emumet.example/profiles/alice#key-7c1d9a42",
+        "scheme": "cavage-rsa-sha256",
+        "outer_variants": [
+          "{\"body\":\"{\\n  \\\"type\\\": \\\"Create\\\",\\n  \\\"id\\\": \\\"https://emumet.example/objects/lnk_7f3a/c-1\\\",\\n  \\\"actor\\\": \\\"https://emumet.example/profiles/alice\\\",\\n  \\\"object\\\": {\\n    \\\"type\\\": \\\"Note\\\",\\n    \\\"id\\\": \\\"https://emumet.example/objects/lnk_7f3a/n-1\\\",\\n    \\\"attributedTo\\\": \\\"https://emumet.example/profiles/alice\\\",\\n    \\\"content\\\": \\\"こんにちは、世界\\\\nふたつ  空白 🙂\\\"\\n  }\\n}\",\"inboxes\":[\"https://remote.example/inbox\"]}",
+          "{ \"inboxes\" : [ \"https://remote.example/inbox\" ],\n  \"body\" : \"{\\u000a  \\\"type\\\": \\\"Create\\\",\\u000a  \\\"id\\\": \\\"https://emumet.example/objects/lnk_7f3a/c-1\\\",\\u000a  \\\"actor\\\": \\\"https://emumet.example/profiles/alice\\\",\\u000a  \\\"object\\\": {\\u000a    \\\"type\\\": \\\"Note\\\",\\u000a    \\\"id\\\": \\\"https://emumet.example/objects/lnk_7f3a/n-1\\\",\\u000a    \\\"attributedTo\\\": \\\"https://emumet.example/profiles/alice\\\",\\u000a    \\\"content\\\": \\\"\\u3053\\u3093\\u306b\\u3061\\u306f\\u3001\\u4e16\\u754c\\\\n\\u3075\\u305f\\u3064  \\u7a7a\\u767d \\ud83d\\ude42\\\"\\u000a  }\\u000a}\" }"
+        ]
+      },
+      "key_file": "keys/vector-key-1.pub.pem",
+      "expected": {
+        "digest": "SHA-256=DTmB/wVtCXeUH/SuqsIbtI2oh7uDS/LrQnyKbX2Y4F8=",
+        "host": "remote.example",
+        "request_target": "/inbox",
+        "signing_string": "(request-target): post /inbox\nhost: remote.example\ndate: Tue, 01 Dec 2026 00:00:00 GMT\ndigest: SHA-256=DTmB/wVtCXeUH/SuqsIbtI2oh7uDS/LrQnyKbX2Y4F8=",
+        "signature_b64": "VcyW76gjeu9aqrKtTBeEqohJlDaYySloyeJntypsFuqxCezG9hbA+iCXp+jRI9zTDAwSSY7bbS2303Ldyav0Z68UOPXoF0zWgkAtIz+mlWzevDkNm4hSEb96wbNoDRGoYvMoXDNxIWllTfU/LO1GB2ciaNTFq53xFSztLAaqNO0Py25oX35a3AfL/1CpCt6BXDE5va9IxH/qAZyin0Osx5v+jNGo8y7scGWcuH/Lc6ZaNbxbnx68GqhC5AvcvHytU0gz9dvpoKt66MgQU8hCpHh1wIdqfrk49S/zajfLn9T//aCS5v9/X5uKGc3dha9lgtliuAR6CB0E2raY/dQyM21UJTcLiEnXxYs+LvBCUfP/osRql6qQNqKjQ6U0lZbAW7oogzh6Iu50eEy3pgqC+rwLmJURJJ+ZcGNhPWmnuaK3BjNiLtzGtBG816oo48dEB+KCe4sQEcH+o2K0PK9fiCZOUmgl+9WHnQEoCrBBd2m++p4W/b5Df0/piNn8l7Gk",
+        "valid_until": "2026-12-01T00:01:00Z",
+        "result": {
+          "inbox": "https://remote.example/inbox",
+          "scheme": "cavage-rsa-sha256",
+          "key_id": "https://emumet.example/profiles/alice#key-7c1d9a42",
+          "valid_until": "2026-12-01T00:01:00Z",
+          "headers": {
+            "Content-Type": "application/activity+json",
+            "Date": "Tue, 01 Dec 2026 00:00:00 GMT",
+            "Digest": "SHA-256=DTmB/wVtCXeUH/SuqsIbtI2oh7uDS/LrQnyKbX2Y4F8=",
+            "Signature": "keyId=\"https://emumet.example/profiles/alice#key-7c1d9a42\",algorithm=\"rsa-sha256\",headers=\"(request-target) host date digest\",signature=\"VcyW76gjeu9aqrKtTBeEqohJlDaYySloyeJntypsFuqxCezG9hbA+iCXp+jRI9zTDAwSSY7bbS2303Ldyav0Z68UOPXoF0zWgkAtIz+mlWzevDkNm4hSEb96wbNoDRGoYvMoXDNxIWllTfU/LO1GB2ciaNTFq53xFSztLAaqNO0Py25oX35a3AfL/1CpCt6BXDE5va9IxH/qAZyin0Osx5v+jNGo8y7scGWcuH/Lc6ZaNbxbnx68GqhC5AvcvHytU0gz9dvpoKt66MgQU8hCpHh1wIdqfrk49S/zajfLn9T//aCS5v9/X5uKGc3dha9lgtliuAR6CB0E2raY/dQyM21UJTcLiEnXxYs+LvBCUfP/osRql6qQNqKjQ6U0lZbAW7oogzh6Iu50eEy3pgqC+rwLmJURJJ+ZcGNhPWmnuaK3BjNiLtzGtBG816oo48dEB+KCe4sQEcH+o2K0PK9fiCZOUmgl+9WHnQEoCrBBd2m++p4W/b5Df0/piNn8l7Gk\""
+          }
+        }
+      }
+    },
+    {
+      "id": "sig-punycode-port-query",
+      "title": "IDNA ASCII host, non-default port and a non-empty query that must not be reordered or re-encoded.",
+      "sources": [
+        "Q12b",
+        "Q20",
+        "Q26-11",
+        "Q26-15"
+      ],
+      "input": {
+        "inbox": "https://xn--wgv71a119e.example:8443/ap/inbox?b=2&a=1%2Fz",
+        "date": "Wed, 02 Dec 2026 12:34:56 GMT",
+        "key_id": "https://emumet.example/profiles/alice#key-b3e50f17",
+        "scheme": "cavage-rsa-sha256",
+        "outer_variants": [
+          "{\"body\":\"{\\\"type\\\":\\\"Like\\\",\\\"id\\\":\\\"https://emumet.example/objects/lnk_7f3a/l-1\\\",\\\"actor\\\":\\\"https://emumet.example/profiles/alice\\\",\\\"object\\\":\\\"https://remote.example/notes/1\\\"}\",\"inboxes\":[\"https://xn--wgv71a119e.example:8443/ap/inbox?b=2&a=1%2Fz\"],\"scheme\":\"cavage-rsa-sha256\"}"
+        ]
+      },
+      "key_file": "keys/vector-key-1.pub.pem",
+      "expected": {
+        "digest": "SHA-256=OGt3i/7L0kPZqSTeJ6f7WeCjoFpwdTSob1nNDWhuR8o=",
+        "host": "xn--wgv71a119e.example:8443",
+        "request_target": "/ap/inbox?b=2&a=1%2Fz",
+        "signing_string": "(request-target): post /ap/inbox?b=2&a=1%2Fz\nhost: xn--wgv71a119e.example:8443\ndate: Wed, 02 Dec 2026 12:34:56 GMT\ndigest: SHA-256=OGt3i/7L0kPZqSTeJ6f7WeCjoFpwdTSob1nNDWhuR8o=",
+        "signature_b64": "NqvdAcV+/s3rstPo7pIcdvU/nwG7ROjrie8eDJb/rpZmN0dsPUXr9i8K6JuSMdbQxFp7ure0XC5GxY3cshFDIoIIuQH7TeJUeQY/CoRIOM4u2ypauBYm9pA0Iem8RlInFzU4lNd6vF123pu5URKcrMP7dwVu0WWluoqqrfGH9ChP+wt1O/5VR1TiQm0uT3k/05jxoKNvUM4nv4QpKhL9wTdNUF2cnzObm+4VddXV7Hmsl1mbLm8yKmck4WXlKulkkAovu7LC7/2DT0mBfHR0SjFyf7dcYDTxr8dA8clNvkXjNL52QnGf89HkFcpIaw6OWhm9DrvzxUngbsh6y/dHQa/vdgHO32TKa3KLol2Yg8RV8hnWfkUwF6A74nTaIhU9qEW49ut5eaA3flLzprO3GpSejeDSFvu0DBgQpZ56edielVEhbadzth811jpUOUcjr7pdKO3Z+XdxNFhpTihPjQ9wO+ijb2EYaImXonRHWhWVH4vEYwYnRClmXOzBQHkU",
+        "valid_until": "2026-12-02T12:35:56Z",
+        "result": {
+          "inbox": "https://xn--wgv71a119e.example:8443/ap/inbox?b=2&a=1%2Fz",
+          "scheme": "cavage-rsa-sha256",
+          "key_id": "https://emumet.example/profiles/alice#key-b3e50f17",
+          "valid_until": "2026-12-02T12:35:56Z",
+          "headers": {
+            "Content-Type": "application/activity+json",
+            "Date": "Wed, 02 Dec 2026 12:34:56 GMT",
+            "Digest": "SHA-256=OGt3i/7L0kPZqSTeJ6f7WeCjoFpwdTSob1nNDWhuR8o=",
+            "Signature": "keyId=\"https://emumet.example/profiles/alice#key-b3e50f17\",algorithm=\"rsa-sha256\",headers=\"(request-target) host date digest\",signature=\"NqvdAcV+/s3rstPo7pIcdvU/nwG7ROjrie8eDJb/rpZmN0dsPUXr9i8K6JuSMdbQxFp7ure0XC5GxY3cshFDIoIIuQH7TeJUeQY/CoRIOM4u2ypauBYm9pA0Iem8RlInFzU4lNd6vF123pu5URKcrMP7dwVu0WWluoqqrfGH9ChP+wt1O/5VR1TiQm0uT3k/05jxoKNvUM4nv4QpKhL9wTdNUF2cnzObm+4VddXV7Hmsl1mbLm8yKmck4WXlKulkkAovu7LC7/2DT0mBfHR0SjFyf7dcYDTxr8dA8clNvkXjNL52QnGf89HkFcpIaw6OWhm9DrvzxUngbsh6y/dHQa/vdgHO32TKa3KLol2Yg8RV8hnWfkUwF6A74nTaIhU9qEW49ut5eaA3flLzprO3GpSejeDSFvu0DBgQpZ56edielVEhbadzth811jpUOUcjr7pdKO3Z+XdxNFhpTihPjQ9wO+ijb2EYaImXonRHWhWVH4vEYwYnRClmXOzBQHkU\""
+          }
+        }
+      }
+    }
+  ]
+}

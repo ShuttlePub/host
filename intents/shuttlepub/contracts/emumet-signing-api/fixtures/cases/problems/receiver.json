@@ -1,0 +1,154 @@
+{
+  "cases": [
+    {
+      "id": "receiver-unknown-code-4xx",
+      "sources": [
+        "Q15"
+      ],
+      "title": "An unknown code with a 4xx status is treated by status: abort.",
+      "checks": [
+        "sender"
+      ],
+      "response": {
+        "status": 409,
+        "code": "future_code_x"
+      },
+      "expect": {
+        "sender": {
+          "action": "abort"
+        }
+      }
+    },
+    {
+      "id": "receiver-unknown-code-5xx",
+      "sources": [
+        "Q15"
+      ],
+      "title": "An unknown code with a 5xx status is treated by status: retry.",
+      "checks": [
+        "sender"
+      ],
+      "response": {
+        "status": 507,
+        "code": "future_code_y"
+      },
+      "expect": {
+        "sender": {
+          "action": "retry"
+        }
+      }
+    },
+    {
+      "id": "receiver-500-without-code",
+      "sources": [
+        "Q15"
+      ],
+      "title": "HTTP 500 without a problem code: retry; no code is invented.",
+      "checks": [
+        "sender"
+      ],
+      "response": {
+        "status": 500
+      },
+      "expect": {
+        "sender": {
+          "action": "retry"
+        }
+      }
+    },
+    {
+      "id": "receiver-502",
+      "sources": [
+        "Q15"
+      ],
+      "title": "HTTP 502: retry.",
+      "checks": [
+        "sender"
+      ],
+      "response": {
+        "status": 502
+      },
+      "expect": {
+        "sender": {
+          "action": "retry"
+        }
+      }
+    },
+    {
+      "id": "receiver-504",
+      "sources": [
+        "Q15"
+      ],
+      "title": "HTTP 504: retry.",
+      "checks": [
+        "sender"
+      ],
+      "response": {
+        "status": 504
+      },
+      "expect": {
+        "sender": {
+          "action": "retry"
+        }
+      }
+    },
+    {
+      "id": "receiver-timeout",
+      "sources": [
+        "Q15"
+      ],
+      "title": "A timeout (no response): retry.",
+      "checks": [
+        "sender"
+      ],
+      "response": {
+        "timeout": true
+      },
+      "expect": {
+        "sender": {
+          "action": "retry"
+        }
+      }
+    },
+    {
+      "id": "receiver-unknown-destination-code-4xx",
+      "sources": [
+        "Q15"
+      ],
+      "title": "An unknown destination code with a 4xx problem status: abort that destination.",
+      "checks": [
+        "sender"
+      ],
+      "response": {
+        "layer": "destination",
+        "status": 422,
+        "code": "future_dest_x"
+      },
+      "expect": {
+        "sender": {
+          "action": "abort-destination"
+        }
+      }
+    },
+    {
+      "id": "receiver-unknown-destination-code-5xx",
+      "sources": [
+        "Q15"
+      ],
+      "title": "An unknown destination code with a 5xx problem status: retry that destination.",
+      "checks": [
+        "sender"
+      ],
+      "response": {
+        "layer": "destination",
+        "status": 503,
+        "code": "future_dest_y"
+      },
+      "expect": {
+        "sender": {
+          "action": "retry-destination"
+        }
+      }
+    }
+  ]
+}

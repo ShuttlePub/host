@@ -1,0 +1,513 @@
+{
+  "cases": [
+    {
+      "id": "wire-endpoint-ok",
+      "sources": [
+        "Q26-1",
+        "Q6a",
+        "Q13"
+      ],
+      "title": "POST /internal/emumet/sign with a Bearer token and application/json; no link or Profile id in the path or the outer request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "inbox": "https://remote.example/inbox"
+          }
+        ]
+      }
+    },
+    {
+      "id": "wire-gzip-ok",
+      "sources": [
+        "Q13b",
+        "Q26-12"
+      ],
+      "title": "A gzip-compressed outer request (Content-Encoding: gzip) is accepted when both sizes are within the limit.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic",
+          "content_encoding": "gzip"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ],
+        "measure": {
+          "gzip": true
+        }
+      }
+    },
+    {
+      "id": "wire-no-authorization",
+      "sources": [
+        "Q15",
+        "Q26-1"
+      ],
+      "title": "No Authorization header: 401 invalid_token with WWW-Authenticate.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "none"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 401,
+          "headers": {
+            "WWW-Authenticate": "Bearer error=\"invalid_token\""
+          }
+        },
+        "problem": {
+          "code": "invalid_token"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-invalid-json",
+      "sources": [
+        "Q15"
+      ],
+      "title": "The outer request is not JSON.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer_text": "{\"body\":"
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-missing-body",
+      "sources": [
+        "Q15"
+      ],
+      "title": "Required member body is missing.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-missing-inboxes",
+      "sources": [
+        "Q15"
+      ],
+      "title": "Required member inboxes is missing.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-inboxes-not-array",
+      "sources": [
+        "Q15"
+      ],
+      "title": "inboxes is a string instead of an array.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": "https://remote.example/inbox"
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-not-string",
+      "sources": [
+        "Q13b",
+        "Q15"
+      ],
+      "title": "body is a JSON object instead of a string (the inner text must be carried as a JSON string).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "type": "Create",
+            "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+            "actor": "https://emumet.example/profiles/alice",
+            "object": {
+              "type": "Note",
+              "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+              "attributedTo": "https://emumet.example/profiles/alice",
+              "content": "こんにちは"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-inbox-not-string",
+      "sources": [
+        "Q15"
+      ],
+      "title": "An inboxes element is a number.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            5
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-not-encodable",
+      "sources": [
+        "Q13b"
+      ],
+      "title": "body contains a lone surrogate escape and cannot become UTF-8 bytes: HTTP 400. The problem code is not fixed (open item O-08); only status and problem shape are checked.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer_text": "{\"body\":\"{\\\"a\\\":\\\"\\ud800\\\"}\",\"inboxes\":[\"https://remote.example/inbox\"]}"
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {},
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-not-json",
+      "sources": [
+        "Q13",
+        "Q15"
+      ],
+      "title": "The decoded body is not JSON. Status class 4xx; the exact code is open (O-01).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "this is not JSON",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status_class": "4xx"
+        },
+        "problem": {},
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-not-object",
+      "sources": [
+        "Q13",
+        "Q15"
+      ],
+      "title": "The decoded body is a JSON array, not an object. Status class 4xx; the exact code is open (O-01).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "[1,2]",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status_class": "4xx"
+        },
+        "problem": {},
+        "signatures_returned": 0
+      }
+    }
+  ]
+}

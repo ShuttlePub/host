@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Outer signing request (structure only)",
+  "description": "Structural check of the decoded outer JSON. It deliberately does not classify errors: scheme values, inbox syntax, duplicates, the inbox count limit and the byte limits are checked by the service and are not expressed here.",
+  "type": "object",
+  "required": ["body", "inboxes"],
+  "properties": {
+    "body": { "type": "string" },
+    "inboxes": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "scheme": { "type": "string" }
+  }
+}

@@ -1,0 +1,226 @@
+{
+  "cases": [
+    {
+      "id": "scheme-omitted",
+      "sources": [
+        "Q12",
+        "Q12b",
+        "Q20"
+      ],
+      "title": "scheme omitted: the default scheme cavage-rsa-sha256 is used.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "scheme": "cavage-rsa-sha256"
+          }
+        ]
+      }
+    },
+    {
+      "id": "scheme-explicit-supported",
+      "sources": [
+        "Q12b"
+      ],
+      "title": "scheme given and supported.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ],
+          "scheme": "cavage-rsa-sha256"
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "scheme": "cavage-rsa-sha256"
+          }
+        ]
+      }
+    },
+    {
+      "id": "scheme-unknown-one-inbox",
+      "sources": [
+        "Q12b",
+        "Q15",
+        "Q26-3"
+      ],
+      "title": "Unknown scheme string: the destination answers scheme_not_supported (422) inside HTTP 200.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ],
+          "scheme": "future-scheme-1"
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "scheme_not_supported",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "scheme-unknown-two-inboxes",
+      "sources": [
+        "Q12b",
+        "Q26-3"
+      ],
+      "title": "The scheme applies to the whole request, so every destination fails the same way.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox",
+            "https://remote-b.example/inbox"
+          ],
+          "scheme": "future-scheme-1"
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "scheme_not_supported",
+              "status": 422
+            }
+          },
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "scheme_not_supported",
+              "status": 422
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

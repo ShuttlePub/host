@@ -1,0 +1,501 @@
+# Emumet signing API contract
+
+This document is the only normative text of the contract. The fixtures in [fixtures/](fixtures/README.md) are
+evidence and test input for it; where a fixture and this text disagree, this text wins and the fixture is a bug.
+Decision references such as `Q26-7` or `Q15` point to the interview record `signing-api` of the host repository
+(provenance only; nothing outside this document is needed to implement the contract). Items that the record has
+not decided are collected in section 11 and are never given a value in the fixtures.
+
+The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
+
+## 1. Scope, authority and release
+
+**1.1 Purpose.** Emumet holds the private keys of its Profiles and is the only party that signs as a Profile.
+ShuttlePub holds the content, fans an Activity out to inboxes, retries and keeps the body. Emumet never connects
+to a destination; ShuttlePub asks Emumet for the HTTP headers (including the HTTP Signature) that make one POST
+to one inbox valid, and then sends the POST itself.
+
+**1.2 Pre-release rules (P1-prerelease, P0-backcompat).** Until the operator publishes a production declaration
+(1.3) this contract has no version: no version in the path, in the request, in the response or in any file name.
+Incompatible changes are allowed; they are made in this directory and in both implementations at the same time.
+No old route, migration period or compatibility shim is kept; in particular the old per-Account signing routes
+are removed. Deleted ActivityPub objects keep answering 410/Tombstone: that is protocol behaviour and not a
+compatibility measure. The first CalVer tag or container image of Emumet is a development artefact and starts
+nothing.
+
+**1.3 Production declaration and compatibility (Q4, Q5).** Versioning and compatibility start when the operator
+commits a production declaration to the host repository. The declaration requires all of: the roadmap P4 QA is
+done, the federation E2E passes, the production deployment is done, the compatibility rules below are fixed,
+the object proxy (`/objects/<link-id>/...` GET and deletion-marker lookup) is complete, and key lifecycle
+management (K2) is complete for Profile keys. The test is whether an old peer keeps working unchanged; when in
+doubt a change is breaking.
+
+- Breaking: removing a route or member; changing the meaning of a member; changing the signed headers; adding a
+  required member; changing a code's retry classification; changing how the body bytes are handled; lowering the
+  batch limit.
+- Not breaking: adding an optional member; adding an error code that a receiver can already handle by its
+  status class (4xx abort, 5xx retry).
+- After the declaration the endpoint version is expressed in the path and the shape version in the body; a
+  version header is not used. Deprecation runs in three stages (provisional, at least one month each, and old and
+  new versions run side by side for at least one month): (1) marked deprecated with the `Deprecation` (RFC 9745),
+  `Sunset` (RFC 8594) and `Link: <...>; rel="deprecation"` headers, (2) answered with 410 Gone, (3) removed.
+  The `Warning` header is not used. These rules do not describe the current wire.
+
+**1.4 Authority and copies (Q3, Q24, Q26-16).** The canonical text is this directory in the host repository:
+`README.md` (Japanese guide), `spec.md` (this file) and `fixtures/`. A child repository that needs conformance
+tests copies `spec.md` and `fixtures/` with identical content, keeps `spec.md` and `fixtures/` side by side, and
+never edits its copy; changes are made here and then carried over. Until the production declaration no version,
+snapshot manifest, source commit or checksum is recorded for a copy. (The `Digest` of section 6 is unrelated.)
+
+**1.5 Language (Q26-18).** `spec.md` is written in English and is the only normative text. The README is
+Japanese, explains purpose, copying and the mapping from decisions to sections and fixtures, and is not a second
+translation of the contract.
+
+## 2. Endpoint, consent and credentials
+
+**2.1 Endpoint (Q26-1).** `POST /internal/emumet/sign` over TLS. The caller sends `Authorization: Bearer
+<access token>` and `Content-Type: application/json`; `Content-Encoding: gzip` is optional (4.3). Neither the path
+nor the outer request carries a Profile or link identifier: both come from the token claims (2.4). Do not confuse
+this request with the POST that ShuttlePub later sends to an inbox (6.3).
+
+**2.2 Request and response shape.** The request is a JSON object `{"body": <string>, "inboxes": [<string>, ...],
+"scheme": <string>}`; `scheme` is optional. A successful answer is HTTP 200 with
+`{"results": [<result>, ...]}` (6.4). A request-level failure is an HTTP error with `application/problem+json`
+(section 7).
+
+**2.3 Consent and links (Q6a, Q7, Q8, Q9, Q10, Q11, Q22).** One consent creates one link and one token pair
+(access and refresh token). The link is created inside the consent acceptance, never through the former link
+creation endpoint (removed; listing and unlinking links stay as owner API). The consent screen lets the owner
+choose the Profile (organisation and personal roles follow the existing ownership rules); a Profile that already
+has an active home link cannot be chosen again. The link's origin and client id come from the OAuth client, never
+from the request. Consent is not remembered (`remember=false`), because a remembered consent would skip the
+consent step and no link would be created. The first implementation grants one fixed scope bundle that matches
+trust mode 3 (home link); finer scopes follow later.
+
+Provisionally (until Stellar opens registration) the operator registers each client with the Hydra admin API:
+fixed scope, `skip_consent=false`, grant types `authorization_code` and `refresh_token` only, and
+`metadata.origin`. The client's `metadata.origin` is the source of the origin. Open registration, its abuse
+controls and the end-state correspondence table belong to Stellar and are not part of this contract.
+
+**2.4 Token (Q7, Q26-7).** The access token is a JWT with these properties:
+
+- `iss`: exactly equal, as a string, to the configured Hydra public issuer (a trailing `/` counts).
+- `aud`: for signing only; the Emumet public origin followed by `/internal/emumet/sign`. A single string or an
+  array containing it is accepted. It is not shared with the owner API.
+- `scp`: an array of strings; an element exactly equal to `emumet:sign` is required. Other scopes may be present;
+  a partial match (`emumet:signing`) is not a match.
+- `client_id`: the Hydra client.
+- `ext.link_id`: an opaque string. `ext.profile_actor`: the absolute actor URL of the Profile. `sub` is the
+  user and MUST NOT be used instead of the actor.
+- No origin claim exists. Reason: the stored origin is checked against the database on every request, so a claim
+  adds nothing, and after a domain transfer (3.4) an old token would disagree with the database.
+- `exp`: must lie in the future.
+
+The service verifies the signature (against the JWKS), `exp`, `iss` and `aud`, and then continues with the
+database checks of section 3; Hydra is not asked on every request. The JWT signature algorithm is not specified
+by this contract (the test tokens in the fixtures use RS256 only because a test needs a choice).
+
+The consent flow MUST allow, require and grant the same audience, set `session.access_token = {link_id,
+profile_actor}` (not wrapped in a second `ext`) and let Hydra build `scp` from the grant. A JWT built by a test
+and a JWT obtained by consent and refresh MUST have the same shape: the signing unit proves the first, the
+consent unit's E2E proves the second.
+
+**2.5 Token lifetime (Q9).** Access tokens are short (the development setting is 1 hour). Refresh tokens slide
+and have no absolute lifetime. Revocation at the authorization server is best effort and only when the last
+active link of a `(subject, client)` pair is unlinked, because Hydra revocation cannot be scoped to a link; all
+other stops come from the per-request database check. While Hydra is down a valid access token keeps working and
+refresh fails. No replay protection beyond the bearer token and TLS is added: no signature on the call, no date
+window, no rejection of repeated requests (Q6b). This is different from section 4.5, which rejects the same inbox
+twice within one request.
+
+## 3. Authorization
+
+**3.1 Order.** Every request is judged in the following steps. All request-level checks (token, scope, origin,
+link and Profile state, structure, sizes, Activity, inbox count and duplicates) precede bucket consumption
+(8.1). The relative order of request-level checks that fail at the same time is not specified; fixtures that test
+a failure therefore contain exactly one violation.
+
+1. Verify the token (2.4). Failure: 401 `invalid_token`. Missing scope: 403 `insufficient_scope`.
+2. Find the link row by `ext.link_id`.
+3. Compare the JWT `client_id` with the `client_id` stored with the link (the client and its validated
+   `metadata.origin` are stored together when consent is accepted). Different: 403 `origin_mismatch`. A stored
+   pair that is missing or damaged cannot be judged: 503 `signing_unavailable` with `Retry-After` (Q26-14).
+   The HTTP `Origin` header, the inbox host and the actor host are never used to identify the caller.
+4. Apply the state rules of 3.2.
+
+**3.2 State rules (Q1, Q9, Q15, Q21, Q25).** "Normal" means Create, Update, Like, EmojiReact and Announce.
+
+| Link / Profile state | Normal types | Delete and Undo |
+|---|---|---|
+| link active, Profile and owner active | signed | signed |
+| link unlinked | 403 `link_inactive` | signed |
+| Account deactivated (link invalidated, not restored by re-enabling) | 403 `link_inactive` | signed |
+| Profile suspended or owner banned (link held, not changed) | 403 `profile_unavailable` | signed |
+
+Delete and Undo are signed in every row if the token verifies, the link row exists, `link_id` matches and the
+stored `client_id` matches; the link need not be active. They are still subject to the rate limit (8.1), the
+ledger (8.2) and URL grammar (6.1); only the Profile's domain block is waived for them. The target of a Delete and
+the original Activity of an Undo MUST lie inside the link's namespace (5.3); otherwise the answer is 422
+`activity_invalid` whatever the link's state, deleting the actor itself is refused the same way, and no ledger
+history is required for the target. The public code for a suspension or ban is always `profile_unavailable`; the
+reason is not revealed. A post refused with `profile_unavailable` is not delivered after the suspension ends. The
+case of a missing link row for Delete/Undo is open (O-03). Whether to send a Delete or Undo at all is
+ShuttlePub's decision; nothing here obliges it, and after an operator disconnects a client (Hydra client
+removed) no refresh is possible and the remaining access token (about one hour) is the limit.
+
+**3.3 Authorization state is read, not rebuilt (Q16b, Q16c).** The state comes from an asynchronous projection,
+plus the events after the projection's applied revision, compared with the stream head in one snapshot. If the
+state cannot be established (a gap, a disagreement), the request fails closed: 503 `signing_unavailable` with
+`Retry-After` and no signature at all (Q26-6). This differs from a state that was established as inactive, which
+is 403 (3.2). The common reader and its revision-integrity guarantees are a prerequisite unit, not part of this
+contract's fixtures.
+
+**3.4 Link identity across transfers (Q22).** A link id never changes, so past object URLs stay valid. When a
+ShuttlePub client changes its origin, Emumet updates the stored origin of all links of that client after a grace
+period (24 hours as an example) and an audit entry; the new origin is proven by the client through consent
+documents at both the old and the new domain (client id, both origins, a nonce), a redirect alone is not
+sufficient and the old domain's agreement is mandatory. Operators can also migrate a client in bulk with reason,
+audit, confirmation token and admin notification. The request path, document format, signing of the documents,
+notification channel, handling of deliveries during a transfer, Hydra synchronisation and the owning unit are not
+decided.
+
+## 4. Request representation, limits and body bytes
+
+**4.1 Body bytes (Q13b).** `body` holds the Activity as a JSON text carried as a JSON string. Emumet decodes the
+outer JSON string once and encodes the result as UTF-8. These bytes ("body bytes") are what is measured, parsed
+as the Activity, hashed for `Digest` and delivered. They are never produced by serialising a parsed value again.
+Consequences: two outer spellings (different JSON escapes, member order, whitespace) that decode to the same text
+give the same `Digest` and signature; two inner texts that are equal as JSON but differ in member order,
+whitespace or character escapes give different `Digest` values. A body that cannot be encoded (a lone surrogate
+escape such as `\ud800`) is answered with HTTP 400; no replacement character is ever substituted. The problem
+code of that case is open (O-08).
+
+**4.2 Structure.** The outer JSON object requires `body` (a string) and `inboxes` (a non-empty array of strings);
+`scheme`, if present, is a string. A violation is 400 `invalid_request` (not JSON, member missing or of the wrong
+type, empty `inboxes`). The body bytes must be a JSON object; how a non-JSON or non-object body is classified is
+open (O-01). The request has no `link_id`, `profile_actor` or other identifier (2.1).
+
+**4.3 Compression and limits (Q13b, Q26-12).** `Content-Encoding: gzip` is optional. Two limits apply and an
+amount equal to the limit is accepted while one byte more is refused:
+
+- the body bytes are at most 1,048,576 bytes (the size Emumet itself accepts for an inbound Activity): 413
+  `body_too_large`;
+- the outer request is at most 8,388,608 bytes. For a gzip request this applies to the received stream and,
+  separately, to the expanded request: 413 `request_too_large`.
+
+Both limits count bytes, not characters. Unsupported or corrupt encodings and a wrong `Content-Type` are open
+(O-07). The outer request can be larger than the body bytes because the outer string may be escaped
+(`\uXXXX`) and may carry insignificant JSON whitespace.
+
+**4.4 Scheme (Q12, Q12b).** `scheme` applies to the whole request and may be omitted (default
+`cavage-rsa-sha256`). The only supported value is `cavage-rsa-sha256`. Any other string makes every destination
+fail with `scheme_not_supported` (7.2); the sender may repeat the request without `scheme`. The contract is
+designed so that further schemes (for example RFC 9421, which needs its own digest and signature-input
+handling) can be added by Emumet alone: ShuttlePub treats `headers` as opaque and does not give `scheme` or
+`key_id` a meaning.
+
+**4.5 Batch (Q16, Q26-5).** At most the configured number of inboxes (provisionally 20) per request: more is 422
+`too_many_inboxes` and the sender splits the request. The limit is a server setting and is not written into any
+schema. Two identical strings in `inboxes` are 422 `duplicate_inbox` for the whole request (a duplicate is a
+sender bug and would cause double delivery). Duplicates are judged on the exact strings: spellings that would
+become equal after normalisation are not merged, and inboxes that differ only by a non-empty query are
+different. The results answer in the input order (6.4).
+
+## 5. Activities and identifiers
+
+**5.1 Types (Q13).** Create, Update, Delete, Like, EmojiReact, Announce and Undo. Any other `type` is 422
+`type_not_allowed`. A quote post is a Create of a Note that carries quote properties. Content is not reviewed:
+text, addressing, `inReplyTo` and other properties are not checked.
+
+**5.2 Minimum shape (Q26-8).** All Activities need string members `type`, `id` and `actor`. A violation of one
+of the following is 422 `activity_invalid`.
+
+| Type | Requirement |
+|---|---|
+| Create, Update | `object` is `{type: "Note", id, attributedTo}` with `id` in the namespace (5.3) and `attributedTo` equal to `actor`. Only Note is accepted for now. |
+| quote | Any number of `quote`, `quoteUrl`, `quoteUri`, `_misskey_quote` on the Note; each is an absolute HTTPS URL. Which one is used is the sender's choice. Their placement is open (O-10). |
+| Like, Announce | `object` is a URL. |
+| EmojiReact | `object` is a URL and the Activity has a non-empty string `content`. |
+| Delete | `object` is an id, or `{type: "Tombstone", id}`; that id is the deletion marker target. |
+| Undo | `object` is an id, or the original Activity with an `id` in the namespace, the same `actor` and an allowed `type`. |
+
+Approval-based quoting (FEP-044f: QuoteRequest, Accept/Reject, deletion of a QuoteAuthorization) is not among the
+seven types and is out of scope; it is a separate candidate unit.
+
+**5.3 Namespace and identifiers (Q13, Q26-8, Q26-9, Q26-10).** `actor` MUST equal `ext.profile_actor`. The
+Activity `id` MUST be `https://{emumet-origin}/objects/{link_id}/{local-id}` where `link_id` equals
+`ext.link_id`. The namespace of a link is the prefix `https://{emumet-origin}/objects/{link_id}/`. `local-id` is a
+single segment and its raw text, before any decoding, MUST match `[A-Za-z0-9._~-]+` (case sensitive); `.` and
+`..` are not allowed; empty, `/`, `%` (including a percent-encoded unreserved character) and any non-ASCII
+character are refused. No URL library may normalise the text first. Whether this grammar also applies to the ids
+of objects, of Delete targets and of Undo originals is open (O-05); the fixtures test it only on
+the Activity `id`.
+
+## 6. Destinations, signing and results
+
+**6.1 Inbox syntax (Q14, Q26-11).** Emumet checks syntax and policy only; it performs no DNS or other I/O (SSRF
+protection at connection time is ShuttlePub's job). An inbox string is accepted only if all of the following
+hold; each violation is a destination-level `inbox_invalid` and nothing is signed for it.
+
+- The scheme is `https`. There is no userinfo and no fragment.
+- The host is lower case, in IDNA ASCII (punycode) form, has no trailing dot (it is not removed silently), and is
+  not an IP literal or `localhost`.
+- The default port is omitted: an explicit `:443` is refused. Another port is kept.
+- The path is non-empty and has no dot-segment (`.` or `..`).
+- A query, if present, is non-empty; a lone `?` is refused. A non-empty query is kept exactly as sent: no
+  reordering and no re-encoding.
+- Emumet's own host is allowed (delivery to local followers). The URL length limit and the port range are open
+  (O-12).
+
+The host and request target are taken from the string as written: `Host` is the host plus `:port` for a
+non-default port, and the request target is the path followed by `?query` when a query exists.
+
+**6.2 Domain block (Q14).** An inbox whose host is blocked by the Profile is `inbox_not_allowed` for Create,
+Update, Like, EmojiReact and Announce (the destination is not signed and the sender stops sending there, not
+counting it as a failure). Delete and Undo are signed regardless, as clean-up. The matching rule beyond the same
+host is open (O-07).
+
+**6.3 Signing (Q12, Q12b, Q26-2, Q26-15).** For scheme `cavage-rsa-sha256` Emumet signs, for each destination,
+the POST that ShuttlePub will make to the inbox (not the call to this API). `digest` is
+`SHA-256=` followed by the standard base64 of the SHA-256 of the body bytes. The signing string is these four
+lines in UTF-8, joined by one LF, with no trailing LF:
+
+```text
+(request-target): post <path-and-optional-?query>
+host: <host[:non-default-port]>
+date: <IMF-fixdate>
+digest: SHA-256=<base64>
+```
+
+The signature is RSASSA-PKCS1-v1_5 with SHA-256 over that string using the Profile's RSA-3072 key, encoded in
+standard base64. The `Signature` header is
+`keyId="<key_id>",algorithm="rsa-sha256",headers="(request-target) host date digest",signature="<base64>"`.
+`Date` is the Emumet time at signing, separately for each destination. Emumet's clock is kept in sync (NTP) as an
+operational requirement.
+
+**6.4 Results (Q12b, Q26-2, Q26-3, Q26-5, Q26-17).** `results.length` equals `inboxes.length` and
+`results[i].inbox` is the input string `inboxes[i]` unchanged, whether destinations succeed or fail. A result is
+either a signed result or `{inbox, problem}`.
+
+A signed result has:
+
+- `inbox`, `scheme` (`cavage-rsa-sha256`), `key_id` (the identifier of the active key row that signed; never a
+  fixed `#main-key`), and `valid_until`;
+- `valid_until`: the `Date` time plus 60 seconds, written in UTC as RFC 3339 with whole seconds (the `Z` or
+  `+00:00` spelling is open, O-02: compare it as an instant);
+- `headers`: a JSON object from header names to strings, with exactly `Content-Type: application/activity+json`
+  (no parameter), `Date`, `Digest` and `Signature`. `Host` is not returned: the HTTP client derives it from the
+  inbox URL, which yields the signed value. Header names are compared case-insensitively (O-06).
+
+**6.5 Sender duties.** ShuttlePub POSTs the body bytes to the `inbox` string exactly as returned, with the
+returned `headers` added without interpretation or change. It does not store a returned signature for use in
+another attempt: each attempt, including a retry or a redelivery, asks for new headers. If the time at which it
+starts sending is not earlier than `valid_until` (now >= `valid_until`), it discards the signature and asks again.
+`valid_until` is the deadline for starting to send; it is not the verification window of the receiving server
+(which that server decides), and it is unrelated to the JWT `exp`. A signature obtained before a key is revoked is
+not recalled; it expires by itself.
+
+## 7. Problems and sender actions
+
+Failures use RFC 9457. A request-level failure is an HTTP error response with media type
+`application/problem+json`. A destination-level failure is an element `{inbox, problem}` of `results` inside an
+HTTP 200 answer, even when every destination fails. The `problem` has `type`, `title`, `status`, `detail` and the
+extension member `code`; `status` equals the HTTP status of a request-level problem and is the stated status for a
+destination problem. Whether `title` and `detail` are mandatory is open (O-06); their text is not a constant.
+Receivers MUST accept additional members.
+
+`type` is the URI `https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-<code>`
+(Q26-4) for both layers (7.5 provides the anchors); a client never fetches it in normal operation.
+
+### 7.1 Request-level problems
+
+The answer carries no `results` and no signature. `Retry-After` is a server duty for every 429 and 503; 401
+carries `WWW-Authenticate: Bearer error="invalid_token"`. The format of the `Retry-After` value is open (O-06)
+except for 429.
+
+| Status | Code | Condition | Sender action |
+|---|---|---|---|
+| 400 | `invalid_request` | Not JSON, member missing or mistyped, `inboxes` empty (4.2). An undecodable body is also 400 (O-08). | Abort. |
+| 401 | `invalid_token` | Token missing, expired, bad signature, `iss` or `aud` mismatch. | Refresh the token and retry once; if 401 again, abort. |
+| 403 | `insufficient_scope` | No exact `emumet:sign` in `scp`. | Abort. |
+| 403 | `origin_mismatch` | The JWT `client_id` differs from the stored one (a setup problem). | Abort. |
+| 403 | `link_inactive` | A normal post on an unlinked or invalidated link (or a link that does not exist). | Abort the job for that link and require a new consent. |
+| 403 | `profile_unavailable` | A normal post while the Profile or owner is suspended or banned; no detail revealed. | Abort the job (it is not delivered after the suspension ends). |
+| 413 | `body_too_large` | Body bytes exceed 1,048,576 bytes. | Abort. |
+| 413 | `request_too_large` | The outer request exceeds 8,388,608 bytes as received or after expansion. | Abort. |
+| 422 | `activity_invalid` | Actor mismatch, id outside the namespace, bad local-id, shape violation, target outside the namespace. | Abort. |
+| 422 | `type_not_allowed` | Type outside the seven. | Abort. |
+| 422 | `too_many_inboxes` | More inboxes than the limit. | Abort and send again split into smaller requests. |
+| 422 | `duplicate_inbox` | An identical inbox string appears twice. | Abort (sender bug). |
+| 429 | `rate_limited` | A bucket lacks capacity (8.1). | Retry, with `Retry-After` as the lower bound and one hour as the upper bound. |
+| 503 | `signing_unavailable` | Keys locked, key rotation in progress, database failure, ledger or marker write failure, authorization state not established, stored origin unusable. | Retry; use `Retry-After` as a lower bound when present. |
+
+Other statuses (500, 502, 504, timeouts) carry no invented code: retry.
+
+### 7.2 Destination-level problems
+
+All four sit inside HTTP 200; `problem.status` is the status stated here.
+
+| Status | Code | Condition | Sender action |
+|---|---|---|---|
+| 422 | `inbox_invalid` | The inbox violates 6.1. | Abort that destination and record a format error (a sender defect). |
+| 403 | `inbox_not_allowed` | The Profile blocks the host (6.2). | Abort that destination; not counted as a failure. |
+| 422 | `scheme_not_supported` | The requested `scheme` is not supported. | Abort that destination; the request may be sent again without `scheme`. |
+| 503 | `signing_unavailable` | The scheme is supported but no active key exists or the key cannot be decrypted. | Retry that destination. |
+
+The outer status never changes because of a destination problem: it stays 200 and `signing_unavailable` here does
+not become an outer 503. The same code `signing_unavailable` exists on both layers with different meaning.
+
+### 7.3 Receiver rules
+
+An unknown `code` is handled by its status class: 4xx abort, 5xx retry. A response that is not a problem document
+(500, 502, 504, a timeout) is retried without inventing a code. An unknown status of 401 or 429 combined with an
+unknown code is open (O-07).
+
+### 7.4 Retry schedule (D30)
+
+Retries start after 30 seconds, double each time up to a cap of 1 hour, carry jitter, and stop after 72 hours.
+For 429, `Retry-After` replaces any shorter computed wait and the wait never exceeds 1 hour. For 503, a present
+`Retry-After` is a lower bound.
+
+### 7.5 Problem types
+
+Each code has one anchor so that its `type` URI resolves to this text.
+
+<a id="problem-invalid_request"></a>**invalid_request** - the request is malformed (4.2).
+
+<a id="problem-invalid_token"></a>**invalid_token** - the access token is not valid (2.4).
+
+<a id="problem-insufficient_scope"></a>**insufficient_scope** - the token lacks `emumet:sign`.
+
+<a id="problem-origin_mismatch"></a>**origin_mismatch** - the client is not the one stored with the link (3.1).
+
+<a id="problem-link_inactive"></a>**link_inactive** - the link cannot sign normal posts (3.2).
+
+<a id="problem-profile_unavailable"></a>**profile_unavailable** - the Profile or its owner cannot sign now (3.2).
+
+<a id="problem-body_too_large"></a>**body_too_large** - the body bytes exceed the limit (4.3).
+
+<a id="problem-request_too_large"></a>**request_too_large** - the outer request exceeds the limit (4.3).
+
+<a id="problem-activity_invalid"></a>**activity_invalid** - the Activity violates section 5.
+
+<a id="problem-type_not_allowed"></a>**type_not_allowed** - the Activity type is not allowed (5.1).
+
+<a id="problem-too_many_inboxes"></a>**too_many_inboxes** - more inboxes than the limit (4.5).
+
+<a id="problem-duplicate_inbox"></a>**duplicate_inbox** - an inbox appears twice (4.5).
+
+<a id="problem-rate_limited"></a>**rate_limited** - not enough capacity (8.1).
+
+<a id="problem-signing_unavailable"></a>**signing_unavailable** - signing cannot be done now; as a request-level problem (7.1) retry the request, as a destination-level problem (7.2) retry that destination.
+
+<a id="problem-inbox_invalid"></a>**inbox_invalid** - the inbox violates 6.1.
+
+<a id="problem-inbox_not_allowed"></a>**inbox_not_allowed** - the inbox host is blocked by the Profile (6.2).
+
+<a id="problem-scheme_not_supported"></a>**scheme_not_supported** - the scheme is not supported (4.4).
+
+## 8. Admission, ledger, audit and keys
+
+**8.1 Shared buckets (Q17, Q26-13).** Each signature (one destination) is one unit, counted in two PostgreSQL
+token buckets that all instances share: one per link and one global. A request that passed authentication and
+all request-level checks consumes `inboxes.length` units from both buckets in one update (one database update
+per request); destinations that end in a problem are not refunded. If either bucket is short, nothing is taken
+from either one, the whole request is 429 `rate_limited`, nothing is signed, and `Retry-After` is
+`max(1, ceil(seconds until the missing tokens exist))` as a decimal integer (0.2 s gives `1`, 1.2 s gives `2`).
+When both buckets are short the value is not fixed (O-14). Delete and Undo are limited too.
+
+**8.2 Ledger (Q18, Q20, Q21, Q26-13).** For every Activity that has at least one signed destination, one row is
+written synchronously and idempotently (upsert): `activity_id`, `type`, `link_id`, `profile_id`, SHA-256 of the
+body bytes, time of first signature and the cumulative count of signed destinations. No body is stored. A request
+whose destinations are all problems creates no row. A repeated request for the same Activity adds only its new
+successes to the one existing row. A failed ledger write makes the request 503 `signing_unavailable` and nothing
+is returned. Retention is provisionally 90 days; a row referenced by an open report is kept until the report is
+closed; deleting the account or the post does not remove it inside the period (stated in the privacy notice).
+
+**8.3 Deletion marker (Q13, Q18, Q21).** Before a Delete is signed, a marker `{object_id, profile_id, link_id,
+deleted_at}` is written synchronously and idempotently and kept without expiry; a failed write makes the request
+503. Undo writes no marker. Whether a Delete with no signed destination leaves a marker, and whether a bucket
+consumed by a request that later fails with 503 stays consumed, are open (O-04).
+
+**8.4 Audit (Q18).** Aggregates per link, hour and type (counts of signatures and requests, and of rejections by
+code) are collected in process and written every few seconds on a best-effort basis (a crash may lose the last
+seconds); signing itself does not wait for them. For security-relevant refusals (`origin_mismatch`,
+`insufficient_scope`, `link_inactive`, `profile_unavailable`, actor mismatch in `activity_invalid`) a bounded
+event row without body is kept per link (time, link, code, internal reason). `invalid_token` and 429 are only
+counted. Aggregates and event rows are kept 30 days and contain no body, Activity id or digest. Logs contain no
+token and no body.
+
+**8.5 Keys (Q19, K2 Q1-Q13).** Key management belongs to K2. The signing API only relies on this: for each
+request the active key row for `(owner, scheme)` is read from the database and its `key_id` is returned; there is
+at most one active key per owner and scheme; retired and revoked keys are not used for new signatures; the
+decrypted key is cached (bounded, TTL provisionally 15 minutes) and the key derivation runs outside the signing
+path; a missing active key or an undecryptable row is a destination `signing_unavailable` and the undecryptable
+case is recorded internally and warned to admins but is never regenerated automatically; a key rotation locks
+signing and answers 503 with `Retry-After`. Missing keys of a Profile are repaired by K2 at start-up and by
+periodic checks. Profile keys are RSA-3072; RSA operations use a non-FIPS aws-lc-rs (1.18.1 or later).
+
+## 9. Constants and provisional values
+
+| Value | Setting | Status |
+|---|---|---|
+| Inner body limit | 1,048,576 bytes | fixed |
+| Outer request limit | 8,388,608 bytes (received stream and expanded) | fixed |
+| Signature validity (`valid_until` - `Date`) | 60 seconds | fixed |
+| Retry schedule | 30 s initial, factor 2, cap 1 h, jitter, give up after 72 h | fixed (D30) |
+| Batch limit | 20 inboxes | provisional; set by load test |
+| Link bucket | 100 signatures/s sustained, burst 1,000 signatures | provisional |
+| Global bucket | 1,000 signatures/s per core | provisional |
+| Key cache TTL | 15 minutes | provisional |
+| Ledger retention | 90 days | provisional |
+| Aggregate and event retention | 30 days | provisional |
+| Transfer grace period | 24 hours | example |
+| Deprecation periods after declaration | at least 1 month each | provisional |
+
+The shared bucket row serialises roughly 1,200 to 2,000 transactions per second; this is an estimate from the
+measured lock hold time (0.5 to 0.8 ms), not a measured signing capacity. It is revisited with load tests, the
+429 rate and lock waits; nothing is done now. The service level target is a p99 of 100 ms and an error rate below
+0.1% per request with at most the batch limit of inboxes, measured on the server from receipt to the end of the
+response. The denominator is processed signing requests; the numerator is 5xx answers and requests with a
+destination-level `signing_unavailable`; 4xx and 429 are not counted.
+
+## 10. Verification scope and deferred work
+
+This contract is verified by its fixtures: the structure of requests and results, error classification, limits,
+signing-string construction and stored signatures. The fixtures check consistency against inputs and fixed
+vectors; they do not prove the behaviour of any service or database. They do not replace: unit tests of the
+signing service with test tokens, the consent flow E2E with a real authorization server, conformance of the
+ShuttlePub mock against these fixtures, load tests that fix the provisional values, the pre-release federation
+QA, or the revision-integrity and K2 units on which the signing service depends. A test token that passes in a
+unit test is not evidence of a successful consent flow.
+
+## 11. Open items
+
+The interview record does not decide the following. The fixtures hold no fixed expectation for them, create no
+case for them, or compare in a way that works for every reasonable answer. They MUST NOT be guessed.
+
+- **O-01** Classification of a body that is not JSON or not a JSON object: 400 `invalid_request` or 422
+  `activity_invalid`. Fixtures expect only a 4xx problem.
+- **O-02** UTC spelling of `valid_until` (`Z` or `+00:00`). Fixtures compare instants.
+- **O-03** The code when no link row exists for a Delete or Undo (the record lists link absence under
+  `link_inactive` for normal posts only). No fixture.
+- **O-04** Whether a Delete with no signed destination leaves a marker, and whether a bucket consumed by a request
+  that later answers 503 stays consumed. Not checked.
+- **O-05** Whether the `local-id` grammar also applies to object ids, Delete targets and Undo originals. Tested
+  only on the Activity `id`; other fixtures use in-namespace values that satisfy it.
+- **O-06** Whether `title` and `detail` are mandatory; whether header names in `headers` must match in case; the
+  format of `Retry-After` for 503. The senders send all of them, receivers do not require them, names are
+  compared case-insensitively, and the 503 value is only checked for presence.
+- **O-07** The matching rule of a domain block (subdomains); an unknown code combined with 401 or 429; an
+  unsupported `Content-Encoding`, a corrupt gzip stream or a wrong `Content-Type`. No fixture; domain-block
+  fixtures use the same host.
+- **O-08** The problem code for a body that cannot be encoded as UTF-8. Fixtures check status 400 and problem shape.
+- **O-09** Handling of duplicate member names in the inner JSON.
+- **O-10** Whether quote properties sit on the Note or on the Activity. Fixtures put them on the Note.
+- **O-11** The classification of a token whose `ext` claims are missing or mistyped, or whose `scp` is a string.
+  No fixture.
+- **O-12** Maximum inbox URL length and the port range.
+- **O-13** Treatment of unknown members in the outer request. The schema does not close it.
+- **O-14** The `Retry-After` value when both buckets are short (the largest wait is the natural reading). No fixture.
+- **O-15** Whether an Undo may embed an Undo. No fixture.

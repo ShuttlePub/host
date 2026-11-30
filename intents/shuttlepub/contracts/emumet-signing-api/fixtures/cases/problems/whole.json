@@ -1,0 +1,447 @@
+{
+  "cases": [
+    {
+      "id": "problem-invalid-request",
+      "sources": [
+        "Q15",
+        "Q26-4"
+      ],
+      "title": "Whole-request problem invalid_request: HTTP 400, application/problem+json, type URI with anchor, sender action abort.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "wire-invalid-json"
+      },
+      "expect": {
+        "http": {
+          "status": 400,
+          "content_type": "application/problem+json"
+        },
+        "body": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-invalid_request",
+          "title": "Invalid request",
+          "status": 400,
+          "detail": "The request is not valid JSON.",
+          "code": "invalid_request"
+        },
+        "sender": {
+          "action": "abort"
+        }
+      }
+    },
+    {
+      "id": "problem-invalid-token",
+      "sources": [
+        "Q15",
+        "Q26-4"
+      ],
+      "title": "Whole-request problem invalid_token: HTTP 401, application/problem+json, type URI with anchor, sender action refresh-then-retry-once.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "jwt-expired"
+      },
+      "expect": {
+        "http": {
+          "status": 401,
+          "content_type": "application/problem+json",
+          "headers": {
+            "WWW-Authenticate": "Bearer error=\"invalid_token\""
+          }
+        },
+        "body": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-invalid_token",
+          "title": "Invalid token",
+          "status": 401,
+          "detail": "The access token is expired.",
+          "code": "invalid_token"
+        },
+        "sender": {
+          "action": "refresh-then-retry-once"
+        }
+      }
+    },
+    {
+      "id": "problem-insufficient-scope",
+      "sources": [
+        "Q15",
+        "Q26-4"
+      ],
+      "title": "Whole-request problem insufficient_scope: HTTP 403, application/problem+json, type URI with anchor, sender action abort.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "jwt-scope-partial"
+      },
+      "expect": {
+        "http": {
+          "status": 403,
+          "content_type": "application/problem+json"
+        },
+        "body": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-insufficient_scope",
+          "title": "Insufficient scope",
+          "status": 403,
+          "detail": "The access token does not carry the scope emumet:sign.",
+          "code": "insufficient_scope"
+        },
+        "sender": {
+          "action": "abort"
+        }
+      }
+    },
+    {
+      "id": "problem-origin-mismatch",
+      "sources": [
+        "Q15",
+        "Q26-4"
+      ],
+      "title": "Whole-request problem origin_mismatch: HTTP 403, application/problem+json, type URI with anchor, sender action abort.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "origin-client-mismatch"
+      },
+      "expect": {
+        "http": {
+          "status": 403,
+          "content_type": "application/problem+json"
+        },
+        "body": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-origin_mismatch",
+          "title": "Origin mismatch",
+          "status": 403,
+          "detail": "The client of the token is not the client stored with the link.",
+          "code": "origin_mismatch"
+        },
+        "sender": {
+          "action": "abort"
+        }
+      }
+    },
+    {
+      "id": "problem-link-inactive",
+      "sources": [
+        "Q15",
+        "Q26-4"
+      ],
+      "title": "Whole-request problem link_inactive: HTTP 403, application/problem+json, type URI with anchor, sender action abort-job-reconsent.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "state-unlinked-create"
+      },
+      "expect": {
+        "http": {
+          "status": 403,
+          "content_type": "application/problem+json"
+        },
+        "body": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-link_inactive",
+          "title": "Link inactive",
+          "status": 403,
+          "detail": "The link is not active; ask the user to consent again.",
+          "code": "link_inactive"
+        },
+        "sender": {
+          "action": "abort-job-reconsent"
+        }
+      }
+    },
+    {
+      "id": "problem-profile-unavailable",
+      "sources": [
+        "Q15",
+        "Q26-4"
+      ],
+      "title": "Whole-request problem profile_unavailable: HTTP 403, application/problem+json, type URI with anchor, sender action abort-job.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "state-profile-suspended-create"
+      },
+      "expect": {
+        "http": {
+          "status": 403,
+          "content_type": "application/problem+json"
+        },
+        "body": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-profile_unavailable",
+          "title": "Profile unavailable",
+          "status": 403,
+          "detail": "The Profile is not available for signing.",
+          "code": "profile_unavailable"
+        },
+        "sender": {
+          "action": "abort-job"
+        }
+      }
+    },
+    {
+      "id": "problem-body-too-large",
+      "sources": [
+        "Q15",
+        "Q26-4"
+      ],
+      "title": "Whole-request problem body_too_large: HTTP 413, application/problem+json, type URI with anchor, sender action abort.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "size-inner-limit-plus-one"
+      },
+      "expect": {
+        "http": {
+          "status": 413,
+          "content_type": "application/problem+json"
+        },
+        "body": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-body_too_large",
+          "title": "Body too large",
+          "status": 413,
+          "detail": "The Activity text exceeds 1048576 bytes.",
+          "code": "body_too_large"
+        },
+        "sender": {
+          "action": "abort"
+        }
+      }
+    },
+    {
+      "id": "problem-request-too-large",
+      "sources": [
+        "Q15",
+        "Q26-4"
+      ],
+      "title": "Whole-request problem request_too_large: HTTP 413, application/problem+json, type URI with anchor, sender action abort.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "size-outer-limit-plus-one"
+      },
+      "expect": {
+        "http": {
+          "status": 413,
+          "content_type": "application/problem+json"
+        },
+        "body": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-request_too_large",
+          "title": "Request too large",
+          "status": 413,
+          "detail": "The request exceeds 8388608 bytes.",
+          "code": "request_too_large"
+        },
+        "sender": {
+          "action": "abort"
+        }
+      }
+    },
+    {
+      "id": "problem-activity-invalid",
+      "sources": [
+        "Q15",
+        "Q26-4"
+      ],
+      "title": "Whole-request problem activity_invalid: HTTP 422, application/problem+json, type URI with anchor, sender action abort.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "act-id-other-link-namespace"
+      },
+      "expect": {
+        "http": {
+          "status": 422,
+          "content_type": "application/problem+json"
+        },
+        "body": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-activity_invalid",
+          "title": "Activity invalid",
+          "status": 422,
+          "detail": "The Activity id is outside the link namespace.",
+          "code": "activity_invalid"
+        },
+        "sender": {
+          "action": "abort"
+        }
+      }
+    },
+    {
+      "id": "problem-type-not-allowed",
+      "sources": [
+        "Q15",
+        "Q26-4"
+      ],
+      "title": "Whole-request problem type_not_allowed: HTTP 422, application/problem+json, type URI with anchor, sender action abort.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "act-type-follow"
+      },
+      "expect": {
+        "http": {
+          "status": 422,
+          "content_type": "application/problem+json"
+        },
+        "body": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-type_not_allowed",
+          "title": "Type not allowed",
+          "status": 422,
+          "detail": "The Activity type may not be signed.",
+          "code": "type_not_allowed"
+        },
+        "sender": {
+          "action": "abort"
+        }
+      }
+    },
+    {
+      "id": "problem-too-many-inboxes",
+      "sources": [
+        "Q15",
+        "Q26-4"
+      ],
+      "title": "Whole-request problem too_many_inboxes: HTTP 422, application/problem+json, type URI with anchor, sender action abort-split.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "batch-over-limit-21"
+      },
+      "expect": {
+        "http": {
+          "status": 422,
+          "content_type": "application/problem+json"
+        },
+        "body": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-too_many_inboxes",
+          "title": "Too many inboxes",
+          "status": 422,
+          "detail": "At most 20 inboxes per request; split the request.",
+          "code": "too_many_inboxes"
+        },
+        "sender": {
+          "action": "abort-split"
+        }
+      }
+    },
+    {
+      "id": "problem-duplicate-inbox",
+      "sources": [
+        "Q15",
+        "Q26-4"
+      ],
+      "title": "Whole-request problem duplicate_inbox: HTTP 422, application/problem+json, type URI with anchor, sender action abort.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "batch-duplicate-exact"
+      },
+      "expect": {
+        "http": {
+          "status": 422,
+          "content_type": "application/problem+json"
+        },
+        "body": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-duplicate_inbox",
+          "title": "Duplicate inbox",
+          "status": 422,
+          "detail": "The same inbox appears more than once.",
+          "code": "duplicate_inbox"
+        },
+        "sender": {
+          "action": "abort"
+        }
+      }
+    },
+    {
+      "id": "problem-rate-limited",
+      "sources": [
+        "Q15",
+        "Q26-4"
+      ],
+      "title": "Whole-request problem rate_limited: HTTP 429, application/problem+json, type URI with anchor, sender action retry.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "charge-insufficient-link"
+      },
+      "expect": {
+        "http": {
+          "status": 429,
+          "content_type": "application/problem+json",
+          "headers": {
+            "Retry-After": "1"
+          }
+        },
+        "body": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-rate_limited",
+          "title": "Rate limited",
+          "status": 429,
+          "detail": "Not enough signing capacity; retry later.",
+          "code": "rate_limited"
+        },
+        "sender": {
+          "action": "retry"
+        }
+      }
+    },
+    {
+      "id": "problem-signing-unavailable",
+      "sources": [
+        "Q15",
+        "Q26-4"
+      ],
+      "title": "Whole-request problem signing_unavailable: HTTP 503, application/problem+json, type URI with anchor, sender action retry.",
+      "checks": [
+        "problem-body",
+        "sender"
+      ],
+      "request": {
+        "trigger_case": "key-rotation-lock"
+      },
+      "expect": {
+        "http": {
+          "status": 503,
+          "content_type": "application/problem+json",
+          "headers": {
+            "Retry-After": "present"
+          }
+        },
+        "body": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-signing_unavailable",
+          "title": "Signing unavailable",
+          "status": 503,
+          "detail": "Signing is temporarily unavailable; retry later.",
+          "code": "signing_unavailable"
+        },
+        "sender": {
+          "action": "retry"
+        }
+      }
+    }
+  ]
+}

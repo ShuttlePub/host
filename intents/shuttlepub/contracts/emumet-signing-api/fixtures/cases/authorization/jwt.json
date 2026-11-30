@@ -1,0 +1,663 @@
+{
+  "cases": [
+    {
+      "id": "jwt-valid-string-aud",
+      "sources": [
+        "Q26-7",
+        "Q7",
+        "Q23"
+      ],
+      "title": "Valid RS256 test token: aud is a string, sub is a user id (not the actor URL), claims in ext.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jwt-valid-array-aud",
+      "sources": [
+        "Q26-7"
+      ],
+      "title": "aud is an array that contains the signing audience.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:aud-array"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jwt-valid-extra-scope",
+      "sources": [
+        "Q26-7"
+      ],
+      "title": "scp holds other scopes next to emumet:sign.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:extra-scope"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "jwt-expired",
+      "sources": [
+        "Q15",
+        "Q26-7"
+      ],
+      "title": "exp far in the past: 401 invalid_token (WWW-Authenticate).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:expired"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 401,
+          "headers": {
+            "WWW-Authenticate": "Bearer error=\"invalid_token\""
+          }
+        },
+        "problem": {
+          "code": "invalid_token"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "jwt-iss-trailing-slash",
+      "sources": [
+        "Q26-7"
+      ],
+      "title": "iss differs by the trailing slash: exact string comparison.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:iss-no-trailing-slash"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 401,
+          "headers": {
+            "WWW-Authenticate": "Bearer error=\"invalid_token\""
+          }
+        },
+        "problem": {
+          "code": "invalid_token"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "jwt-aud-wrong-path",
+      "sources": [
+        "Q26-7"
+      ],
+      "title": "aud is another Emumet API audience (not the signing one).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:aud-wrong-path"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 401,
+          "headers": {
+            "WWW-Authenticate": "Bearer error=\"invalid_token\""
+          }
+        },
+        "problem": {
+          "code": "invalid_token"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "jwt-aud-array-without",
+      "sources": [
+        "Q26-7"
+      ],
+      "title": "aud is an array without the signing audience.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:aud-array-without"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 401,
+          "headers": {
+            "WWW-Authenticate": "Bearer error=\"invalid_token\""
+          }
+        },
+        "problem": {
+          "code": "invalid_token"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "jwt-aud-origin-only",
+      "sources": [
+        "Q26-7"
+      ],
+      "title": "aud is only the Emumet origin: the path is part of the audience.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:aud-origin-only"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 401,
+          "headers": {
+            "WWW-Authenticate": "Bearer error=\"invalid_token\""
+          }
+        },
+        "problem": {
+          "code": "invalid_token"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "jwt-scope-partial",
+      "sources": [
+        "Q26-7",
+        "Q15"
+      ],
+      "title": "scp holds emumet:signing, which is not an exact match: 403 insufficient_scope.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:scope-partial"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "insufficient_scope"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "jwt-scope-empty",
+      "sources": [
+        "Q26-7",
+        "Q15"
+      ],
+      "title": "scp is empty: 403 insufficient_scope.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:scope-empty"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "insufficient_scope"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "jwt-bad-signature",
+      "sources": [
+        "Q26-7",
+        "Q15"
+      ],
+      "title": "Correct claims, one signature byte changed: 401 invalid_token.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:bad-signature"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 401,
+          "headers": {
+            "WWW-Authenticate": "Bearer error=\"invalid_token\""
+          }
+        },
+        "problem": {
+          "code": "invalid_token"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "jwt-unknown-key",
+      "sources": [
+        "Q26-7",
+        "Q15"
+      ],
+      "title": "Signed by a key that is not in the JWKS: 401 invalid_token.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:unknown-key"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 401,
+          "headers": {
+            "WWW-Authenticate": "Bearer error=\"invalid_token\""
+          }
+        },
+        "problem": {
+          "code": "invalid_token"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "consent-claims",
+      "sources": [
+        "Q26-7",
+        "Q23",
+        "Q7"
+      ],
+      "title": "Issue input of the consent flow -> claims of the access token: same audience, session.access_token = {link_id, profile_actor} (no nested ext, no origin claim), scp produced from the grant.",
+      "checks": [
+        "contract"
+      ],
+      "request": {
+        "operation": "consent-claims",
+        "issue": {
+          "issuer": "https://hydra.example/",
+          "subject": "user-0001",
+          "client": {
+            "client_id": "client-a",
+            "metadata": {
+              "origin": "https://shuttle-a.example"
+            }
+          },
+          "session_access_token": {
+            "link_id": "lnk_7f3a",
+            "profile_actor": "https://emumet.example/profiles/alice"
+          },
+          "grant": {
+            "audience": [
+              "https://emumet.example/internal/emumet/sign"
+            ],
+            "scope": [
+              "emumet:sign"
+            ]
+          }
+        }
+      },
+      "expect": {
+        "claims": {
+          "iss": "https://hydra.example/",
+          "sub": "user-0001",
+          "aud": "https://emumet.example/internal/emumet/sign",
+          "client_id": "client-a",
+          "scp": [
+            "emumet:sign"
+          ],
+          "ext": {
+            "link_id": "lnk_7f3a",
+            "profile_actor": "https://emumet.example/profiles/alice"
+          }
+        }
+      }
+    }
+  ]
+}

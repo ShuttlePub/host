@@ -1,0 +1,632 @@
+{
+  "cases": [
+    {
+      "id": "key-active-non-main",
+      "sources": [
+        "Q19",
+        "K2-Q3"
+      ],
+      "title": "The key_id is the value stored with the active key row (an opaque #key-… id), never a fixed #main-key.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "key_id": "https://emumet.example/profiles/alice#key-7c1d9a42"
+          }
+        ]
+      }
+    },
+    {
+      "id": "key-main-key-not-assumed",
+      "sources": [
+        "Q19"
+      ],
+      "title": "A retired #main-key and a newer active key: the active one is used.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "keys": [
+            {
+              "key_id": "https://emumet.example/profiles/alice#main-key",
+              "scheme": "cavage-rsa-sha256",
+              "state": "retired",
+              "decryptable": true
+            },
+            {
+              "key_id": "https://emumet.example/profiles/alice#key-7c1d9a42",
+              "scheme": "cavage-rsa-sha256",
+              "state": "active",
+              "decryptable": true
+            }
+          ]
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "key_id": "https://emumet.example/profiles/alice#key-7c1d9a42"
+          }
+        ]
+      }
+    },
+    {
+      "id": "key-retired-skipped",
+      "sources": [
+        "Q19",
+        "K2-Q2"
+      ],
+      "title": "A retired key is not used for new signatures.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "keys": [
+            {
+              "key_id": "https://emumet.example/profiles/alice#key-b3e50f17",
+              "scheme": "cavage-rsa-sha256",
+              "state": "retired",
+              "decryptable": true
+            },
+            {
+              "key_id": "https://emumet.example/profiles/alice#key-7c1d9a42",
+              "scheme": "cavage-rsa-sha256",
+              "state": "active",
+              "decryptable": true
+            }
+          ]
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "key_id": "https://emumet.example/profiles/alice#key-7c1d9a42"
+          }
+        ]
+      }
+    },
+    {
+      "id": "key-revoked-skipped",
+      "sources": [
+        "Q19",
+        "K2-Q2"
+      ],
+      "title": "A revoked key is not used for new signatures.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "keys": [
+            {
+              "key_id": "https://emumet.example/profiles/alice#key-b3e50f17",
+              "scheme": "cavage-rsa-sha256",
+              "state": "revoked",
+              "decryptable": true
+            },
+            {
+              "key_id": "https://emumet.example/profiles/alice#key-7c1d9a42",
+              "scheme": "cavage-rsa-sha256",
+              "state": "active",
+              "decryptable": true
+            }
+          ]
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "key_id": "https://emumet.example/profiles/alice#key-7c1d9a42"
+          }
+        ]
+      }
+    },
+    {
+      "id": "key-none-active",
+      "sources": [
+        "Q19",
+        "Q26-3"
+      ],
+      "title": "No active key for the scheme: the destination answers signing_unavailable (503) inside HTTP 200; the outer status does not change.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "keys": []
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "signing_unavailable",
+              "status": 503
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "key-only-retired",
+      "sources": [
+        "Q19",
+        "Q26-3"
+      ],
+      "title": "Only a retired key exists: no active key.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "keys": [
+            {
+              "key_id": "https://emumet.example/profiles/alice#key-7c1d9a42",
+              "scheme": "cavage-rsa-sha256",
+              "state": "retired",
+              "decryptable": true
+            }
+          ]
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "signing_unavailable",
+              "status": 503
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "key-undecryptable",
+      "sources": [
+        "Q19",
+        "K2-Q10",
+        "Q26-3"
+      ],
+      "title": "The active key row cannot be decrypted: destination signing_unavailable; nothing is regenerated automatically.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "keys": [
+            {
+              "key_id": "https://emumet.example/profiles/alice#key-7c1d9a42",
+              "scheme": "cavage-rsa-sha256",
+              "state": "active",
+              "decryptable": false
+            }
+          ]
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox",
+            "https://remote-b.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "signing_unavailable",
+              "status": 503
+            }
+          },
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "signing_unavailable",
+              "status": 503
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "key-rotation-lock",
+      "sources": [
+        "K2-Q5",
+        "Q15"
+      ],
+      "title": "During a key rotation signing is locked: the whole request answers 503 signing_unavailable with Retry-After.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "faults": [
+            "rotation_lock"
+          ]
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 503,
+          "headers": {
+            "Retry-After": "present"
+          }
+        },
+        "problem": {
+          "code": "signing_unavailable"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "key-signed-before-revocation",
+      "sources": [
+        "Q19"
+      ],
+      "title": "A signature obtained before the key is revoked is returned as usual; it is not recalled and simply expires at valid_until.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "keys": [
+            {
+              "key_id": "https://emumet.example/profiles/alice#key-b3e50f17",
+              "scheme": "cavage-rsa-sha256",
+              "state": "active",
+              "decryptable": true
+            }
+          ]
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "key_id": "https://emumet.example/profiles/alice#key-b3e50f17"
+          }
+        ]
+      }
+    },
+    {
+      "id": "key-next-request-after-revocation",
+      "sources": [
+        "Q19"
+      ],
+      "title": "The request after the revocation uses the new active key.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "keys": [
+            {
+              "key_id": "https://emumet.example/profiles/alice#key-b3e50f17",
+              "scheme": "cavage-rsa-sha256",
+              "state": "revoked",
+              "decryptable": true
+            },
+            {
+              "key_id": "https://emumet.example/profiles/alice#key-7c1d9a42",
+              "scheme": "cavage-rsa-sha256",
+              "state": "active",
+              "decryptable": true
+            }
+          ]
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "key_id": "https://emumet.example/profiles/alice#key-7c1d9a42"
+          }
+        ]
+      }
+    }
+  ]
+}

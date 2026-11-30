@@ -1,0 +1,631 @@
+{
+  "cases": [
+    {
+      "id": "charge-mixed",
+      "sources": [
+        "Q26-13",
+        "Q17",
+        "Q18"
+      ],
+      "title": "Three destinations, two signed: both buckets lose 3 (problems are not refunded); the ledger gets a row with 2 signed destinations.",
+      "checks": [
+        "api",
+        "accounting"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox",
+            "https://blocked.example/inbox",
+            "https://remote-c.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_not_allowed",
+              "status": 403
+            }
+          },
+          {
+            "outcome": "signed"
+          }
+        ],
+        "effects": {
+          "link_bucket_delta": -3,
+          "global_bucket_delta": -3,
+          "ledger": {
+            "row": "created",
+            "signed_destinations_after": 2
+          },
+          "delete_marker": "none"
+        }
+      }
+    },
+    {
+      "id": "charge-all-failed",
+      "sources": [
+        "Q26-13",
+        "Q18"
+      ],
+      "title": "Every destination is a problem: both buckets still lose 3, no ledger row is created.",
+      "checks": [
+        "api",
+        "accounting"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "http://a.example/inbox",
+            "http://b.example/inbox",
+            "http://c.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          },
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          },
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ],
+        "effects": {
+          "link_bucket_delta": -3,
+          "global_bucket_delta": -3,
+          "ledger": {
+            "row": "none"
+          }
+        }
+      }
+    },
+    {
+      "id": "charge-exact-fit",
+      "sources": [
+        "Q26-13",
+        "Q17"
+      ],
+      "title": "Exactly as many tokens as destinations: admitted.",
+      "checks": [
+        "api",
+        "accounting"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "buckets": {
+            "link": {
+              "tokens": 3,
+              "rate_per_s": 100
+            }
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox",
+            "https://blocked.example/inbox",
+            "https://remote-c.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_not_allowed",
+              "status": 403
+            }
+          },
+          {
+            "outcome": "signed"
+          }
+        ],
+        "effects": {
+          "link_bucket_delta": -3,
+          "global_bucket_delta": -3
+        }
+      }
+    },
+    {
+      "id": "charge-insufficient-link",
+      "sources": [
+        "Q26-13",
+        "Q17",
+        "Q15"
+      ],
+      "title": "Only the link bucket is short (2 of 3, 5 tokens/s): 429 rate_limited, nothing consumed anywhere, Retry-After = max(1, ceil(0.2)) = 1.",
+      "checks": [
+        "api",
+        "accounting"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "buckets": {
+            "link": {
+              "tokens": 2,
+              "rate_per_s": 5
+            }
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox",
+            "https://blocked.example/inbox",
+            "https://remote-c.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 429,
+          "headers": {
+            "Retry-After": "1"
+          }
+        },
+        "problem": {
+          "code": "rate_limited"
+        },
+        "signatures_returned": 0,
+        "effects": {
+          "link_bucket_delta": 0,
+          "global_bucket_delta": 0,
+          "ledger": {
+            "row": "none"
+          },
+          "retry_after": 1
+        }
+      }
+    },
+    {
+      "id": "charge-insufficient-global-rounds-up",
+      "sources": [
+        "Q26-13",
+        "Q17"
+      ],
+      "title": "Only the global bucket is short (0 of 6, 5 tokens/s = 1.2 s): Retry-After = ceil(1.2) = 2.",
+      "checks": [
+        "api",
+        "accounting"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "buckets": {
+            "global": {
+              "tokens": 0,
+              "rate_per_s": 5
+            }
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": {
+            "$generate": {
+              "count": 6,
+              "template": "https://h{i}.example/inbox"
+            }
+          }
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 429,
+          "headers": {
+            "Retry-After": "2"
+          }
+        },
+        "problem": {
+          "code": "rate_limited"
+        },
+        "signatures_returned": 0,
+        "effects": {
+          "link_bucket_delta": 0,
+          "global_bucket_delta": 0,
+          "ledger": {
+            "row": "none"
+          },
+          "retry_after": 2
+        }
+      }
+    },
+    {
+      "id": "ledger-repeat-request",
+      "sources": [
+        "Q26-13",
+        "Q18"
+      ],
+      "title": "The same Activity requested again: the one existing ledger row grows by the new successes (2 + 2), no new row.",
+      "checks": [
+        "api",
+        "accounting"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "ledger": [
+            {
+              "activity_id": "https://emumet.example/objects/lnk_7f3a/l-1",
+              "type": "Like",
+              "signed_destinations": 2
+            }
+          ]
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Like",
+              "id": "https://emumet.example/objects/lnk_7f3a/l-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox",
+            "https://remote-b.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "signed"
+          }
+        ],
+        "effects": {
+          "link_bucket_delta": -2,
+          "global_bucket_delta": -2,
+          "ledger": {
+            "row": "updated",
+            "signed_destinations_after": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "cleanup-delete-writes-marker",
+      "sources": [
+        "Q13",
+        "Q18",
+        "Q21",
+        "Q25"
+      ],
+      "title": "Delete after unlink: counted in buckets and ledger, and the deletion marker is written (before signing).",
+      "checks": [
+        "api",
+        "accounting"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ],
+        "effects": {
+          "link_bucket_delta": -1,
+          "global_bucket_delta": -1,
+          "ledger": {
+            "row": "created",
+            "signed_destinations_after": 1
+          },
+          "delete_marker": "written"
+        }
+      }
+    },
+    {
+      "id": "cleanup-undo-no-marker",
+      "sources": [
+        "Q21",
+        "Q25"
+      ],
+      "title": "Undo after unlink: counted in buckets and ledger, but no deletion marker is written.",
+      "checks": [
+        "api",
+        "accounting"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/l-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ],
+        "effects": {
+          "link_bucket_delta": -1,
+          "global_bucket_delta": -1,
+          "ledger": {
+            "row": "created",
+            "signed_destinations_after": 1
+          },
+          "delete_marker": "none"
+        }
+      }
+    },
+    {
+      "id": "cleanup-rate-limit-applies",
+      "sources": [
+        "Q21",
+        "Q17"
+      ],
+      "title": "The rate limit is not waived for Delete: with an empty link bucket the request is a 429.",
+      "checks": [
+        "api",
+        "accounting"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          },
+          "buckets": {
+            "link": {
+              "tokens": 0,
+              "rate_per_s": 100
+            }
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 429,
+          "headers": {
+            "Retry-After": "1"
+          }
+        },
+        "problem": {
+          "code": "rate_limited"
+        },
+        "signatures_returned": 0,
+        "effects": {
+          "link_bucket_delta": 0,
+          "global_bucket_delta": 0,
+          "ledger": {
+            "row": "none"
+          },
+          "delete_marker": "unchecked",
+          "retry_after": 1
+        }
+      }
+    }
+  ]
+}
