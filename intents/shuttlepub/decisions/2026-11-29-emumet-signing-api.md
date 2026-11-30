@@ -37,6 +37,8 @@ D72・D74 とその草案の該当箇所には、`→ 2026-11-29 の訂正を参
 | D90 | 検証 (受け入れ) と計測 | 測定の項目は「測定してから値を決める」ゲートに置く。単位の完了条件は、自動テスト (Host の導出の fixture、全 type の fixture、ShuttlePub のモックとの適合テスト、方式追加の適合テスト、性質テスト、失効と壊れた鍵の挙動) と、負荷試験での SLO の達成 (暫定値を確定して記録に反映する)。RFC 9421 の digest と、Misskey・Sharkey・Akkoma の受信対応は、本番公開前の QA (D41)。object プロキシは別単位 (D79 の前提条件 5)。計測は 3 回 (今のマイクロベンチ、revision 整合性の単位での p99 比較、署名 API の完了時の負荷試験)。マイクロベンチの参考値 (Ryzen 9 7900、1 コア固定): RSA-2048 の署名 p50 は rsa 0.9.10 が 1.40ms、ring 0.17.14 が 0.50ms、aws-lc-rs 1.18.0 が 0.21ms。本番の SLO の認定ではない。共有バケットのグローバル行のロックによる天井 (約 1,200〜2,000 tx/s は、実測したロック保持時間 0.5〜0.8ms からの推定値。同時実行・ロック競合は未計測。バケット行を更新する DB トランザクションの毎秒の数で、署名/秒の設定値とは別の量) への対策は、当面先送りする。再検討の契機は、負荷試験か運用の監視 (429 率、バケットのロック待ち) で天井に近づいたと分かったとき | Q20、Q20c | 確定 (計測は後続) |
 | D91 | unlink・停止の後も、Delete と Undo は署名する | link の解除後、および Profile や所有者の停止・BAN 中でも、Delete と Undo だけは署名する。対象はトークンの claim の `link_id` の名前空間 (`/objects/{link_id}/…`) 内の object に限る (actor 自体の Delete は受け付けない)。トークンが検証に通り、link が存在し、`link_id` が一致することを照合する (active かどうかは問わない)。レート制限 (D87) を適用し、台帳 (D88) に記録する。deletion marker (D85) は、署名した Delete の対象にだけ書く (Undo は台帳とレート制限の対象だが marker は書かない。Q21 の整合のための注記)。運営切断の後は client が削除されて refresh できず、残っている access token の有効期間 (1h) が上限。`link_inactive` と `profile_unavailable` の拒否は、Create・Update・Like・EmojiReact・Announce に限る。D81 の「unlink で署名は止まる」への例外 | Q21 | 確定 (実装時の確認あり) |
 
+**追記 (Q25)**: Account の Deactivated 後も、link の名前空間内の object に対する Delete・Undo は D91 と同じ条件で署名する。Q22 で保存した `client_id`・origin の一致も照合する。actor 自体の Delete は拒否し、レート制限・台帳記録を行い、Delete の場合だけ marker を付ける。送信義務は新設しない (送信するかは ShuttlePub が決める)。→ Q22・Q25 を参照。
+
 **追記 (Q22)**: link 作成時に Hydra client の `metadata.origin` と `client_id` を link の行に保存する。署名時は JWT の `link_id` で link を引き、JWT の `client_id` と保存した `client_id`・origin を照合する (毎回 Hydra には問い合わせない)。client 削除後の Delete・Undo も保存値を使う。保存された origin は post-relay の転送先と object プロキシの上流にも使う。
 
 ## 実装時の確認事項 (記録にあるもの。未決のまま持ち越す)
@@ -52,6 +54,7 @@ D72・D74 とその草案の該当箇所には、`→ 2026-11-29 の訂正を参
 - D91 の持ち越し 2 点 (推奨の扱い): (1) Delete と Undo でも origin の一致を照合する (ただし、運営切断で client が削除された後の origin の
   引き方は未決)、(2) 「停止・BAN 中」に Account の Deactivated を含める。
   → **解決: Q22**。origin は link 作成時に保存した `metadata.origin` と `client_id` を使い、JWT の `link_id`・`client_id` と照合する。client 削除後も同じ link の保存値を使う。
+  → **解決: Q22・Q25**。持ち越し 1 点目 (client 削除後の origin の引き方) は Q22 で解決し、2 点目 (Account の Deactivated を D91 の例外に含めるか) は Q25 で解決した。
 
 ## 今回の決定に含めないもの (未決・保留)
 

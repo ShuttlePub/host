@@ -325,6 +325,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 - **未決・実装時の確認**: signing-api.json の各回答の「実装時の確認事項」(Q21 の origin の照合と Account の Deactivated を含む)。body の転送表現 (JSON オブジェクトか base64 か) は json に明示がなく、未決 (関連: Q13・Q15・Q20)。→ 解決: Q13b (JSON 文字列、上限 1 MiB)。
   **解決: Q22** ([signing-api.json](../interviews/signing-api.json)): link 作成時に `metadata.origin` と `client_id` を保存し、署名時および client 削除後の Delete・Undo もその値で照合する。ドメイン移転と運営者の一括移行は `link-origin-migration` (仮) の候補とし、実行単位は未決。
   **解決: Q24** ([signing-api.json](../interviews/signing-api.json)): 契約の正本は `intents/shuttlepub/contracts/emumet-signing-api/` とし、`README.md` (目的・写しの扱い・関連 Q/D の索引)、`spec.md` (本文)、`fixtures/` (schema・正例/負例・署名ベクトル) を置く。ファイル名・ディレクトリ名に版を付けず、本番公開の宣言 (Q4) で版を付ける。写しに commit・checksum を記録する手順は Q4 の保留のまま。
+  **解決: Q25** ([signing-api.json](../interviews/signing-api.json)): Account の Deactivated 後も D91 の条件で、その link の名前空間内の Delete・Undo を署名する。Q22 の保存済み `client_id`・origin を照合し、レート制限・台帳記録を行う。Delete の場合だけ marker を付け、actor 自体の Delete は拒否し、送信義務は設けない。
 
 ### `link-origin-migration` (仮)
 
