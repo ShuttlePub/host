@@ -92,3 +92,5 @@ D72・D74 とその草案の該当箇所には、`→ 2026-11-29 の訂正を参
 - **K2** ([2026-11-21-emumet-p1-open-items.md](2026-11-21-emumet-p1-open-items.md) の「instance 鍵のローテーション・失効の操作」): 範囲を Profile 鍵に広げる (D89)。
   該当箇所に注記を入れた。
 - **ADR 0003・0006**: 訂正を、それぞれの末尾に追記した (本文は書き換えていない)。
+
+**追記 (Q26)**: 契約細部 18 項目 (plan-review M1 の 15 項目と、写し・60 秒・spec 言語の 3 項目) は Q26 で確定。詳細は [signing-api.json の Q26](../../emumet/interviews/signing-api.json) を参照。
