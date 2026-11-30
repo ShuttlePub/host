@@ -56,6 +56,7 @@ D72・D74 とその草案の該当箇所には、`→ 2026-11-29 の訂正を参
 ## 今回の決定に含めないもの (未決・保留)
 
 - **写しに commit・checksum を記録する手順** (D78 の判断保留)。D79 の本番公開の宣言までに決める。
+- **署名 API 契約の具体的なディレクトリ名** (Q3 では `contracts/` 配下まで決定)。→ **解決: Q24**: 正本は `intents/shuttlepub/contracts/emumet-signing-api/` とし、`README.md` (目的・写しの扱い・関連 Q/D の索引)、`spec.md` (本文)、`fixtures/` (schema・正例/負例・署名ベクトル) を置く。ファイル名・ディレクトリ名に版を付けず、本番公開の宣言 (Q4) で版を付ける。写しに commit・checksum を記録する手順は、引き続き Q4 で保留する。
 - **D80 の暫定値** (併存期間・廃止手順) は、本番公開の直前に確定する。上限を下げる変更が互換を壊す変更であることは、確定済み (Q5・Q16)。未確定なのは、暫定 20 件の最終値だけで、負荷試験で決める (Q16・Q20)。
 - **`sign_as_profile` の置き換えの帰属** (D89)。K2 の grill (`key-lifecycle`) で決める (Q19)。→ **解決済み** (2026-11-29 の key-lifecycle の Q1): K2 に置く ([D92](2026-11-29-emumet-key-lifecycle.md))。
 - **暗号実装 (aws-lc-rs) の移行範囲** (Profile 鍵・instance 鍵・post-relay の外側署名の全部か)。K2 の grill と署名 API の単位で決める (Q20b)。→ **解決済み** (2026-11-29 の key-lifecycle の Q12): RSA の処理 (鍵生成、署名、`PreparedSigner`、検証) の全部を aws-lc-rs に移す ([D100](2026-11-29-emumet-key-lifecycle.md))。
