@@ -266,6 +266,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 
 **実装の順序 (D89、Q19)**: 先行単位 `event-store-revision-integrity` と `key-lifecycle-k2` は、互いに独立なので並行してよい。署名 API (`signing-api`) は、この 2 つの後。
 `object-proxy`、`link-consent-flow`、`api-error-problem-json`、`post-relay-receive-scope` と、署名 API との前後関係は、記録にない (packet 化のときに決める)。ただし `object-proxy` の完成は、本番公開の宣言の前提条件 (D79)。
+→ **解決: Q23**: `signing-api` と `link-consent-flow` は並行して進める。本物の同意フローから署名までの通し試験は `link-consent-flow` の完了条件。
 
 ### `event-store-revision-integrity` (先行単位)
 
@@ -318,6 +319,9 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
   - 台帳 (または deletion marker) の同期書き込みが失敗したら、署名を拒否して `signing_unavailable`。
 - **本番公開前の QA (D41) に回す**: RFC 9421 の既存の署名処理が本文 digest を束縛していない点の確認 (方式追加の時)、Misskey・Sharkey・Akkoma の受信対応 (Cavage `rsa-sha256`、Ed25519、RFC 9421)。
 - **依存**: `event-store-revision-integrity`、`key-lifecycle-k2` (K2 本体の完了で着手できる。key-lifecycle Q15)。link のトークン (`link-consent-flow`) との前後関係は、記録にない。
+  **解決: Q23**: `link-consent-flow` とは並行して進める。通し試験は `link-consent-flow` 側の完了条件。
+- **順序**: 並行 (Q23)。
+- **通し試験**: `link-consent-flow` 側 (Q23)。この単位は Q7・Q8 形式のテスト用 JWT (`link_id` 等の claim を含み、JWKS で検証できるもの) で単体完了とする。テスト用 JWT の単体試験成功を、同意フローや ShuttlePub モックとの適合成功と読み替えない。
 - **未決・実装時の確認**: signing-api.json の各回答の「実装時の確認事項」(Q21 の origin の照合と Account の Deactivated を含む)。body の転送表現 (JSON オブジェクトか base64 か) は json に明示がなく、未決 (関連: Q13・Q15・Q20)。→ 解決: Q13b (JSON 文字列、上限 1 MiB)。
   **解決: Q22** ([signing-api.json](../interviews/signing-api.json)): link 作成時に `metadata.origin` と `client_id` を保存し、署名時および client 削除後の Delete・Undo もその値で照合する。ドメイン移転と運営者の一括移行は `link-origin-migration` (仮) の候補とし、実行単位は未決。
 
@@ -351,6 +355,9 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
   **`POST_RELAY_ALLOWED_ORIGINS` を link 登録の許可に使わない** (その用途は廃止する。link の origin は client の `metadata.origin` から決まる)。転送の許可の置き換えは `post-relay-receive-scope` で行う。
 - **実装時の確認事項**: 承認後にコードが交換されないときに残る link の扱い、同意画面の変更範囲、remembered consent、並行 refresh の競合、JWKS の初回取得。
 - **依存**: 記録にない (packet 化のときに決める)。
+  **解決: Q23**: `signing-api` との前後関係は並行。本物の同意フローから署名までの通し試験はこの単位の完了条件とする。
+- **順序**: 並行 (Q23)。
+- **通し試験**: `link-consent-flow` 側 (Q23)。本物の同意フローから署名までを完了条件に含め、本番公開前の QA と連合 E2E (D79) で必ず通す。
 - **完了条件**: 未定。
 
 ### `api-error-problem-json`
