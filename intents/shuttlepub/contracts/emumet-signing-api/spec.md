@@ -70,12 +70,16 @@ choose the Profile (organisation and personal roles follow the existing ownershi
 has an active home link cannot be chosen again. The link's origin and client id come from the OAuth client, never
 from the request. Consent is not remembered (`remember=false`), because a remembered consent would skip the
 consent step and no link would be created. The first implementation grants one fixed scope bundle that matches
-trust mode 3 (home link); finer scopes follow later.
+trust mode 3 (home link); finer scopes follow later. The link is created and its token claims are set in the same transaction as the consent acceptance.
 
 Provisionally (until Stellar opens registration) the operator registers each client with the Hydra admin API:
 fixed scope, `skip_consent=false`, grant types `authorization_code` and `refresh_token` only, and
 `metadata.origin`. The client's `metadata.origin` is the source of the origin. Open registration, its abuse
 controls and the end-state correspondence table belong to Stellar and are not part of this contract.
+
+The former allow-list for relay destinations (`POST_RELAY_ALLOWED_ORIGINS`) is no longer a permission to register a
+link: the owner's consent and an operator-registered client are enough. The safety checks of a relay destination
+(SSRF, DNS) stay as they are, and replacing the relay permission by a scope is a separate unit.
 
 **2.4 Token (Q7, Q26-7).** The access token is a JWT with these properties:
 
@@ -86,7 +90,7 @@ controls and the end-state correspondence table belong to Stellar and are not pa
   a partial match (`emumet:signing`) is not a match.
 - `client_id`: the Hydra client.
 - `ext.link_id`: an opaque string. `ext.profile_actor`: the absolute actor URL of the Profile. `sub` is the
-  user and MUST NOT be used instead of the actor.
+  user and MUST NOT be used instead of the actor. A token whose `scp` is not an array, or whose `ext` lacks a string `link_id` or `profile_actor`, cannot be used to sign: it is refused and nothing is signed; the code is open (O-11).
 - No origin claim exists. Reason: the stored origin is checked against the database on every request, so a claim
   adds nothing, and after a domain transfer (3.4) an old token would disagree with the database.
 - `exp`: must lie in the future.
@@ -121,7 +125,9 @@ a failure therefore contain exactly one violation.
    `metadata.origin` are stored together when consent is accepted). Different: 403 `origin_mismatch`. A stored
    pair that is missing or damaged cannot be judged: 503 `signing_unavailable` with `Retry-After` (Q26-14).
    The HTTP `Origin` header, the inbox host and the actor host are never used to identify the caller.
-4. Apply the state rules of 3.2.
+4. For a normal type (3.2) the link MUST be a home link (`trust_mode` 3, Q1). On any other link nothing is
+   signed; the code of this refusal is not recorded (O-14).
+5. Apply the state rules of 3.2.
 
 **3.2 State rules (Q1, Q9, Q15, Q21, Q25).** "Normal" means Create, Update, Like, EmojiReact and Announce.
 
@@ -135,11 +141,11 @@ a failure therefore contain exactly one violation.
 Delete and Undo are signed in every row if the token verifies, the link row exists, `link_id` matches and the
 stored `client_id` matches; the link need not be active. They are still subject to the rate limit (8.1), the
 ledger (8.2) and URL grammar (6.1); only the Profile's domain block is waived for them. The target of a Delete and
-the original Activity of an Undo MUST lie inside the link's namespace (5.3); otherwise the answer is 422
+the original Activity of an Undo MUST lie inside the link's namespace (5.4); otherwise the answer is 422
 `activity_invalid` whatever the link's state, deleting the actor itself is refused the same way, and no ledger
 history is required for the target. The public code for a suspension or ban is always `profile_unavailable`; the
 reason is not revealed. A post refused with `profile_unavailable` is not delivered after the suspension ends. The
-case of a missing link row for Delete/Undo is open (O-03). Whether to send a Delete or Undo at all is
+case of a missing link row for Delete/Undo is open (O-03), and so is whether they need a home link (O-15). Whether to send a Delete or Undo at all is
 ShuttlePub's decision; nothing here obliges it, and after an operator disconnects a client (Hydra client
 removed) no refresh is possible and the remaining access token (about one hour) is the limit.
 
@@ -150,14 +156,30 @@ state cannot be established (a gap, a disagreement), the request fails closed: 5
 is 403 (3.2). The common reader and its revision-integrity guarantees are a prerequisite unit, not part of this
 contract's fixtures.
 
-**3.4 Link identity across transfers (Q22).** A link id never changes, so past object URLs stay valid. When a
-ShuttlePub client changes its origin, Emumet updates the stored origin of all links of that client after a grace
-period (24 hours as an example) and an audit entry; the new origin is proven by the client through consent
-documents at both the old and the new domain (client id, both origins, a nonce), a redirect alone is not
-sufficient and the old domain's agreement is mandatory. Operators can also migrate a client in bulk with reason,
-audit, confirmation token and admin notification. The request path, document format, signing of the documents,
-notification channel, handling of deliveries during a transfer, Hydra synchronisation and the owning unit are not
-decided.
+**3.4 Link identity across transfers (Q22).** A link id never changes, so past object URLs stay valid. The client
+id and the verified origin are stored with the link when it is created (2.3) and are the values used on every
+request (3.1) and for the Delete/Undo exception (3.2), also after the client has been removed. The stored origin is
+also the relay destination and the upstream of the object proxy.
+
+A transfer of a ShuttlePub client from an old origin to a new origin is decided as follows.
+
+- **Self-request.** ShuttlePub applies with its own client credentials. Emumet verifies that the old domain and
+  the new domain both publish, at their well-known locations, their consent to the transfer (client id, old and new
+  origin, a nonce). The old domain's consent is mandatory; following an HTTP redirect alone is not accepted.
+- **Grace period.** A grace period (24 hours as an example, provisional) separates the request from the change.
+  During it Emumet notifies the affected users and the operator of Emumet and accepts a cancellation.
+- **Change.** After the grace period the origin of every link of that client is rewritten in one operation and
+  recorded in the audit log. Link ids do not change. The `metadata.origin` of the Hydra client is brought to the
+  new origin as well (how is decided at implementation time).
+- **Operator migration.** For cases where no automatic proof is possible (for example a lost domain) an operator
+  can migrate a client's origin in bulk as an administrative operation, with the safeguards of the key operations
+  of K2 (reason, audit, confirmation token, notification to admins). The operator may use it also while the
+  self-request route is available.
+
+Not decided, and no API or schema is defined by this contract: the request path and the format of the well-known
+documents (including whether they are signed), the grace period value, the notification channel, which unit owns
+the request and the bulk migration, the handling of deliveries during a transfer, and the procedure that
+synchronises Hydra.
 
 ## 4. Request representation, limits and body bytes
 
@@ -173,7 +195,7 @@ code of that case is open (O-08).
 **4.2 Structure.** The outer JSON object requires `body` (a string) and `inboxes` (a non-empty array of strings);
 `scheme`, if present, is a string. A violation is 400 `invalid_request` (not JSON, member missing or of the wrong
 type, empty `inboxes`). The body bytes must be a JSON object; how a non-JSON or non-object body is classified is
-open (O-01). The request has no `link_id`, `profile_actor` or other identifier (2.1).
+open (O-01). The request has no `link_id`, `profile_actor` or other identifier (2.1, Q26-1); a request that carries one does not conform. How other unknown members are treated is open (O-13).
 
 **4.3 Compression and limits (Q13b, Q26-12).** `Content-Encoding: gzip` is optional. Two limits apply and an
 amount equal to the limit is accepted while one byte more is refused:
@@ -212,8 +234,8 @@ of the following is 422 `activity_invalid`.
 
 | Type | Requirement |
 |---|---|
-| Create, Update | `object` is `{type: "Note", id, attributedTo}` with `id` in the namespace (5.3) and `attributedTo` equal to `actor`. Only Note is accepted for now. |
-| quote | Any number of `quote`, `quoteUrl`, `quoteUri`, `_misskey_quote` on the Note; each is an absolute HTTPS URL. Which one is used is the sender's choice. Their placement is open (O-10). |
+| Create, Update | `object` is `{type: "Note", id, attributedTo}` with `id` in the namespace (5.4) and `attributedTo` equal to `actor`. Only Note is accepted for now. |
+| quote | Any number of `quote`, `quoteUrl`, `quoteUri`, `_misskey_quote` on the Note; each is an absolute HTTPS URL. Which one is used is the sender's choice. The record names these four properties but not the object that carries them; the fixtures put them on the Note as an example (O-10). |
 | Like, Announce | `object` is a URL. |
 | EmojiReact | `object` is a URL and the Activity has a non-empty string `content`. |
 | Delete | `object` is an id, or `{type: "Tombstone", id}`; that id is the deletion marker target. |
@@ -227,9 +249,9 @@ Activity `id` MUST be `https://{emumet-origin}/objects/{link_id}/{local-id}` whe
 `ext.link_id`. The namespace of a link is the prefix `https://{emumet-origin}/objects/{link_id}/`. `local-id` is a
 single segment and its raw text, before any decoding, MUST match `[A-Za-z0-9._~-]+` (case sensitive); `.` and
 `..` are not allowed; empty, `/`, `%` (including a percent-encoded unreserved character) and any non-ASCII
-character are refused. No URL library may normalise the text first. Whether this grammar also applies to the ids
-of objects, of Delete targets and of Undo originals is open (O-05); the fixtures test it only on
-the Activity `id`.
+character are refused. No URL library may normalise the text first. Whether this grammar also applies to the ids of objects, of Delete targets and of Undo originals is open (O-05); the fixtures test it only on the Activity `id`.
+
+**5.4 Namespace membership of referenced ids (Q26-9).** The `object.id` of a Create or Update, the target of a Delete and the original of an Undo are judged as URLs, not as text prefixes. The id is resolved with the WHATWG URL Standard parser (dot-segments, also percent-encoded ones such as `%2e%2e`, and backslashes are resolved; the host is lower-cased; a default port is dropped). It is a member of the link's namespace only if the result is an `https` URL without userinfo, whose host and port are Emumet's own and whose path starts with `/objects/{link_id}/` followed by at least one character. A comparison of the raw text with the prefix is not enough: `https://{emumet}/objects/{link_id}/../{other-link}/n-9` starts with the namespace text but resolves into another link's namespace and is refused (422 `activity_invalid`). This rule is independent of the `local-id` grammar (O-05) and of the state of the link.
 
 ## 6. Destinations, signing and results
 
@@ -244,8 +266,7 @@ hold; each violation is a destination-level `inbox_invalid` and nothing is signe
 - The path is non-empty and has no dot-segment (`.` or `..`).
 - A query, if present, is non-empty; a lone `?` is refused. A non-empty query is kept exactly as sent: no
   reordering and no re-encoding.
-- Emumet's own host is allowed (delivery to local followers). The URL length limit and the port range are open
-  (O-12).
+- Emumet's own host is allowed (delivery to local followers). A limit on the URL length exists (decided); its value and the accepted port range are open (O-12).
 
 The host and request target are taken from the string as written: `Host` is the host plus `:port` for a
 non-default port, and the request target is the path followed by `?query` when a query exists.
@@ -315,7 +336,7 @@ except for 429.
 
 | Status | Code | Condition | Sender action |
 |---|---|---|---|
-| 400 | `invalid_request` | Not JSON, member missing or mistyped, `inboxes` empty (4.2). An undecodable body is also 400 (O-08). | Abort. |
+| 400 | `invalid_request` | Not JSON, member missing or mistyped, `inboxes` empty (4.2). | Abort. |
 | 401 | `invalid_token` | Token missing, expired, bad signature, `iss` or `aud` mismatch. | Refresh the token and retry once; if 401 again, abort. |
 | 403 | `insufficient_scope` | No exact `emumet:sign` in `scp`. | Abort. |
 | 403 | `origin_mismatch` | The JWT `client_id` differs from the stored one (a setup problem). | Abort. |
@@ -329,6 +350,8 @@ except for 429.
 | 422 | `duplicate_inbox` | An identical inbox string appears twice. | Abort (sender bug). |
 | 429 | `rate_limited` | A bucket lacks capacity (8.1). | Retry, with `Retry-After` as the lower bound and one hour as the upper bound. |
 | 503 | `signing_unavailable` | Keys locked, key rotation in progress, database failure, ledger or marker write failure, authorization state not established, stored origin unusable. | Retry; use `Retry-After` as a lower bound when present. |
+
+A body that cannot be encoded as UTF-8 (4.1) is answered with HTTP 400; the code of that problem is open and is not part of the `invalid_request` row (O-08).
 
 Other statuses (500, 502, 504, timeouts) carry no invented code: retry.
 
@@ -348,7 +371,7 @@ not become an outer 503. The same code `signing_unavailable` exists on both laye
 
 ### 7.3 Receiver rules
 
-An unknown `code` is handled by its status class: 4xx abort, 5xx retry. A response that is not a problem document
+An unknown `code` is handled by its status class (Q15): 4xx abort, 5xx retry. A response that is not a problem document
 (500, 502, 504, a timeout) is retried without inventing a code. An unknown status of 401 or 429 combined with an
 unknown code is open (O-07).
 
@@ -404,7 +427,7 @@ all request-level checks consumes `inboxes.length` units from both buckets in on
 per request); destinations that end in a problem are not refunded. If either bucket is short, nothing is taken
 from either one, the whole request is 429 `rate_limited`, nothing is signed, and `Retry-After` is
 `max(1, ceil(seconds until the missing tokens exist))` as a decimal integer (0.2 s gives `1`, 1.2 s gives `2`).
-When both buckets are short the value is not fixed (O-14). Delete and Undo are limited too.
+When both buckets are short, `Retry-After` is the longer of the two waits, so that waiting once makes both sufficient. Delete and Undo are limited too.
 
 **8.2 Ledger (Q18, Q20, Q21, Q26-13).** For every Activity that has at least one signed destination, one row is
 written synchronously and idempotently (upsert): `activity_id`, `type`, `link_id`, `profile_id`, SHA-256 of the
@@ -414,17 +437,14 @@ successes to the one existing row. A failed ledger write makes the request 503 `
 is returned. Retention is provisionally 90 days; a row referenced by an open report is kept until the report is
 closed; deleting the account or the post does not remove it inside the period (stated in the privacy notice).
 
-**8.3 Deletion marker (Q13, Q18, Q21).** Before a Delete is signed, a marker `{object_id, profile_id, link_id,
-deleted_at}` is written synchronously and idempotently and kept without expiry; a failed write makes the request
-503. Undo writes no marker. Whether a Delete with no signed destination leaves a marker, and whether a bucket
-consumed by a request that later fails with 503 stays consumed, are open (O-04).
+**8.3 Deletion marker (Q13, Q18, Q21).** A Delete leaves a marker `{object_id, profile_id, link_id, deleted_at}`, kept without expiry and written idempotently (a repeated Delete is not an error). It is written synchronously, in the same database transaction as the ledger row of 8.2, and that transaction commits before any signed header is returned: the marker is durable before any signature leaves Emumet, and no signature is returned if the write fails (503 `signing_unavailable`). The marker follows a signed Delete only: when no destination of the Delete ends signed, the transaction writes nothing, so neither a marker nor a ledger row remains (the buckets stay charged, 8.1). Undo writes no marker. Whether a bucket that a request consumed stays consumed when the request later fails with 503 is open (O-04).
 
 **8.4 Audit (Q18).** Aggregates per link, hour and type (counts of signatures and requests, and of rejections by
 code) are collected in process and written every few seconds on a best-effort basis (a crash may lose the last
 seconds); signing itself does not wait for them. For security-relevant refusals (`origin_mismatch`,
 `insufficient_scope`, `link_inactive`, `profile_unavailable`, actor mismatch in `activity_invalid`) a bounded
 event row without body is kept per link (time, link, code, internal reason). `invalid_token` and 429 are only
-counted. Aggregates and event rows are kept 30 days and contain no body, Activity id or digest. Logs contain no
+counted. Aggregates and event rows are kept 30 days (fixed, aligned with D64; unlike the ledger retention of 8.2) and contain no body, Activity id or digest. Logs contain no
 token and no body.
 
 **8.5 Keys (Q19, K2 Q1-Q13).** Key management belongs to K2. The signing API only relies on this: for each
@@ -449,7 +469,7 @@ periodic checks. Profile keys are RSA-3072; RSA operations use a non-FIPS aws-lc
 | Global bucket | 1,000 signatures/s per core | provisional |
 | Key cache TTL | 15 minutes | provisional |
 | Ledger retention | 90 days | provisional |
-| Aggregate and event retention | 30 days | provisional |
+| Aggregate and event retention | 30 days | fixed (aligned with D64) |
 | Transfer grace period | 24 hours | example |
 | Deprecation periods after declaration | at least 1 month each | provisional |
 
@@ -480,22 +500,27 @@ case for them, or compare in a way that works for every reasonable answer. They 
 - **O-02** UTC spelling of `valid_until` (`Z` or `+00:00`). Fixtures compare instants.
 - **O-03** The code when no link row exists for a Delete or Undo (the record lists link absence under
   `link_inactive` for normal posts only). No fixture.
-- **O-04** Whether a Delete with no signed destination leaves a marker, and whether a bucket consumed by a request
-  that later answers 503 stays consumed. Not checked.
-- **O-05** Whether the `local-id` grammar also applies to object ids, Delete targets and Undo originals. Tested
-  only on the Activity `id`; other fixtures use in-namespace values that satisfy it.
+- **O-04** Whether a bucket that a request consumed stays consumed when the request later answers 503. The marker
+  is decided (8.3); the bucket is not checked.
+- **O-05** Whether the `local-id` grammar also applies to the ids of objects, of Delete targets and of Undo
+  originals, and how a percent-encoded `/` inside such an id is judged (the URL resolution of 5.4 does not decode
+  it). Tested only on the Activity `id`; other fixtures use in-namespace values that satisfy the grammar.
 - **O-06** Whether `title` and `detail` are mandatory; whether header names in `headers` must match in case; the
   format of `Retry-After` for 503. The senders send all of them, receivers do not require them, names are
-  compared case-insensitively, and the 503 value is only checked for presence.
-- **O-07** The matching rule of a domain block (subdomains); an unknown code combined with 401 or 429; an
+  compared case-insensitively, and the 503 value is only checked to be present and not empty.
+- **O-07** The matching rule of a domain block (subdomains); an unknown code combined with status 401 or 429; an
   unsupported `Content-Encoding`, a corrupt gzip stream or a wrong `Content-Type`. No fixture; domain-block
-  fixtures use the same host.
-- **O-08** The problem code for a body that cannot be encoded as UTF-8. Fixtures check status 400 and problem shape.
+  fixtures use the same host. (An unknown code with another status is decided: 4xx abort, 5xx retry, 7.3.)
+- **O-08** The problem code for a body that cannot be encoded as UTF-8. The status 400 is decided (4.1); fixtures
+  check status 400 and the problem shape only.
 - **O-09** Handling of duplicate member names in the inner JSON.
-- **O-10** Whether quote properties sit on the Note or on the Activity. Fixtures put them on the Note.
-- **O-11** The classification of a token whose `ext` claims are missing or mistyped, or whose `scp` is a string.
-  No fixture.
-- **O-12** Maximum inbox URL length and the port range.
-- **O-13** Treatment of unknown members in the outer request. The schema does not close it.
-- **O-14** The `Retry-After` value when both buckets are short (the largest wait is the natural reading). No fixture.
-- **O-15** Whether an Undo may embed an Undo. No fixture.
+- **O-10** Which object carries the quote properties (the Note or the Activity). Fixtures put them on the Note as an
+  example; the activity schema checks the properties wherever they appear.
+- **O-11** The classification of a token whose `ext` claims are missing or mistyped, or whose `scp` is not an array.
+  That nothing is signed is decided (2.4); fixtures expect a refusal in the 4xx class without a code.
+- **O-12** The value of the inbox URL length limit and the accepted port range. That a length limit exists and that
+  the default port is omitted are decided (6.1).
+- **O-13** Treatment of unknown members in the outer request other than a Profile or link identifier (which is not
+  allowed, Q26-1). The schema does not close it.
+- **O-14** The code of the refusal of a normal type on a link that is not a home link (3.1 step 4). That nothing is signed is decided; fixtures expect a refusal in the 4xx class without a code.
+- **O-15** Whether a Delete or Undo also needs a home link (the conditions of Q21 do not mention it). No fixture.

@@ -1889,6 +1889,157 @@
           }
         ]
       }
+    },
+    {
+      "id": "state-non-home-link-create",
+      "sources": [
+        "Q1",
+        "Q11"
+      ],
+      "title": "Create on an active link that is not a home link (trust_mode 1): refused and nothing is signed. The code is not recorded (open item O-14), so only the 4xx class is expected.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "trust_mode": 1
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status_class": "4xx"
+        },
+        "problem": {},
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-non-home-link-update",
+      "sources": [
+        "Q1",
+        "Q11"
+      ],
+      "title": "Update on an active link that is not a home link (trust_mode 1): refused and nothing is signed. The code is not recorded (open item O-14), so only the 4xx class is expected.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "trust_mode": 1
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Update",
+              "id": "https://emumet.example/objects/lnk_7f3a/u-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "更新しました"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status_class": "4xx"
+        },
+        "problem": {},
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-non-home-link-like",
+      "sources": [
+        "Q1",
+        "Q11"
+      ],
+      "title": "Like on an active link that is not a home link (trust_mode 1): refused and nothing is signed. The code is not recorded (open item O-14), so only the 4xx class is expected.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "trust_mode": 1
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Like",
+              "id": "https://emumet.example/objects/lnk_7f3a/l-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status_class": "4xx"
+        },
+        "problem": {},
+        "signatures_returned": 0
+      }
     }
   ]
 }

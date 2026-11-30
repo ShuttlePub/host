@@ -371,6 +371,158 @@
       }
     },
     {
+      "id": "charge-insufficient-both-link-longer",
+      "sources": [
+        "Q26-13",
+        "Q17"
+      ],
+      "title": "Both buckets are short: the link bucket needs 6 s (4 of 10, 1 token/s), the global bucket 1 s (5 of 10, 5 tokens/s). Retry-After is the longer wait, 6; nothing is consumed.",
+      "checks": [
+        "api",
+        "accounting"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "buckets": {
+            "link": {
+              "tokens": 4,
+              "rate_per_s": 1
+            },
+            "global": {
+              "tokens": 5,
+              "rate_per_s": 5
+            }
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": {
+            "$generate": {
+              "count": 10,
+              "template": "https://h{i}.example/inbox"
+            }
+          }
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 429,
+          "headers": {
+            "Retry-After": "6"
+          }
+        },
+        "problem": {
+          "code": "rate_limited"
+        },
+        "signatures_returned": 0,
+        "effects": {
+          "link_bucket_delta": 0,
+          "global_bucket_delta": 0,
+          "ledger": {
+            "row": "none"
+          },
+          "retry_after": 6
+        }
+      }
+    },
+    {
+      "id": "charge-insufficient-both-global-longer",
+      "sources": [
+        "Q26-13",
+        "Q17"
+      ],
+      "title": "Both buckets are short: the link bucket needs 1 s (9 of 10, 1 token/s), the global bucket 5 s (0 of 10, 2 tokens/s). Retry-After is the longer wait, 5.",
+      "checks": [
+        "api",
+        "accounting"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "buckets": {
+            "link": {
+              "tokens": 9,
+              "rate_per_s": 1
+            },
+            "global": {
+              "tokens": 0,
+              "rate_per_s": 2
+            }
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": {
+            "$generate": {
+              "count": 10,
+              "template": "https://h{i}.example/inbox"
+            }
+          }
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 429,
+          "headers": {
+            "Retry-After": "5"
+          }
+        },
+        "problem": {
+          "code": "rate_limited"
+        },
+        "signatures_returned": 0,
+        "effects": {
+          "link_bucket_delta": 0,
+          "global_bucket_delta": 0,
+          "ledger": {
+            "row": "none"
+          },
+          "retry_after": 5
+        }
+      }
+    },
+    {
       "id": "ledger-repeat-request",
       "sources": [
         "Q26-13",
@@ -500,6 +652,78 @@
       }
     },
     {
+      "id": "cleanup-delete-all-problems-no-marker",
+      "sources": [
+        "Q18",
+        "Q21",
+        "Q26-13"
+      ],
+      "title": "A Delete none of whose destinations is signed leaves no marker and no ledger row; the buckets are still charged (no refund).",
+      "checks": [
+        "api",
+        "accounting"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "http://a.example/inbox",
+            "http://b.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          },
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ],
+        "effects": {
+          "link_bucket_delta": -2,
+          "global_bucket_delta": -2,
+          "ledger": {
+            "row": "none"
+          },
+          "delete_marker": "none"
+        }
+      }
+    },
+    {
       "id": "cleanup-undo-no-marker",
       "sources": [
         "Q21",
@@ -622,7 +846,7 @@
           "ledger": {
             "row": "none"
           },
-          "delete_marker": "unchecked",
+          "delete_marker": "none",
           "retry_after": 1
         }
       }

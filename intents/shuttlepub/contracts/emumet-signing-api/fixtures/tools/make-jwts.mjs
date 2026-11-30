@@ -46,9 +46,13 @@ const variants = [
   ['client-b', 'Valid token of another client (client_id client-b).', { client_id: 'client-b' }, 'valid'],
   ['link-other', 'Valid token of another link (ext.link_id lnk_c0de).', { ext: { link_id: 'lnk_c0de', profile_actor: 'https://emumet.example/profiles/alice' } }, 'valid'],
   ['actor-other', 'Valid token of another Profile (ext.profile_actor bob).', { ext: { link_id: 'lnk_7f3a', profile_actor: 'https://emumet.example/profiles/bob' } }, 'valid'],
+  ['ext-missing', 'Correctly signed, but there is no ext claim at all.', { ext: undefined }, 'rejected', undefined, 'ext-missing'],
+  ['ext-link-id-not-string', 'Correctly signed, but ext.link_id is a number.', { ext: { link_id: 7, profile_actor: 'https://emumet.example/profiles/alice' } }, 'rejected', undefined, 'ext-link-id-type'],
+  ['scp-string', 'Correctly signed, but scp is the string "emumet:sign" instead of an array.', { scp: 'emumet:sign' }, 'rejected', undefined, 'scp-not-an-array'],
+  ['scp-non-string-element', 'scp is an array without any string element equal to emumet:sign (it holds the number 7).', { scp: [7] }, 'insufficient_scope'],
 ];
 
-const tokens = variants.map(([name, description, patch, verdict, mode], i) => {
+const tokens = variants.map(([name, description, patch, verdict, mode, reason], i) => {
   const claims = { ...baseClaims(i + 1), ...patch };
   const useOther = mode === 'other-key';
   const header = { alg: 'RS256', typ: 'JWT', kid: useOther ? 'test-jwt-other' : 'test-jwt-1' };
@@ -57,7 +61,7 @@ const tokens = variants.map(([name, description, patch, verdict, mode], i) => {
   if (mode === 'flip-signature') { sig = Buffer.from(sig); sig[sig.length - 1] ^= 1; }
   const token = `${input}.${b64u(sig)}`;
   const { header: h, claims: c } = decodeJwt(token);
-  return { id: `T${String(i + 1).padStart(2, '0')}`, name, description, token, decoded: { header: h, claims: c }, verdict };
+  return { id: `T${String(i + 1).padStart(2, '0')}`, name, description, token, decoded: { header: h, claims: c }, verdict, ...(reason ? { reason } : {}) };
 });
 
 writeFileSync(join(out, 'jwks.json'), JSON.stringify(jwks, null, 2) + '\n');

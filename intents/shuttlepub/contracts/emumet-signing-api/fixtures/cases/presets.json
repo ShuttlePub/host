@@ -13,6 +13,7 @@
         "origin": "https://shuttle-a.example",
         "profile_actor": "https://emumet.example/profiles/alice",
         "state": "active",
+        "trust_mode": 3,
         "stored_origin_info": "ok",
         "hydra_client": "present"
       },

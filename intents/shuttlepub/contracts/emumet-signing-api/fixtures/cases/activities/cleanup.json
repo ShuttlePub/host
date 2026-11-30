@@ -773,6 +773,382 @@
           }
         ]
       }
+    },
+    {
+      "id": "cleanup-delete-dot-segment-escape",
+      "sources": [
+        "Q26-9",
+        "Q21"
+      ],
+      "title": "The Delete target starts with the namespace text but a dot-segment resolves it into another link namespace: 422 activity_invalid (a prefix comparison of the raw text is not enough).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/../lnk_c0de/n-9"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-delete-encoded-dot-segment-escape",
+      "sources": [
+        "Q26-9",
+        "Q21"
+      ],
+      "title": "A percent-encoded dot-segment (%2e%2e) resolves out of the namespace as well.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/%2e%2e/lnk_c0de/n-9"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-delete-backslash-escape",
+      "sources": [
+        "Q26-9",
+        "Q21"
+      ],
+      "title": "A backslash is a path separator for https URLs: \"..\\lnk_c0de\\n-9\" resolves out of the namespace.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/..\\lnk_c0de\\n-9"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-delete-other-host",
+      "sources": [
+        "Q26-9",
+        "Q21"
+      ],
+      "title": "The target has the right path under /objects/{link_id}/ but is on another host.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://other.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-delete-tombstone-dot-segment-escape",
+      "sources": [
+        "Q26-9",
+        "Q21",
+        "Q26-8"
+      ],
+      "title": "A Tombstone id that resolves out of the namespace.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Tombstone",
+                "id": "https://emumet.example/objects/lnk_7f3a/../lnk_c0de/n-9"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-undo-id-dot-segment-escape",
+      "sources": [
+        "Q26-9",
+        "Q21"
+      ],
+      "title": "Undo by id: the id resolves out of the namespace.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/../lnk_c0de/l-9"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-undo-embedded-dot-segment-escape",
+      "sources": [
+        "Q26-9",
+        "Q21",
+        "Q26-8"
+      ],
+      "title": "Undo with an embedded original whose id resolves out of the namespace.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Like",
+                "id": "https://emumet.example/objects/lnk_7f3a/../lnk_c0de/l-9",
+                "actor": "https://emumet.example/profiles/alice",
+                "object": "https://remote.example/notes/1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "cleanup-unlinked-delete-dot-segment-escape",
+      "sources": [
+        "Q26-9",
+        "Q21",
+        "Q25"
+      ],
+      "title": "The same refusal after unlink: the namespace rule does not depend on the link state.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/../lnk_c0de/n-9"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
     }
   ]
 }

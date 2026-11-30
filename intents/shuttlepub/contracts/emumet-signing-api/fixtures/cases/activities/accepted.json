@@ -679,6 +679,56 @@
       }
     },
     {
+      "id": "act-undo-embedded-undo",
+      "sources": [
+        "Q13",
+        "Q26-8"
+      ],
+      "title": "Undo whose original Activity is itself an Undo (same actor, id in the namespace, an allowed type): accepted.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Undo",
+                "id": "https://emumet.example/objects/lnk_7f3a/x-0",
+                "actor": "https://emumet.example/profiles/alice",
+                "object": "https://emumet.example/objects/lnk_7f3a/l-1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
       "id": "act-no-content-review",
       "sources": [
         "Q13",

@@ -53,7 +53,7 @@ removed on every exit path.
 - `checks`: which checks run on the case (below). `host_only`: only meaningful in host acceptance mode.
 - `preconditions`: `{preset, override}`; the named preset in `presets.json` is deep-merged with `override`
   (objects merge, arrays and scalars are replaced). It states what the service is assumed to know: clock, link
-  row (state, stored client id and origin), Profile and owner state, key rows, buckets, ledger, injected faults,
+  row (state, `trust_mode`, stored client id and origin), Profile and owner state, key rows, buckets, ledger, injected faults,
   the configured batch limit and byte limits, blocked domains. These are test inputs, not wire values. The
   batch limit 20 and the byte limits are therefore configuration of the test, not constants of any schema.
 - `request`: `http` (`authorization` is `none` or `token:<name from jwt/tokens.json>`), then one of `outer`
@@ -67,11 +67,12 @@ removed on every exit path.
 `expect` members: `http` (`status`, `status_class`, `headers`, `content_type`); `problem` (`code`, and for
 Activity errors `violation`, a harness label); `results[]` (`outcome` `signed` or `problem`, optional `inbox`,
 `scheme`, `key_id`, `host`, `request_target`, `vector`, `problem`); `signatures_returned`; `effects`
-(`link_bucket_delta`, `global_bucket_delta`, `ledger {row, signed_destinations_after}`, `delete_marker`,
+(`link_bucket_delta`, `global_bucket_delta`, `ledger {row, signed_destinations_after}`, `delete_marker` (`written` or `none`),
 `retry_after`); `measure` (size relations `limit`, `limit+1`, `below`); `sender.action`; `body` (a complete
 problem example); `dispatch`; `valid_until`; `delays_s`.
 
-A header value `"present"` means: the header must be there, its value is not fixed.
+A header value `"present"` means: the header must be there and its value must not be empty; the value itself is not fixed.
+An `expect` of `{http: {status_class: "4xx"}, problem: {}}` means "refused in the 4xx class, the code is not recorded" (open items in spec section 11).
 
 ### Checks
 
@@ -118,7 +119,7 @@ temporary directory and never overwrite existing signed entries.
 tokens expire in 2100 and the expired one in 2000, so the verdict is the same with the fixed clock and with the
 real clock. Each entry repeats the decoded header and claims; the verifier checks that they match the token. The
 negative tokens differ from the valid one in one claim only, apart from the bad-signature token (one signature
-byte) and the unknown-key token. Neither this key nor the Profile keys belong in any production trust setting.
+byte) and the unknown-key token. Three tokens (`ext-missing`, `ext-link-id-not-string`, `scp-string`) carry malformed claims; their verdict is `rejected`: refused, classification open (spec O-11). Neither this key nor the Profile keys belong in any production trust setting.
 
 ## Adding to the fixtures
 

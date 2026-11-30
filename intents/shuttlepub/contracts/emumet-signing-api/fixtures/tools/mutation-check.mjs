@@ -5,6 +5,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createPublicKey } from 'node:crypto';
 
 const args = process.argv.slice(2);
 const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
@@ -47,6 +48,20 @@ const M = [
   ['api', 'two violations in one case', (d) => cases(d, 'wire/batch.json', 'batch-duplicate-exact', (c) => { c.request.http.authorization = 'token:expired'; }), 'at most one whole-request violation'],
   ['api', 'results order swapped', (d) => cases(d, 'wire/batch.json', 'batch-mixed-order', (c) => { c.expect.results.reverse(); }), 'batch-mixed-order'],
   ['api', 'ID sent in the outer request', (d) => cases(d, 'wire/request.json', 'wire-endpoint-ok', (c) => { c.request.outer.link_id = 'lnk_7f3a'; }), 'no link_id'],
+  ['api', 'non-home link case uses a home link', (d) => cases(d, 'authorization/state.json', 'state-non-home-link-create', (c) => { c.preconditions.override.link.trust_mode = 3; }), 'state-non-home-link-create'],
+  ['api', 'dot-segment Delete target becomes a plain member id', (d) => cases(d, 'activities/cleanup.json', 'cleanup-delete-dot-segment-escape', (c) => { c.request.outer.body.$activity.object = 'https://emumet.example/objects/lnk_7f3a/n-9'; }), 'cleanup-delete-dot-segment-escape'],
+  ['api', 'encoded dot-segment Delete target becomes a plain member id', (d) => cases(d, 'activities/cleanup.json', 'cleanup-delete-encoded-dot-segment-escape', (c) => { c.request.outer.body.$activity.object = 'https://emumet.example/objects/lnk_7f3a/n-9'; }), 'cleanup-delete-encoded-dot-segment-escape'],
+  ['api', 'backslash Delete target becomes a plain member id', (d) => cases(d, 'activities/cleanup.json', 'cleanup-delete-backslash-escape', (c) => { c.request.outer.body.$activity.object = 'https://emumet.example/objects/lnk_7f3a/n-9'; }), 'cleanup-delete-backslash-escape'],
+  ['api', 'Note id with a dot-segment becomes a plain member id', (d) => cases(d, 'activities/rejected.json', 'act-object-dot-segment-escape', (c) => { c.request.outer.body.$activity.object.id = 'https://emumet.example/objects/lnk_7f3a/n-1'; }), 'act-object-dot-segment-escape'],
+  ['api', 'ext-missing token expects a code', (d) => cases(d, 'authorization/jwt.json', 'jwt-ext-missing', (c) => { c.expect = { http: { status: 401 }, problem: { code: 'invalid_token' }, signatures_returned: 0 }; }), 'jwt-ext-missing'],
+  ['api', 'scp-string token is accepted', (d) => cases(d, 'authorization/jwt.json', 'jwt-scp-string', (c) => { c.request.http.authorization = 'token:valid-basic'; }), 'jwt-scp-string'],
+  ['api', 'embedded Undo original of another actor', (d) => cases(d, 'activities/accepted.json', 'act-undo-embedded-undo', (c) => { c.request.outer.body.$activity.object.actor = 'https://emumet.example/profiles/bob'; }), 'act-undo-embedded-undo'],
+  ['api', 'empty Retry-After on a 503', (d) => cases(d, 'authorization/snapshot.json', 'auth-state-unknown', (c) => { c.expect.http.headers['Retry-After'] = ''; }), 'Retry-After present and not empty'],
+  ['api', 'vector case signs different body bytes', (d) => cases(d, 'wire/bytes.json', 'bytes-vector-basic', (c) => { c.request.outer_text = c.request.outer_text.replace('c-1', 'c-2'); }), 'signs the body bytes'],
+  ['accounting', 'Delete with only problems gets a marker', (d) => cases(d, 'accounting/accounting.json', 'cleanup-delete-all-problems-no-marker', (c) => { c.expect.effects.delete_marker = 'written'; }), 'cleanup-delete-all-problems-no-marker'],
+  ['accounting', 'both buckets short: Retry-After of the shorter wait', (d) => cases(d, 'accounting/accounting.json', 'charge-insufficient-both-link-longer', (c) => { c.expect.effects.retry_after = 1; c.expect.http.headers['Retry-After'] = '1'; }), 'charge-insufficient-both-link-longer'],
+  ['accounting', 'both buckets short: global wait ignored', (d) => cases(d, 'accounting/accounting.json', 'charge-insufficient-both-global-longer', (c) => { c.expect.effects.retry_after = 1; c.expect.http.headers['Retry-After'] = '1'; }), 'charge-insufficient-both-global-longer'],
+  ['jwt', 'JWKS lists the Profile public key', (d) => json(d, 'fixtures/jwt/jwks.json', (o) => { o.keys.push({ ...createPublicKey(rd(d, 'fixtures/keys/vector-key-1.pub.pem')).export({ format: 'jwk' }), kid: 'profile-key', alg: 'RS256', use: 'sig' }); }), 'JWT keys are not Profile keys'],
   ['accounting', 'ledger count changed', (d) => cases(d, 'accounting/accounting.json', 'charge-mixed', (c) => { c.expect.effects.ledger.signed_destinations_after = 3; }), 'charge-mixed'],
   ['accounting', 'Retry-After rounding changed', (d) => cases(d, 'accounting/accounting.json', 'charge-insufficient-global-rounds-up', (c) => { c.expect.effects.retry_after = 1; c.expect.http.headers['Retry-After'] = '1'; }), 'charge-insufficient-global-rounds-up'],
   ['accounting', 'Undo gets a marker', (d) => cases(d, 'accounting/accounting.json', 'cleanup-undo-no-marker', (c) => { c.expect.effects.delete_marker = 'written'; }), 'cleanup-undo-no-marker'],

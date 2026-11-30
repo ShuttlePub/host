@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import zlib from 'node:zlib';
+import { createPublicKey } from 'node:crypto';
 import * as L from './lib.mjs';
 
 const args = process.argv.slice(2);
@@ -180,9 +181,14 @@ function sliceJwt(x) {
   if (x.auth.startsWith('raw:')) return whole('invalid_token');
   if (!x.token) throw new Error(`unknown token ${x.tokenName}`);
   const v = L.verifyJwt(x.token.token, jwks, { nowMs: x.nowMs, issuer: x.pre.issuer, audience: x.pre.audience });
+  if (v.verdict === 'rejected') return { code: '*', cls: '4xx', open: 'O-11', reason: v.reason }; // refused, classification not recorded
   return v.verdict === 'valid' ? null : whole(v.verdict, { reason: v.reason });
 }
-const claimsOf = (x) => (x.token ? x.token.decoded.claims : null);
+const claimsOf = (x) => {
+  const c = x.token ? x.token.decoded.claims : null;
+  const e = c?.ext;
+  return e && typeof e.link_id === 'string' && typeof e.profile_actor === 'string' ? c : null; // a token without usable ext claims is refused earlier
+};
 function sliceActivity(x, actSchema) {
   if (!x.dec?.bodyBytes) return null;
   if (!x.activityParsed || x.activity === null || typeof x.activity !== 'object' || Array.isArray(x.activity)) return { code: '*', cls: '4xx', open: 'open-item-1' };
@@ -216,7 +222,8 @@ function sliceAuthz(x) {
     if (type === 'Delete' || type === 'Undo') throw new Error('Delete/Undo without a stored link row: open item 3, no case may be written');
     return whole('link_inactive', { reason: 'link-row-missing' });
   }
-  const o = L.authzOutcome({ linkState: link.state, profileState: x.pre.profile.state, ownerState: x.pre.owner.state }, type);
+  const o = L.authzOutcome({ linkState: link.state, profileState: x.pre.profile.state, ownerState: x.pre.owner.state, trustMode: link.trust_mode }, type);
+  if (o === 'not_home_link') return { code: '*', cls: '4xx', open: 'O-14' }; // refused, code not recorded
   return o === 'sign' ? null : whole(o);
 }
 function sliceOrigin(x) {
@@ -270,7 +277,7 @@ function matchWhole(pred, ex, where) {
   if (pred.violation && p?.violation !== undefined) T('api', `${where} violation`, p?.violation === pred.violation, `expected ${p?.violation}, derived ${pred.violation}`);
   const h = ex.http?.headers ?? {};
   if (pred.code === 'invalid_token') T('api', `${where} WWW-Authenticate`, h['WWW-Authenticate'] === 'Bearer error="invalid_token"');
-  if (pred.retryAfterRequired || pred.code === 'signing_unavailable') T('api', `${where} Retry-After present`, h['Retry-After'] !== undefined);
+  if (pred.retryAfterRequired || pred.code === 'signing_unavailable') T('api', `${where} Retry-After present and not empty`, typeof h['Retry-After'] === 'string' && h['Retry-After'].trim() !== '');
   if (pred.retryAfter !== undefined) T('api', `${where} Retry-After value`, h['Retry-After'] === String(pred.retryAfter), `expected ${h['Retry-After']}, derived ${pred.retryAfter}`);
   return ok;
 }
@@ -317,6 +324,8 @@ function runApi(x, outerSchema, actSchema) {
       if (er.vector) {
         const v = vectorsDoc.vectors.find((q) => q.id === er.vector);
         T('api', `${tag} vector ${er.vector}`, !!v && v.input.inbox === inbox && v.expected.host === d.host && v.expected.request_target === d.target && v.input.key_id === d.keyId, 'vector/inbox/key mismatch');
+        const vb = v ? L.decodeOuter(Buffer.from(v.input.outer_variants[0], 'utf8')).bodyBytes : null;
+        T('api', `${tag} vector ${er.vector} signs the body bytes of this request`, !!vb && !!x.dec?.bodyBytes && vb.equals(x.dec.bodyBytes) && v.expected.digest === `SHA-256=${L.sha256b64(x.dec.bodyBytes)}`);
       }
     } else {
       T('api', `${tag} problem`, er.outcome === 'problem' && er.problem?.code === d.code, `expected ${er.problem?.code ?? er.outcome}, derived ${d.code} ${d.reason ?? ''}`);
@@ -418,7 +427,7 @@ function groupAccounting() {
     }
     if (e.delete_marker !== undefined) {
       const type = x.activity?.type;
-      const state = signed > 0 && type === 'Delete' ? 'written' : signed > 0 ? 'none' : 'unchecked';
+      const state = signed > 0 && type === 'Delete' ? 'written' : 'none'; // a marker is persisted only together with a signed Delete (spec 8.3)
       T(g, `${c.id}: Delete marker ${e.delete_marker}`, e.delete_marker === state, `derived ${state}`);
     }
     if (e.retry_after !== undefined) T(g, `${c.id}: retry-after rounding`, adm.retryAfter === e.retry_after, `derived ${adm.retryAfter}`);
@@ -576,10 +585,16 @@ function groupJwt() {
     T(g, `${t.name}: same verdict with the real clock`, real.verdict === t.verdict, real.verdict);
     T(g, `${t.name}: exp is far from any clock`, d.claims.exp > 4000000000 || d.claims.exp < 1000000000);
     T(g, `${t.name}: no origin claim anywhere`, !('origin' in d.claims) && !('origin' in (d.claims.ext ?? {})));
+    if (t.verdict === 'rejected') {
+      T(g, `${t.name}: malformed claims are really malformed (${t.reason})`, !!t.reason && (!(d.claims.ext && typeof d.claims.ext === 'object') || typeof d.claims.ext.link_id !== 'string' || !Array.isArray(d.claims.scp)));
+      continue;
+    }
     T(g, `${t.name}: ext carries exactly link_id and profile_actor`, eq(Object.keys(d.claims.ext).sort(), ['link_id', 'profile_actor']));
     T(g, `${t.name}: sub is not the actor URL`, d.claims.sub !== d.claims.ext.profile_actor);
   }
-  T(g, 'JWT key is not a Profile key', !readdirSync(join(FX, 'keys')).some((f) => { const pem = readFileSync(join(FX, 'keys', f), 'utf8'); return pem.includes(jwks.keys[0].n.slice(0, 20)); }));
+  const jwtKeys = jwks.keys.map((k) => createPublicKey({ key: k, format: 'jwk' }).export({ type: 'spki', format: 'der' }));
+  const profileKeys = readdirSync(join(FX, 'keys')).filter((f) => f.endsWith('.pem')).map((f) => createPublicKey(readFileSync(join(FX, 'keys', f))).export({ type: 'spki', format: 'der' }));
+  T(g, 'JWT keys are not Profile keys (compared as public key values)', profileKeys.length > 0 && jwtKeys.every((a) => !profileKeys.some((b) => a.equals(b))));
   const cc = cases.find((c) => c.id === 'consent-claims');
   if (cc) {
     const i = cc.request.issue;
