@@ -163,8 +163,9 @@ export const localIdOk = (s) => /^[A-Za-z0-9._~-]+$/.test(s) && s !== '.' && s !
 export function inNamespace(id, emumet, linkId) {
   if (typeof id !== 'string') return false;
   // Membership of an id whose spelling depends on interpretation is not decided by the record (spec O-05):
-  // the checker refuses to judge it, so no fixture can use such an input.
-  if (/[%\\]/.test(id.replace(/^[A-Za-z][A-Za-z0-9+.-]*:\/\/[^/]*/, ''))) throw new Error(`ambiguous id (percent-encoding or backslash in the path): ${id}`);
+  // any `%` or backslash anywhere in the id (host part included) is refused before the id is read as a URL,
+  // so no fixture can use such an input.
+  if (/[%\\]/.test(id)) throw new Error(`ambiguous id (contains % or a backslash): ${id}`);
   let u;
   try { u = new URL(id); } catch { return false; }
   const base = new URL(emumet);

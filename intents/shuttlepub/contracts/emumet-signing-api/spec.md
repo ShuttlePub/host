@@ -129,7 +129,7 @@ a failure therefore contain exactly one violation.
    signed; the code of this refusal is not recorded (O-14).
 5. Apply the state rules of 3.2.
 
-**3.2 State rules (Q1, Q9, Q15, Q21, Q25).** "Normal" means Create, Update, Like, EmojiReact and Announce.
+**3.2 State rules (Q1, Q9, Q15, Q21, Q25).** "Normal" means Create, Update, Like, EmojiReact and Announce. The table assumes a home link; a link that is not a home link is outside it (3.1 step 4, O-15).
 
 | Link / Profile state | Normal types | Delete and Undo |
 |---|---|---|
@@ -253,7 +253,7 @@ character are refused. No URL library may normalise the text first. Whether this
 
 **5.4 Namespace membership of referenced ids (Q26-9).** The `object.id` of a Create or Update, the target of a Delete and the original Activity of an Undo MUST lie inside the namespace of the link (5.3). An id outside it is refused with 422 `activity_invalid`, whatever the state of the link.
 
-*Recommendation (not in the record) R-01, a verification choice and not part of the contract:* judge membership on the id resolved as a URL (for example with the WHATWG URL Standard parser) and not on the raw text prefix, so that a dot-segment cannot lead out of the namespace. The fixtures only use inputs whose membership is the same under any reasonable reading: another host, another link's namespace, or a dot-segment that plainly leads out of the namespace (`/objects/{link_id}/../{other-link}/...`). Inputs whose membership depends on the interpretation (percent-encoded characters such as `%2e%2e` or `%2F`, backslashes) are not decided here (O-05); the verifier refuses to use them in a fixture.
+*Recommendation (not in the record) R-01, a verification choice and not part of the contract:* judge membership on the id resolved as a URL (for example with the WHATWG URL Standard parser) and not on the raw text prefix, so that a dot-segment cannot lead out of the namespace. The fixtures only use inputs whose membership is the same under any reasonable reading: another host, another link's namespace, or a dot-segment that plainly leads out of the namespace (`/objects/{link_id}/../{other-link}/...`). Inputs whose membership depends on the interpretation (percent-encoded characters such as `%2e%2e` or `%2F`, backslashes) are not decided here (O-05); the verifier refuses any referenced id that contains `%` or `\` anywhere in the string and so no fixture uses one.
 
 ## 6. Destinations, signing and results
 
@@ -441,13 +441,15 @@ closed; deleting the account or the post does not remove it inside the period (s
 
 **8.3 Deletion marker (Q13, Q18, Q21).** A Delete leaves a marker `{object_id, profile_id, link_id, deleted_at}`, kept without expiry and written idempotently (a repeated Delete is not an error). Three rules apply.
 
-- The marker is written synchronously before any signature is returned (Q18: written first, then signed).
+- The marker is written synchronously, and the signatures are computed only after that write (Q18).
 - If the write fails, the whole request is 503 `signing_unavailable` and no signature is returned (Q15).
-- If no destination of the Delete ends signed, this request leaves neither a marker nor a ledger row; records that earlier requests wrote are not removed (Q21, Q26-13). The buckets stay charged (8.1).
+- If no destination of the Delete ends signed, this request leaves no marker and no ledger change; existing records are not deleted (Q21, Q26-13). The buckets stay charged (8.1).
 
 Undo writes no marker.
 
-*Implementation suggestion (not normative, not in the record):* write the marker and the ledger row of 8.2 in one database transaction once the signatures are computed, and commit it before returning the headers; this gives the three rules together. Whether a bucket that a request consumed stays consumed when the request later fails with 503 is open (O-04).
+*Implementation suggestion (not normative, not in the record):* before computing the signatures, write the marker and the ledger row of 8.2 in one database transaction; compute the signatures; commit the transaction only if at least one destination ends signed (otherwise roll it back), and return the headers after the commit. This gives the three rules together.
+
+Whether a bucket that a request consumed stays consumed when the request later fails with 503 is open (O-04).
 
 **8.4 Audit (Q18).** Aggregates per link, hour and type (counts of signatures and requests, and of rejections by
 code) are collected in process and written every few seconds on a best-effort basis (a crash may lose the last
