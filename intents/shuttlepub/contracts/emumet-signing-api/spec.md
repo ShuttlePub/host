@@ -90,7 +90,7 @@ link: the owner's consent and an operator-registered client are enough. The safe
   a partial match (`emumet:signing`) is not a match.
 - `client_id`: the Hydra client.
 - `ext.link_id`: an opaque string. `ext.profile_actor`: the absolute actor URL of the Profile. `sub` is the
-  user and MUST NOT be used instead of the actor. A token whose `scp` is not an array, or whose `ext` lacks a string `link_id` or `profile_actor`, cannot be used to sign: it is refused and nothing is signed; the code is open (O-11).
+  user and MUST NOT be used instead of the actor. A token whose `scp` is not an array of strings, or whose `ext` lacks a string `link_id` or `profile_actor`, cannot be used to sign: it is refused and nothing is signed; the code is open (O-11).
 - No origin claim exists. Reason: the stored origin is checked against the database on every request, so a claim
   adds nothing, and after a domain transfer (3.4) an old token would disagree with the database.
 - `exp`: must lie in the future.
@@ -145,7 +145,7 @@ the original Activity of an Undo MUST lie inside the link's namespace (5.4); oth
 `activity_invalid` whatever the link's state, deleting the actor itself is refused the same way, and no ledger
 history is required for the target. The public code for a suspension or ban is always `profile_unavailable`; the
 reason is not revealed. A post refused with `profile_unavailable` is not delivered after the suspension ends. The
-case of a missing link row for Delete/Undo is open (O-03), and so is whether they need a home link (O-15). Whether to send a Delete or Undo at all is
+case of a missing link row for Delete/Undo is open (O-03), and whether they are also signed on a link that is not a home link is open (O-15). Whether to send a Delete or Undo at all is
 ShuttlePub's decision; nothing here obliges it, and after an operator disconnects a client (Hydra client
 removed) no refresh is possible and the remaining access token (about one hour) is the limit.
 
@@ -251,7 +251,9 @@ single segment and its raw text, before any decoding, MUST match `[A-Za-z0-9._~-
 `..` are not allowed; empty, `/`, `%` (including a percent-encoded unreserved character) and any non-ASCII
 character are refused. No URL library may normalise the text first. Whether this grammar also applies to the ids of objects, of Delete targets and of Undo originals is open (O-05); the fixtures test it only on the Activity `id`.
 
-**5.4 Namespace membership of referenced ids (Q26-9).** The `object.id` of a Create or Update, the target of a Delete and the original of an Undo are judged as URLs, not as text prefixes. The id is resolved with the WHATWG URL Standard parser (dot-segments, also percent-encoded ones such as `%2e%2e`, and backslashes are resolved; the host is lower-cased; a default port is dropped). It is a member of the link's namespace only if the result is an `https` URL without userinfo, whose host and port are Emumet's own and whose path starts with `/objects/{link_id}/` followed by at least one character. A comparison of the raw text with the prefix is not enough: `https://{emumet}/objects/{link_id}/../{other-link}/n-9` starts with the namespace text but resolves into another link's namespace and is refused (422 `activity_invalid`). This rule is independent of the `local-id` grammar (O-05) and of the state of the link.
+**5.4 Namespace membership of referenced ids (Q26-9).** The `object.id` of a Create or Update, the target of a Delete and the original Activity of an Undo MUST lie inside the namespace of the link (5.3). An id outside it is refused with 422 `activity_invalid`, whatever the state of the link.
+
+*Recommendation (not in the record) R-01, a verification choice and not part of the contract:* judge membership on the id resolved as a URL (for example with the WHATWG URL Standard parser) and not on the raw text prefix, so that a dot-segment cannot lead out of the namespace. The fixtures only use inputs whose membership is the same under any reasonable reading: another host, another link's namespace, or a dot-segment that plainly leads out of the namespace (`/objects/{link_id}/../{other-link}/...`). Inputs whose membership depends on the interpretation (percent-encoded characters such as `%2e%2e` or `%2F`, backslashes) are not decided here (O-05); the verifier refuses to use them in a fixture.
 
 ## 6. Destinations, signing and results
 
@@ -437,7 +439,15 @@ successes to the one existing row. A failed ledger write makes the request 503 `
 is returned. Retention is provisionally 90 days; a row referenced by an open report is kept until the report is
 closed; deleting the account or the post does not remove it inside the period (stated in the privacy notice).
 
-**8.3 Deletion marker (Q13, Q18, Q21).** A Delete leaves a marker `{object_id, profile_id, link_id, deleted_at}`, kept without expiry and written idempotently (a repeated Delete is not an error). It is written synchronously, in the same database transaction as the ledger row of 8.2, and that transaction commits before any signed header is returned: the marker is durable before any signature leaves Emumet, and no signature is returned if the write fails (503 `signing_unavailable`). The marker follows a signed Delete only: when no destination of the Delete ends signed, the transaction writes nothing, so neither a marker nor a ledger row remains (the buckets stay charged, 8.1). Undo writes no marker. Whether a bucket that a request consumed stays consumed when the request later fails with 503 is open (O-04).
+**8.3 Deletion marker (Q13, Q18, Q21).** A Delete leaves a marker `{object_id, profile_id, link_id, deleted_at}`, kept without expiry and written idempotently (a repeated Delete is not an error). Three rules apply.
+
+- The marker is written synchronously before any signature is returned (Q18: written first, then signed).
+- If the write fails, the whole request is 503 `signing_unavailable` and no signature is returned (Q15).
+- If no destination of the Delete ends signed, this request leaves neither a marker nor a ledger row; records that earlier requests wrote are not removed (Q21, Q26-13). The buckets stay charged (8.1).
+
+Undo writes no marker.
+
+*Implementation suggestion (not normative, not in the record):* write the marker and the ledger row of 8.2 in one database transaction once the signatures are computed, and commit it before returning the headers; this gives the three rules together. Whether a bucket that a request consumed stays consumed when the request later fails with 503 is open (O-04).
 
 **8.4 Audit (Q18).** Aggregates per link, hour and type (counts of signatures and requests, and of rejections by
 code) are collected in process and written every few seconds on a best-effort basis (a crash may lose the last
@@ -453,7 +463,7 @@ at most one active key per owner and scheme; retired and revoked keys are not us
 decrypted key is cached (bounded, TTL provisionally 15 minutes) and the key derivation runs outside the signing
 path; a missing active key or an undecryptable row is a destination `signing_unavailable` and the undecryptable
 case is recorded internally and warned to admins but is never regenerated automatically; a key rotation locks
-signing and answers 503 with `Retry-After`. Missing keys of a Profile are repaired by K2 at start-up and by
+signing and answers 503 with `Retry-After`; a revocation may complete while a signing that has already started finishes, and that signature stays usable until its `valid_until` (6.5). The race itself is tested by the signing service (Q20 item 13), not by these fixtures. Missing keys of a Profile are repaired by K2 at start-up and by
 periodic checks. Profile keys are RSA-3072; RSA operations use a non-FIPS aws-lc-rs (1.18.1 or later).
 
 ## 9. Constants and provisional values
@@ -502,9 +512,9 @@ case for them, or compare in a way that works for every reasonable answer. They 
   `link_inactive` for normal posts only). No fixture.
 - **O-04** Whether a bucket that a request consumed stays consumed when the request later answers 503. The marker
   is decided (8.3); the bucket is not checked.
-- **O-05** Whether the `local-id` grammar also applies to the ids of objects, of Delete targets and of Undo
-  originals, and how a percent-encoded `/` inside such an id is judged (the URL resolution of 5.4 does not decode
-  it). Tested only on the Activity `id`; other fixtures use in-namespace values that satisfy the grammar.
+- **O-05** Whether the `local-id` grammar also applies to the ids of objects, of Delete targets and of Undo  originals, and how an id whose membership depends on the interpretation (percent-encoded characters such as
+  `%2e%2e` or `%2F`, backslashes) is judged against the namespace (5.4). Tested only on the Activity `id`; other
+  fixtures use values whose membership is plain.
 - **O-06** Whether `title` and `detail` are mandatory; whether header names in `headers` must match in case; the
   format of `Retry-After` for 503. The senders send all of them, receivers do not require them, names are
   compared case-insensitively, and the 503 value is only checked to be present and not empty.
@@ -516,11 +526,11 @@ case for them, or compare in a way that works for every reasonable answer. They 
 - **O-09** Handling of duplicate member names in the inner JSON.
 - **O-10** Which object carries the quote properties (the Note or the Activity). Fixtures put them on the Note as an
   example; the activity schema checks the properties wherever they appear.
-- **O-11** The classification of a token whose `ext` claims are missing or mistyped, or whose `scp` is not an array.
+- **O-11** The classification of a token whose `ext` claims are missing or mistyped, or whose `scp` is not an array of strings.
   That nothing is signed is decided (2.4); fixtures expect a refusal in the 4xx class without a code.
 - **O-12** The value of the inbox URL length limit and the accepted port range. That a length limit exists and that
   the default port is omitted are decided (6.1).
 - **O-13** Treatment of unknown members in the outer request other than a Profile or link identifier (which is not
   allowed, Q26-1). The schema does not close it.
 - **O-14** The code of the refusal of a normal type on a link that is not a home link (3.1 step 4). That nothing is signed is decided; fixtures expect a refusal in the 4xx class without a code.
-- **O-15** Whether a Delete or Undo also needs a home link (the conditions of Q21 do not mention it). No fixture.
+- **O-15** Whether a Delete or Undo is signed on a link that is not a home link. This contract neither allows nor excludes it: the conditions of Q21 (token, existing link, matching `link_id`, matching stored client) do not mention the link mode, and 3.1 step 4 applies to normal types only. Fixtures use home links only.

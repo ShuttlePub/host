@@ -49,7 +49,7 @@ const variants = [
   ['ext-missing', 'Correctly signed, but there is no ext claim at all.', { ext: undefined }, 'rejected', undefined, 'ext-missing'],
   ['ext-link-id-not-string', 'Correctly signed, but ext.link_id is a number.', { ext: { link_id: 7, profile_actor: 'https://emumet.example/profiles/alice' } }, 'rejected', undefined, 'ext-link-id-type'],
   ['scp-string', 'Correctly signed, but scp is the string "emumet:sign" instead of an array.', { scp: 'emumet:sign' }, 'rejected', undefined, 'scp-not-an-array'],
-  ['scp-non-string-element', 'scp is an array without any string element equal to emumet:sign (it holds the number 7).', { scp: [7] }, 'insufficient_scope'],
+  ['scp-mixed-types', 'Correctly signed; scp is an array that holds emumet:sign and also a number (not an array of strings).', { scp: ['emumet:sign', 7] }, 'rejected', undefined, 'scp-element-type'],
 ];
 
 const tokens = variants.map(([name, description, patch, verdict, mode, reason], i) => {

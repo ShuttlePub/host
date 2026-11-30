@@ -658,7 +658,7 @@
         "Q21",
         "Q26-13"
       ],
-      "title": "A Delete none of whose destinations is signed leaves no marker and no ledger row; the buckets are still charged (no refund).",
+      "title": "A Delete none of whose destinations is signed: this request leaves no marker and no ledger row (records of earlier requests are not touched); the buckets are still charged (no refund).",
       "checks": [
         "api",
         "accounting"

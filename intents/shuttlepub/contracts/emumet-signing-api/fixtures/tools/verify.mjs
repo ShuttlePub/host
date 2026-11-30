@@ -586,7 +586,7 @@ function groupJwt() {
     T(g, `${t.name}: exp is far from any clock`, d.claims.exp > 4000000000 || d.claims.exp < 1000000000);
     T(g, `${t.name}: no origin claim anywhere`, !('origin' in d.claims) && !('origin' in (d.claims.ext ?? {})));
     if (t.verdict === 'rejected') {
-      T(g, `${t.name}: malformed claims are really malformed (${t.reason})`, !!t.reason && (!(d.claims.ext && typeof d.claims.ext === 'object') || typeof d.claims.ext.link_id !== 'string' || !Array.isArray(d.claims.scp)));
+      T(g, `${t.name}: malformed claims are really malformed (${t.reason})`, !!t.reason && (!(d.claims.ext && typeof d.claims.ext === 'object') || typeof d.claims.ext.link_id !== 'string' || !Array.isArray(d.claims.scp) || d.claims.scp.some((x) => typeof x !== 'string')));
       continue;
     }
     T(g, `${t.name}: ext carries exactly link_id and profile_actor`, eq(Object.keys(d.claims.ext).sort(), ['link_id', 'profile_actor']));

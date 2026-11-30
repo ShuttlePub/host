@@ -780,7 +780,7 @@
         "Q26-9",
         "Q21"
       ],
-      "title": "The Delete target starts with the namespace text but a dot-segment resolves it into another link namespace: 422 activity_invalid (a prefix comparison of the raw text is not enough).",
+      "title": "The Delete target starts with the namespace text but a dot-segment plainly leads out of it into another link namespace: 422 activity_invalid.",
       "checks": [
         "api"
       ],
@@ -801,96 +801,6 @@
               "id": "https://emumet.example/objects/lnk_7f3a/d-1",
               "actor": "https://emumet.example/profiles/alice",
               "object": "https://emumet.example/objects/lnk_7f3a/../lnk_c0de/n-9"
-            }
-          },
-          "inboxes": [
-            "https://remote.example/inbox"
-          ]
-        }
-      },
-      "expect": {
-        "http": {
-          "status": 422
-        },
-        "problem": {
-          "code": "activity_invalid",
-          "violation": "cleanup-target"
-        },
-        "signatures_returned": 0
-      }
-    },
-    {
-      "id": "cleanup-delete-encoded-dot-segment-escape",
-      "sources": [
-        "Q26-9",
-        "Q21"
-      ],
-      "title": "A percent-encoded dot-segment (%2e%2e) resolves out of the namespace as well.",
-      "checks": [
-        "api"
-      ],
-      "preconditions": {
-        "preset": "base"
-      },
-      "request": {
-        "http": {
-          "method": "POST",
-          "path": "/internal/emumet/sign",
-          "content_type": "application/json",
-          "authorization": "token:valid-basic"
-        },
-        "outer": {
-          "body": {
-            "$activity": {
-              "type": "Delete",
-              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
-              "actor": "https://emumet.example/profiles/alice",
-              "object": "https://emumet.example/objects/lnk_7f3a/%2e%2e/lnk_c0de/n-9"
-            }
-          },
-          "inboxes": [
-            "https://remote.example/inbox"
-          ]
-        }
-      },
-      "expect": {
-        "http": {
-          "status": 422
-        },
-        "problem": {
-          "code": "activity_invalid",
-          "violation": "cleanup-target"
-        },
-        "signatures_returned": 0
-      }
-    },
-    {
-      "id": "cleanup-delete-backslash-escape",
-      "sources": [
-        "Q26-9",
-        "Q21"
-      ],
-      "title": "A backslash is a path separator for https URLs: \"..\\lnk_c0de\\n-9\" resolves out of the namespace.",
-      "checks": [
-        "api"
-      ],
-      "preconditions": {
-        "preset": "base"
-      },
-      "request": {
-        "http": {
-          "method": "POST",
-          "path": "/internal/emumet/sign",
-          "content_type": "application/json",
-          "authorization": "token:valid-basic"
-        },
-        "outer": {
-          "body": {
-            "$activity": {
-              "type": "Delete",
-              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
-              "actor": "https://emumet.example/profiles/alice",
-              "object": "https://emumet.example/objects/lnk_7f3a/..\\lnk_c0de\\n-9"
             }
           },
           "inboxes": [
@@ -961,7 +871,7 @@
         "Q21",
         "Q26-8"
       ],
-      "title": "A Tombstone id that resolves out of the namespace.",
+      "title": "A Tombstone id with a dot-segment that plainly leads out of the namespace.",
       "checks": [
         "api"
       ],
@@ -1009,7 +919,7 @@
         "Q26-9",
         "Q21"
       ],
-      "title": "Undo by id: the id resolves out of the namespace.",
+      "title": "Undo by id: a dot-segment plainly leads out of the namespace.",
       "checks": [
         "api"
       ],
@@ -1055,7 +965,7 @@
         "Q21",
         "Q26-8"
       ],
-      "title": "Undo with an embedded original whose id resolves out of the namespace.",
+      "title": "Undo with an embedded original whose id has a dot-segment that plainly leads out of the namespace.",
       "checks": [
         "api"
       ],

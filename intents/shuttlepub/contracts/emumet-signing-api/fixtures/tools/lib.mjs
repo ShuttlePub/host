@@ -158,10 +158,13 @@ export const signatureHeader = (keyId, sigB64) =>
 export const localIdOk = (s) => /^[A-Za-z0-9._~-]+$/.test(s) && s !== '.' && s !== '..';
 
 // ---------------------------------------------------------------- Activities (spec section 5)
-/** Namespace membership of a referenced id (spec 5.3): the id is resolved as a URL (WHATWG URL Standard) and the
- *  resolved scheme, host, port and path must lie under https://{emumet}/objects/{link_id}/. */
+/** Namespace membership of a referenced id (spec 5.4). The record only says: outside the link namespace is refused.
+ *  This checker judges unambiguous inputs by resolving the id as a URL (a verification choice, not a contract rule). */
 export function inNamespace(id, emumet, linkId) {
   if (typeof id !== 'string') return false;
+  // Membership of an id whose spelling depends on interpretation is not decided by the record (spec O-05):
+  // the checker refuses to judge it, so no fixture can use such an input.
+  if (/[%\\]/.test(id.replace(/^[A-Za-z][A-Za-z0-9+.-]*:\/\/[^/]*/, ''))) throw new Error(`ambiguous id (percent-encoding or backslash in the path): ${id}`);
   let u;
   try { u = new URL(id); } catch { return false; }
   const base = new URL(emumet);
@@ -314,7 +317,7 @@ export function verifyJwt(token, jwks, { nowMs, issuer, audience }) {
   if (c.iss !== issuer) return { verdict: 'invalid_token', reason: 'iss' };
   const auds = typeof c.aud === 'string' ? [c.aud] : Array.isArray(c.aud) ? c.aud : [];
   if (!auds.includes(audience)) return { verdict: 'invalid_token', reason: 'aud' };
-  if (!Array.isArray(c.scp)) return { verdict: 'rejected', reason: 'scp-not-an-array' }; // refused; the code is not recorded (spec O-11)
+  if (!Array.isArray(c.scp) || c.scp.some((x) => typeof x !== 'string')) return { verdict: 'rejected', reason: 'scp-not-an-array-of-strings' }; // refused; the code is not recorded (spec O-11)
   if (!c.scp.includes('emumet:sign')) return { verdict: 'insufficient_scope', reason: 'scope' };
   const e = c.ext;
   if (!e || typeof e !== 'object' || Array.isArray(e) || typeof e.link_id !== 'string' || e.link_id === '' || typeof e.profile_actor !== 'string' || e.profile_actor === '') return { verdict: 'rejected', reason: 'ext-claims' };

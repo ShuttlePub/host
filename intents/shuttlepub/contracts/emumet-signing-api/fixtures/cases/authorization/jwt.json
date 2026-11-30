@@ -747,12 +747,12 @@
       }
     },
     {
-      "id": "jwt-scp-non-string-element",
+      "id": "jwt-scp-mixed-types",
       "sources": [
         "Q26-7",
         "Q15"
       ],
-      "title": "scp is an array without a string element equal to emumet:sign: 403 insufficient_scope.",
+      "title": "scp is an array that holds emumet:sign together with a number (not an array of strings): refused, nothing signed (open item O-11).",
       "checks": [
         "api"
       ],
@@ -764,7 +764,7 @@
           "method": "POST",
           "path": "/internal/emumet/sign",
           "content_type": "application/json",
-          "authorization": "token:scp-non-string-element"
+          "authorization": "token:scp-mixed-types"
         },
         "outer": {
           "body": {
@@ -787,11 +787,9 @@
       },
       "expect": {
         "http": {
-          "status": 403
+          "status_class": "4xx"
         },
-        "problem": {
-          "code": "insufficient_scope"
-        },
+        "problem": {},
         "signatures_returned": 0
       }
     },

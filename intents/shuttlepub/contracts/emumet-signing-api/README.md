@@ -82,9 +82,9 @@ host 受け入れモードでは、下の対応表と interview の回答 ID 35 
 | Q26-4 | problem の type URI と本文のアンカー | §7 | case:problem-anchor-invalid-request, case:problem-anchor-signing-unavailable |
 | Q26-5 | results の順序・長さ、完全一致の重複は 422 duplicate_inbox | §4, §6 | case:batch-mixed-order, case:batch-duplicate-exact, case:batch-different-query-kept |
 | Q26-6 | 認可状態が確定できないときは 503 と Retry-After | §3 | case:auth-state-unknown, case:auth-state-inactive |
-| Q26-7 | JWT の iss・aud・scp・ext の claim と、同意側の発行 | §2 | case:jwt-valid-array-aud, case:jwt-aud-wrong-path, case:jwt-scope-partial, case:consent-claims, case:jwt-ext-missing, case:jwt-scp-string, case:jwt-scp-non-string-element |
+| Q26-7 | JWT の iss・aud・scp・ext の claim と、同意側の発行 | §2 | case:jwt-valid-array-aud, case:jwt-aud-wrong-path, case:jwt-scope-partial, case:consent-claims, case:jwt-ext-missing, case:jwt-scp-string, case:jwt-scp-mixed-types |
 | Q26-8 | Activity の最小形 (引用、Like、EmojiReact、Delete、Undo) | §5 | case:act-create-quote-several, case:act-shape-emoji-empty-content, case:act-undo-embedded |
-| Q26-9 | Delete と Undo の対象は名前空間内。外と actor 自体は 422、URL として解決して判定 | §3, §5 | case:cleanup-unlinked-delete-other-namespace, case:cleanup-no-ledger-history-needed, case:cleanup-delete-dot-segment-escape, case:cleanup-delete-backslash-escape, case:cleanup-undo-embedded-dot-segment-escape |
+| Q26-9 | Delete と Undo の対象は名前空間内。外と actor 自体は 422 (解釈が割れる入力は O-05 で未決) | §3, §5 | case:cleanup-unlinked-delete-other-namespace, case:cleanup-no-ledger-history-needed, case:cleanup-delete-dot-segment-escape, case:cleanup-undo-embedded-dot-segment-escape |
 | Q26-10 | local-id の文法 (入力表記で判定) | §5 | case:local-id-empty, case:local-id-percent-unreserved, case:local-id-all-allowed-characters |
 | Q26-11 | inbox URL の細部 (末尾ドット、:443、空 path、query、punycode) | §6 | case:inbox-explicit-default-port, case:inbox-trailing-dot, case:inbox-punycode-port-query |
 | Q26-12 | 外側 8,388,608 bytes (受信と展開後)、内側 1,048,576 bytes | §4 | case:size-outer-limit-plus-one, case:size-gzip-expanded-limit-plus-one, case:size-gzip-received-limit-plus-one |

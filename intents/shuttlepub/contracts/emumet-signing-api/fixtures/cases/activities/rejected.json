@@ -1570,7 +1570,7 @@
         "Q13",
         "Q26-9"
       ],
-      "title": "The Note id starts with the namespace text but a dot-segment resolves it into another link namespace.",
+      "title": "The Note id starts with the namespace text but a dot-segment plainly leads out of it into another link namespace.",
       "checks": [
         "api"
       ],

@@ -119,7 +119,7 @@ temporary directory and never overwrite existing signed entries.
 tokens expire in 2100 and the expired one in 2000, so the verdict is the same with the fixed clock and with the
 real clock. Each entry repeats the decoded header and claims; the verifier checks that they match the token. The
 negative tokens differ from the valid one in one claim only, apart from the bad-signature token (one signature
-byte) and the unknown-key token. Three tokens (`ext-missing`, `ext-link-id-not-string`, `scp-string`) carry malformed claims; their verdict is `rejected`: refused, classification open (spec O-11). Neither this key nor the Profile keys belong in any production trust setting.
+byte) and the unknown-key token. Four tokens (`ext-missing`, `ext-link-id-not-string`, `scp-string`, `scp-mixed-types`) carry malformed claims; their verdict is `rejected`: refused, classification open (spec O-11). Neither this key nor the Profile keys belong in any production trust setting.
 
 ## Adding to the fixtures
 
