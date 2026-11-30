@@ -319,6 +319,15 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 - **本番公開前の QA (D41) に回す**: RFC 9421 の既存の署名処理が本文 digest を束縛していない点の確認 (方式追加の時)、Misskey・Sharkey・Akkoma の受信対応 (Cavage `rsa-sha256`、Ed25519、RFC 9421)。
 - **依存**: `event-store-revision-integrity`、`key-lifecycle-k2` (K2 本体の完了で着手できる。key-lifecycle Q15)。link のトークン (`link-consent-flow`) との前後関係は、記録にない。
 - **未決・実装時の確認**: signing-api.json の各回答の「実装時の確認事項」(Q21 の origin の照合と Account の Deactivated を含む)。body の転送表現 (JSON オブジェクトか base64 か) は json に明示がなく、未決 (関連: Q13・Q15・Q20)。→ 解決: Q13b (JSON 文字列、上限 1 MiB)。
+  **解決: Q22** ([signing-api.json](../interviews/signing-api.json)): link 作成時に `metadata.origin` と `client_id` を保存し、署名時および client 削除後の Delete・Undo もその値で照合する。ドメイン移転と運営者の一括移行は `link-origin-migration` (仮) の候補とし、実行単位は未決。
+
+### `link-origin-migration` (仮)
+
+- **状態**: 候補 (未着手。packet・issue は未作成。記録のみ)
+- **出どころ**: signing-api の Q22。
+- **範囲 (記録にある範囲)**: ShuttlePub が client 資格情報で旧 origin から新 origin への移転を申請し、Emumet は旧・新両方の well-known で `client_id`・新旧 origin・nonce による同意を確認する (旧 origin の同意必須。HTTP リダイレクトだけでは認めない)。暫定の猶予期間中にユーザーと運営者へ通知して取消を受け付け、期間後にその client の全 link の origin を監査付きで一括更新する (link_id は維持)。Hydra の `metadata.origin` も新 origin にそろえる。自動証明できない場合等のため、運営者による client 単位の一括移行も用意し、理由・監査・確認トークン・admin 通知は key-lifecycle Q8 と同水準にする。自動申請が使える場合も運営者判断で実行できる。
+- **未決**: 移転申請 API と well-known の形式 (パス・署名の有無)、猶予期間の値、通知手段、Hydra の `metadata.origin` をそろえる手順、移転中の配送の扱い、実行単位 (`signing-api` か別単位か)。
+- **完了条件**: 未定。
 
 ### `object-proxy`
 

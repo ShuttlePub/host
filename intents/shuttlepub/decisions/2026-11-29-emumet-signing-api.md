@@ -37,6 +37,8 @@ D72・D74 とその草案の該当箇所には、`→ 2026-11-29 の訂正を参
 | D90 | 検証 (受け入れ) と計測 | 測定の項目は「測定してから値を決める」ゲートに置く。単位の完了条件は、自動テスト (Host の導出の fixture、全 type の fixture、ShuttlePub のモックとの適合テスト、方式追加の適合テスト、性質テスト、失効と壊れた鍵の挙動) と、負荷試験での SLO の達成 (暫定値を確定して記録に反映する)。RFC 9421 の digest と、Misskey・Sharkey・Akkoma の受信対応は、本番公開前の QA (D41)。object プロキシは別単位 (D79 の前提条件 5)。計測は 3 回 (今のマイクロベンチ、revision 整合性の単位での p99 比較、署名 API の完了時の負荷試験)。マイクロベンチの参考値 (Ryzen 9 7900、1 コア固定): RSA-2048 の署名 p50 は rsa 0.9.10 が 1.40ms、ring 0.17.14 が 0.50ms、aws-lc-rs 1.18.0 が 0.21ms。本番の SLO の認定ではない。共有バケットのグローバル行のロックによる天井 (約 1,200〜2,000 tx/s は、実測したロック保持時間 0.5〜0.8ms からの推定値。同時実行・ロック競合は未計測。バケット行を更新する DB トランザクションの毎秒の数で、署名/秒の設定値とは別の量) への対策は、当面先送りする。再検討の契機は、負荷試験か運用の監視 (429 率、バケットのロック待ち) で天井に近づいたと分かったとき | Q20、Q20c | 確定 (計測は後続) |
 | D91 | unlink・停止の後も、Delete と Undo は署名する | link の解除後、および Profile や所有者の停止・BAN 中でも、Delete と Undo だけは署名する。対象はトークンの claim の `link_id` の名前空間 (`/objects/{link_id}/…`) 内の object に限る (actor 自体の Delete は受け付けない)。トークンが検証に通り、link が存在し、`link_id` が一致することを照合する (active かどうかは問わない)。レート制限 (D87) を適用し、台帳 (D88) に記録する。deletion marker (D85) は、署名した Delete の対象にだけ書く (Undo は台帳とレート制限の対象だが marker は書かない。Q21 の整合のための注記)。運営切断の後は client が削除されて refresh できず、残っている access token の有効期間 (1h) が上限。`link_inactive` と `profile_unavailable` の拒否は、Create・Update・Like・EmojiReact・Announce に限る。D81 の「unlink で署名は止まる」への例外 | Q21 | 確定 (実装時の確認あり) |
 
+**追記 (Q22)**: link 作成時に Hydra client の `metadata.origin` と `client_id` を link の行に保存する。署名時は JWT の `link_id` で link を引き、JWT の `client_id` と保存した `client_id`・origin を照合する (毎回 Hydra には問い合わせない)。client 削除後の Delete・Undo も保存値を使う。保存された origin は post-relay の転送先と object プロキシの上流にも使う。
+
 ## 実装時の確認事項 (記録にあるもの。未決のまま持ち越す)
 
 各回答の「実装時の確認事項」から、横断的なものを再掲する。
@@ -49,6 +51,7 @@ D72・D74 とその草案の該当箇所には、`→ 2026-11-29 の訂正を参
   集計の書き込み間隔と取りこぼしの許容、構造化ログにトークン・本文を出さないこと。
 - D91 の持ち越し 2 点 (推奨の扱い): (1) Delete と Undo でも origin の一致を照合する (ただし、運営切断で client が削除された後の origin の
   引き方は未決)、(2) 「停止・BAN 中」に Account の Deactivated を含める。
+  → **解決: Q22**。origin は link 作成時に保存した `metadata.origin` と `client_id` を使い、JWT の `link_id`・`client_id` と照合する。client 削除後も同じ link の保存値を使う。
 
 ## 今回の決定に含めないもの (未決・保留)
 
@@ -60,6 +63,7 @@ D72・D74 とその草案の該当箇所には、`→ 2026-11-29 の訂正を参
 - **K2 の詳細** (複数鍵、scheme ごとの unique、鍵ごとの keyId、旧鍵の公開の重なり、actor 文書の複数鍵の公開、Profile 鍵のキャッシュ)。
   `key-lifecycle` の grill で決める。→ 2026-11-29 に決めた ([D92〜D101](2026-11-29-emumet-key-lifecycle.md))。残った未決は、そちらの「今回の決定に含めないもの」を参照。
 - **D91 の持ち越し 1 の、client 削除後の origin の引き方**。
+  → **解決: Q22**。origin と `client_id` を link 作成時に保存し、署名時および client 削除後の Delete・Undo でも link の保存値を照合に使う。
 - **Q16b の置き換えを、どの実行単位が担当するか** (既存の経路: S1 の送信許可と、link の登録・解除・移管)。→ **解決済み** (Q16c): `event-store-revision-integrity` が担当する (共通の読み手、既存 4 経路の置き換え、ゲートと排他の回帰テスト)。`signing-api` は、新しい署名経路から共通の読み手を使うだけ。
 - **Stellar の open registration の設計** (D83 の最終形) と、**転送の許可を `emumet:receive.inbox` に置き換える作業** (別単位)。
 - **ShuttlePub 側の導入手順と時期**は、この grill の対象外 (P1-prerelease・Q3・Q6a・Q8)。
