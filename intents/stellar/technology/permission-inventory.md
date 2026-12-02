@@ -1,7 +1,7 @@
 # 権限の棚卸し (Emumet・ShuttlePub)
 
 2026-11-30 に、Emumet と ShuttlePub のコードと host の決定から拾った一覧。認可方式を決めるための材料で、
-設計ではない。決定は [../decisions/2026-12-02-authorization-model.md](../decisions/2026-12-02-authorization-model.md) (S8-S12)。
+設計ではない。決定は [../decisions/2026-12-02-authorization-model.md](../decisions/2026-12-02-authorization-model.md) (S8-S13)。
 
 - 権限の名前は `<service>:<feature-name>` (S9)。host の決定に既にあるのは `emumet:sign` と
   `emumet:receive.inbox` だけで、ほかは棚卸しで付けた仮の名前。
