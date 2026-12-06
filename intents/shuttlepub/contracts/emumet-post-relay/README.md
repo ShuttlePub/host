@@ -42,8 +42,7 @@ D61 (置き場所)・D62 (解除と送信開始)・D63 (除外条件)・D64 (30 
 - **D72 の unstable 指定**: 署名 API については上書きされた (本番公開までは unstable も版も付けない)。この契約 (post-relay、v1 revision 3) の経路 `/internal/v1/emumet/activities` は、この決定では変えない。
 - **残す方針**: D61 の正本・fixture・署名ベクトルの仕組み、D68 (`POST_RELAY_INBOX_ENABLED` 既定オフ)。
 - **判断保留**: 写しに commit・checksum を記録する手順 (D78)。本番公開の宣言までに決める。それまで、上の「検証」の記述 (写しの checksum を Emumet の CI が確かめる) は現状のまま。
-- **署名 API の契約の置き場所** (Q3): host の `intents/shuttlepub/contracts/` 配下に、この契約と同じ形式 (本文・schema・fixture・署名ベクトル) で置く。
-  ディレクトリ名は未決 (関連: Q3)。ShuttlePub のモックと Emumet の実装は、同じ fixture を通る適合テストを持つ (D90)。
+- **署名 API の契約の置き場所** (Q3): host の [`intents/shuttlepub/contracts/emumet-signing-api/`](../emumet-signing-api/) に、この契約と同じ形式 (本文・schema・fixture・署名ベクトル) で作成済み。ShuttlePub のモックと Emumet の実装は、同じ fixture を通る適合テストを持つ (D90)。
 
 ## 追記 (2026-11-29): 鍵の更新・失効 K2 の grill による追記
 

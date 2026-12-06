@@ -5,7 +5,7 @@
 
 - 正: `intents/emumet/interviews/signing-api.json` (質問 ID ごとの回答。訂正の節を含む)。この文書は、そこから決定だけを
   番号付きで抜き出したもので、**記録にない決定は足していない**。食い違いがあれば json が正。
-  本記録は索引であり、各 D の細部 (通信上の値・検査規則・制限の算出・監査項目など) は signing-api.json の該当回答を正とする。網羅的な通信仕様は署名 API の契約の正本 (contracts/ 配下、未作成) が担う。
+  本記録は索引であり、各 D の細部 (通信上の値・検査規則・制限の算出・監査項目など) は signing-api.json の該当回答を正とする。網羅的な通信仕様は作成済みの署名 API 契約の正本 ([intents/shuttlepub/contracts/emumet-signing-api/](../contracts/emumet-signing-api/)) が担う。
 - 人が読む整理: [intents/emumet/interview/2026-11-29-signing-api-grill.md](../../emumet/interview/2026-11-29-signing-api-grill.md)
 - 対象: ShuttlePub 向けの代理署名 API (D74 の (3): 送る直前に、本体と宛先の inbox URL を Emumet に渡して署名を頼む)。
   ADR [0003](../../emumet/decisions/0003-delegated-signing.md) で決まっていることは聞き直していない。
