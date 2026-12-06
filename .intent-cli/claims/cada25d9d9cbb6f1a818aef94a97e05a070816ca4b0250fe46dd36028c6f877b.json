@@ -1,0 +1,8 @@
+{
+  "schema_version": "1",
+  "scope": "execution-unit:signing-api",
+  "actor": "design",
+  "team": "emumet-main",
+  "claimed_at": "2026-12-06T12:14:41.9666196+00:00",
+  "base_commit": "67c08682520b59eb497c1518e7c51de9bea33dd2"
+}
