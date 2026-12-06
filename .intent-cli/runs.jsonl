@@ -373,3 +373,4 @@
 {"ts":"2026-11-29T15:46:44.9530837+00:00","execution_unit":"event-store-revision-integrity","event":"queue_seeded_from_packet","by":"automation queue-seed-from-packet (G363)","packet_ref":".intent-cli/issues/event-store-revision-integrity/"}
 {"ts":"2026-11-29T15:46:46.3166832+00:00","execution_unit":"key-lifecycle-k2","event":"queue_seeded_from_packet","by":"automation queue-seed-from-packet (G363)","packet_ref":".intent-cli/issues/key-lifecycle-k2/"}
 {"ts":"2026-11-29T17:56:02.7412195+00:00","execution_unit":"event-store-revision-integrity","event":"issue-created","by":"issue-publish-flow","linked_issue":"ShuttlePub/Emumet#131","reason":"https://github.com/ShuttlePub/Emumet/issues/131"}
+{"ts":"2026-12-06T12:42:14.2657476+00:00","execution_unit":"signing-api","event":"queue_seeded_from_packet","by":"automation queue-seed-from-packet (G363)","packet_ref":".intent-cli/issues/signing-api/"}
