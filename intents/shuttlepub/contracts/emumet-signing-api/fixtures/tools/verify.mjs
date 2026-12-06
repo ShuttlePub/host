@@ -302,6 +302,7 @@ function runApi(x, outerSchema, actSchema) {
     return;
   }
   T('api', `${w}: no whole problem expected`, ex.problem === undefined);
+  T('api', `${w}: a case without a whole problem states its results`, Array.isArray(ex.results));
   if (!ex.results) return;
   T('api', `${w}: http 200`, (ex.http?.status ?? 200) === 200);
   const n = x.inboxes?.length ?? 0;
@@ -442,15 +443,21 @@ function groupDispatch() {
     const date = L.parseImf(d.date);
     T(g, `${c.id}: Date is a valid IMF-fixdate`, date !== null);
     const vu = L.validUntil(d.date);
-    T(g, `${c.id}: valid_until == Date + 60 s`, c.expect.valid_until === undefined || L.parseUtcSeconds(c.expect.valid_until) === L.parseUtcSeconds(vu), `${c.expect.valid_until} vs ${vu}`);
-    // Q29: Emumet always writes the UTC suffix Z; its output is compared as a string
-    if (c.expect.valid_until !== undefined) T(g, `${c.id}: Emumet's valid_until is exactly ${vu}`, c.expect.valid_until === vu && /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$/.test(c.expect.valid_until), `${c.expect.valid_until} vs ${vu}`);
-    // the receiver reads both spellings as the same instant
-    for (const r of d.received_valid_until ?? []) T(g, `${c.id}: received ${r} is read as ${vu}`, L.parseUtcSeconds(r) === L.parseUtcSeconds(vu), String(L.parseUtcSeconds(r)));
+    // Q29: every dispatch case states Emumet's output; it must be exactly Date + 60 s with the UTC suffix Z (compared as a string)
+    T(g, `${c.id}: expect.valid_until is present`, typeof c.expect.valid_until === 'string');
+    T(g, `${c.id}: Emumet's valid_until is exactly ${vu}`, c.expect.valid_until === vu && /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$/.test(c.expect.valid_until ?? ''), `${c.expect.valid_until} vs ${vu}`);
+    // the receiver reads both spellings as the same instant; a case that lists spellings must list both
+    const rv = d.received_valid_until;
+    if (rv !== undefined) {
+      T(g, `${c.id}: received spellings include the Z form`, Array.isArray(rv) && rv.some((r) => /Z$/.test(r)));
+      T(g, `${c.id}: received spellings include the +00:00 form`, Array.isArray(rv) && rv.some((r) => /\+00:00$/.test(r)));
+      for (const r of Array.isArray(rv) ? rv : []) T(g, `${c.id}: received ${r} is read as ${vu}`, L.parseUtcSeconds(r) === L.parseUtcSeconds(vu), String(L.parseUtcSeconds(r)));
+    }
     const now = date + d.start_offset_s * 1000;
     const action = now >= L.parseUtcSeconds(vu) ? 're-request' : 'send';
     T(g, `${c.id}: action ${c.expect.dispatch}`, action === c.expect.dispatch, `derived ${action}`);
   }
+  T(g, 'at least one dispatch case lists both received spellings of valid_until', cases.some((k) => k.checks.includes('dispatch') && Array.isArray(k.request.dispatch.received_valid_until) && k.request.dispatch.received_valid_until.some((r) => /Z$/.test(r)) && k.request.dispatch.received_valid_until.some((r) => /\+00:00$/.test(r))));
 }
 
 function groupSender() {

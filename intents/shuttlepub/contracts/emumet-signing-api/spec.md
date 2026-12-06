@@ -406,7 +406,7 @@ Each code has one anchor so that its `type` URI resolves to this text.
 
 <a id="problem-origin_mismatch"></a>**origin_mismatch** - the client is not the one stored with the link (3.1).
 
-<a id="problem-link_inactive"></a>**link_inactive** - the link cannot sign: it is unlinked, invalidated, not a home link (normal posts) or does not exist (3.1, 3.2).
+<a id="problem-link_inactive"></a>**link_inactive** - the link cannot sign. For normal posts: the link is unlinked, invalidated or not a home link (3.1 step 4, 3.2). For every type, Delete and Undo included: no link row exists (3.1 step 2, 3.2).
 
 <a id="problem-profile_unavailable"></a>**profile_unavailable** - the Profile or its owner cannot sign now (3.2).
 
