@@ -199,11 +199,11 @@ export function checkActivity(act, ctx) {
   return { ok: true };
 }
 
-/** Authorization by link and Profile state (spec section 3.2). */
+/** Authorization by link and Profile state (spec section 3.2). Delete and Undo are signed on a link of any trust_mode (Q34). */
 export function authzOutcome({ linkState, profileState, ownerState, trustMode = 3 }, type) {
   if (type === 'Delete' || type === 'Undo') return 'sign';
   if (linkState !== 'active') return 'link_inactive';
-  if (trustMode !== 3) return 'not_home_link'; // refused, code not recorded (spec O-14)
+  if (trustMode !== 3) return 'link_inactive'; // normal type on a link that is not a home link: 403 link_inactive (spec 3.1 step 4, Q33)
   if (profileState !== 'active' || ownerState !== 'active') return 'profile_unavailable';
   return 'sign';
 }

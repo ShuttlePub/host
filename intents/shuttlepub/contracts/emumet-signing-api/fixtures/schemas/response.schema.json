@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "HTTP 200 response of the signing API",
-  "description": "Structure of the 200 body. Cross-checks (results.length == inboxes.length, results[i].inbox == inboxes[i]) are made by the verifier, not by this schema. $defs/problem is the same definition as problem.schema.json.",
+  "description": "Structure of the 200 body. valid_until is always written with the suffix Z by Emumet (Q29); a receiver reads +00:00 as well, which is not part of this schema. Cross-checks (results.length == inboxes.length, results[i].inbox == inboxes[i]) are made by the verifier, not by this schema. $defs/problem is the same definition as problem.schema.json.",
   "type": "object",
   "required": ["results"],
   "properties": {
@@ -18,7 +18,7 @@
         "inbox": { "type": "string" },
         "scheme": { "type": "string" },
         "key_id": { "type": "string" },
-        "valid_until": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|\\+00:00)$" },
+        "valid_until": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" },
         "headers": { "type": "object", "additionalProperties": { "type": "string" } }
       },
       "not": { "required": ["problem"] }

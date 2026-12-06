@@ -1894,9 +1894,10 @@
       "id": "state-non-home-link-create",
       "sources": [
         "Q1",
-        "Q11"
+        "Q11",
+        "Q33"
       ],
-      "title": "Create on an active link that is not a home link (trust_mode 1): refused and nothing is signed. The code is not recorded (open item O-14), so only the 4xx class is expected.",
+      "title": "Create on an active link that is not a home link (trust_mode 1): 403 link_inactive and nothing is signed.",
       "checks": [
         "api"
       ],
@@ -1936,9 +1937,11 @@
       },
       "expect": {
         "http": {
-          "status_class": "4xx"
+          "status": 403
         },
-        "problem": {},
+        "problem": {
+          "code": "link_inactive"
+        },
         "signatures_returned": 0
       }
     },
@@ -1946,9 +1949,10 @@
       "id": "state-non-home-link-update",
       "sources": [
         "Q1",
-        "Q11"
+        "Q11",
+        "Q33"
       ],
-      "title": "Update on an active link that is not a home link (trust_mode 1): refused and nothing is signed. The code is not recorded (open item O-14), so only the 4xx class is expected.",
+      "title": "Update on an active link that is not a home link (trust_mode 1): 403 link_inactive and nothing is signed.",
       "checks": [
         "api"
       ],
@@ -1988,9 +1992,11 @@
       },
       "expect": {
         "http": {
-          "status_class": "4xx"
+          "status": 403
         },
-        "problem": {},
+        "problem": {
+          "code": "link_inactive"
+        },
         "signatures_returned": 0
       }
     },
@@ -1998,9 +2004,10 @@
       "id": "state-non-home-link-like",
       "sources": [
         "Q1",
-        "Q11"
+        "Q11",
+        "Q33"
       ],
-      "title": "Like on an active link that is not a home link (trust_mode 1): refused and nothing is signed. The code is not recorded (open item O-14), so only the 4xx class is expected.",
+      "title": "Like on an active link that is not a home link (trust_mode 1): 403 link_inactive and nothing is signed.",
       "checks": [
         "api"
       ],
@@ -2035,9 +2042,519 @@
       },
       "expect": {
         "http": {
-          "status_class": "4xx"
+          "status": 403
         },
-        "problem": {},
+        "problem": {
+          "code": "link_inactive"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-non-home-link-emojireact",
+      "sources": [
+        "Q1",
+        "Q11",
+        "Q33"
+      ],
+      "title": "EmojiReact on an active link that is not a home link (trust_mode 1): 403 link_inactive and nothing is signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "trust_mode": 1
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "EmojiReact",
+              "id": "https://emumet.example/objects/lnk_7f3a/e-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1",
+              "content": "👍"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "link_inactive"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-non-home-link-announce",
+      "sources": [
+        "Q1",
+        "Q11",
+        "Q33"
+      ],
+      "title": "Announce on an active link that is not a home link (trust_mode 1): 403 link_inactive and nothing is signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "trust_mode": 1
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Announce",
+              "id": "https://emumet.example/objects/lnk_7f3a/a-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://remote.example/notes/1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "link_inactive"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-non-home-link-delete",
+      "sources": [
+        "Q21",
+        "Q34"
+      ],
+      "title": "Delete on an active link that is not a home link (trust_mode 1): signed. The mode is not looked at (Q34).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "trust_mode": 1
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-non-home-link-undo",
+      "sources": [
+        "Q21",
+        "Q34"
+      ],
+      "title": "Undo on an active link that is not a home link (trust_mode 1): signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "trust_mode": 1
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/l-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-non-home-link-unlinked-delete",
+      "sources": [
+        "Q21",
+        "Q34"
+      ],
+      "title": "Delete on an unlinked link that is not a home link: signed (an old post can still be withdrawn).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "trust_mode": 1,
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-non-home-link-unlinked-undo",
+      "sources": [
+        "Q21",
+        "Q34"
+      ],
+      "title": "Undo on an unlinked link that is not a home link: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "trust_mode": 1,
+            "state": "unlinked"
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/l-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "state-non-home-link-delete-other-namespace",
+      "sources": [
+        "Q21",
+        "Q34"
+      ],
+      "title": "Delete of an object outside the link namespace on a link that is not a home link: 422 activity_invalid; the namespace rule (5.4) still applies.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "trust_mode": 1
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_c0de/n-9"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-link-missing-create",
+      "sources": [
+        "Q1",
+        "Q15",
+        "Q30"
+      ],
+      "title": "Create when no link row exists for the token's link_id (state established): 403 link_inactive.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "exists": false
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "link_inactive"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-link-missing-delete",
+      "sources": [
+        "Q1",
+        "Q15",
+        "Q30"
+      ],
+      "title": "Delete when no link row exists for the token's link_id (state established): 403 link_inactive and nothing is signed; the sender aborts the job for that link.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "exists": false
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "link_inactive"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "state-link-missing-undo",
+      "sources": [
+        "Q1",
+        "Q15",
+        "Q30"
+      ],
+      "title": "Undo when no link row exists for the token's link_id (state established): 403 link_inactive and nothing is signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "link": {
+            "exists": false
+          }
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/l-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 403
+        },
+        "problem": {
+          "code": "link_inactive"
+        },
         "signatures_returned": 0
       }
     }

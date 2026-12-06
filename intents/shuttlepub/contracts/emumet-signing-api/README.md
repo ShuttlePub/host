@@ -27,17 +27,18 @@ fixtures/tools/run.sh --mutations   # fixture を変えると検査が落ちる�
 ```
 
 `spec.md` と `fixtures/` だけの一時 directory では単体モード、この directory (README と interview の記録がある host) では host 受け入れモードで動く。
-host 受け入れモードでは、下の対応表と interview の回答 ID 35 個、Q26 の 18 項、全体 14 code・宛先別 4 code の突き合わせも行う。
+host 受け入れモードでは、下の対応表と interview の回答 ID 43 個、Q26 の 18 項、全体 14 code・宛先別 4 code の突き合わせも行う。
 
 この検証が確かめるのは契約と fixture の整合までで、署名サービスの実装、同意フロー E2E、ShuttlePub モックとの適合、負荷試験、本番前 QA の完了ではない (Q20、Q23。spec.md 10 章)。
 
 ## 未決の点
 
-記録にまだ決定がない点は、`spec.md` 11 章 (Open items) に O-01 から列挙してある。fixture はそれらに固定の期待値を置かない。
+記録にまだ決定がない点は、`spec.md` 11 章 (Open items) に列挙してある。残っているのは O-05、O-06、O-07、O-09、O-11、O-12、O-13。fixture はそれらに固定の期待値を置かない。
+O-01、O-02、O-03、O-04、O-08、O-10、O-14、O-15 は grill で決まり (Q27〜Q34)、11 章から外して本文と fixture に反映した。番号は再利用しない。
 
 ## 決定との対応表
 
-出典は `intents/emumet/interviews/signing-api.json` (P0・P1・Q1〜Q26。訂正・追記を含む) と、決定の索引 D77〜D91 (`intents/shuttlepub/decisions/2026-11-29-emumet-signing-api.md`)、鍵の更新・失効の決定 (`intents/shuttlepub/decisions/2026-11-29-emumet-key-lifecycle.md`、D92〜、interview は `key-lifecycle.json`)。
+出典は `intents/emumet/interviews/signing-api.json` (P0・P1・Q1〜Q34。訂正・追記を含む) と、決定の索引 D77〜D91 (`intents/shuttlepub/decisions/2026-11-29-emumet-signing-api.md`)、鍵の更新・失効の決定 (`intents/shuttlepub/decisions/2026-11-29-emumet-key-lifecycle.md`、D92〜、interview は `key-lifecycle.json`)。
 `Q26-n` は Q26 の項番で、新しい interview ID ではない。章は spec.md の章番号。検証欄は `case:<fixture のケース ID>`、`doc` (本文のみ)、`later:` (後続の担当試験)、`excluded:` (対象外とその理由)。
 
 | ID | 内容 | 章 | 検証 |
@@ -94,3 +95,11 @@ host 受け入れモードでは、下の対応表と interview の回答 ID 35 
 | Q26-16 | 子 repo への写し | §1 | case:copy-unit |
 | Q26-17 | valid_until は Date + 60 秒 (確定) | §6 | case:dispatch-before-valid-until, case:dispatch-at-valid-until, case:dispatch-after-valid-until |
 | Q26-18 | spec.md は英語のみが規範。README は日本語の案内 | §1 | case:normative-language |
+| Q27 | body bytes が JSON として読めない、または JSON でもオブジェクトでないときは 400 `invalid_request`。422 `activity_invalid` は読めた Activity が §5 に反する場合だけ (旧 O-01) | §4, §7 | case:wire-body-not-json, case:wire-body-not-object, case:wire-body-empty-text, case:wire-body-truncated-json, case:wire-body-trailing-garbage, case:wire-body-json-null, case:wire-body-json-string, case:wire-body-json-number, case:wire-body-json-boolean, case:wire-body-empty-object |
+| Q28 | UTF-8 にできない body (対になっていないサロゲートの escape) も 400 `invalid_request`。新しい code は作らず、置換文字も使わない (旧 O-08) | §4, §7 | case:wire-body-not-encodable, case:wire-body-not-encodable-low-surrogate, case:wire-body-not-encodable-reversed-pair |
+| Q29 | `valid_until` は Emumet が常に `Z` で書く。受け手は `Z` と `+00:00` を時刻として読む。試験では Emumet の出力を文字列の完全一致で確かめる (旧 O-02) | §6 | case:dispatch-valid-until-spellings, case:dispatch-valid-until-z-minute-carry, case:dispatch-valid-until-z-year-carry, case:signature-vectors |
+| Q30 | Delete と Undo で、認可状態が確定したうえで link の行がない場合は 403 `link_inactive`。署名しない (旧 O-03) | §3, §7 | case:state-link-missing-create, case:state-link-missing-delete, case:state-link-missing-undo |
+| Q31 | 要求単位の検査後に台帳または Delete marker の書き込みが失敗して 503 になっても、消費したバケットは返さない (旧 O-04) | §8 | case:fault-ledger-write-failure, case:fault-ledger-write-failure-three-destinations, case:fault-marker-write-failure, case:fault-marker-write-failure-two-destinations |
+| Q32 | 引用 property (`quote`、`quoteUrl`、`quoteUri`、`_misskey_quote`) は Note に置き、絶対 HTTPS URL の検査は Note 上だけ。Activity 上の同名 property は検査せず通す (旧 O-10) | §5 | case:act-create-quote-quote, case:act-create-quote-several, case:act-update-quote-note, case:act-quote-on-activity-not-inspected, case:act-quote-on-activity-not-string, case:act-quote-on-like-not-inspected, case:act-shape-quote-http, case:act-shape-quote-update-http, case:act-shape-quote-misskey-relative, case:act-shape-quote-quoteurl-not-string, case:act-shape-quote-on-note-with-valid-on-activity |
+| Q33 | ホームでない link (`trust_mode` が 3 以外) での通常の投稿は 403 `link_inactive`。新しい code は作らない (旧 O-14) | §3, §7 | case:state-non-home-link-create, case:state-non-home-link-update, case:state-non-home-link-like, case:state-non-home-link-emojireact, case:state-non-home-link-announce |
+| Q34 | ホームでない link でも Delete と Undo は署名する。判断は Q21 の条件と §5.4 の名前空間だけ (旧 O-15) | §3, §5 | case:state-non-home-link-delete, case:state-non-home-link-undo, case:state-non-home-link-unlinked-delete, case:state-non-home-link-unlinked-undo, case:state-non-home-link-delete-other-namespace |

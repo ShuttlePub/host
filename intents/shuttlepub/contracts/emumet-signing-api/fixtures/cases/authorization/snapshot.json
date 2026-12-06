@@ -221,11 +221,13 @@
       "sources": [
         "Q18",
         "Q20",
-        "Q15"
+        "Q15",
+        "Q31"
       ],
-      "title": "The synchronous ledger write fails: nothing is returned, 503 signing_unavailable.",
+      "title": "The synchronous ledger write fails: nothing is returned, 503 signing_unavailable. The units already consumed from both buckets are not returned.",
       "checks": [
-        "api"
+        "api",
+        "accounting"
       ],
       "preconditions": {
         "preset": "base",
@@ -271,18 +273,90 @@
         "problem": {
           "code": "signing_unavailable"
         },
-        "signatures_returned": 0
+        "signatures_returned": 0,
+        "effects": {
+          "link_bucket_delta": -1,
+          "global_bucket_delta": -1
+        }
+      }
+    },
+    {
+      "id": "fault-ledger-write-failure-three-destinations",
+      "sources": [
+        "Q18",
+        "Q20",
+        "Q15",
+        "Q31"
+      ],
+      "title": "Ledger write failure on a request with three destinations: 503, and all three units stay consumed in both buckets.",
+      "checks": [
+        "api",
+        "accounting"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "faults": [
+            "ledger_write_failure"
+          ]
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox",
+            "https://remote2.example/inbox",
+            "https://remote3.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 503,
+          "headers": {
+            "Retry-After": "present"
+          }
+        },
+        "problem": {
+          "code": "signing_unavailable"
+        },
+        "signatures_returned": 0,
+        "effects": {
+          "link_bucket_delta": -3,
+          "global_bucket_delta": -3
+        }
       }
     },
     {
       "id": "fault-marker-write-failure",
       "sources": [
         "Q13",
-        "Q15"
+        "Q15",
+        "Q31"
       ],
-      "title": "The synchronous deletion-marker write fails: nothing is signed, 503 signing_unavailable.",
+      "title": "The synchronous deletion-marker write fails: nothing is signed, 503 signing_unavailable. The units already consumed from both buckets are not returned.",
       "checks": [
-        "api"
+        "api",
+        "accounting"
       ],
       "preconditions": {
         "preset": "base",
@@ -323,7 +397,70 @@
         "problem": {
           "code": "signing_unavailable"
         },
-        "signatures_returned": 0
+        "signatures_returned": 0,
+        "effects": {
+          "link_bucket_delta": -1,
+          "global_bucket_delta": -1
+        }
+      }
+    },
+    {
+      "id": "fault-marker-write-failure-two-destinations",
+      "sources": [
+        "Q13",
+        "Q15",
+        "Q31"
+      ],
+      "title": "Marker write failure on a Delete with two destinations: 503, and both units stay consumed in both buckets.",
+      "checks": [
+        "api",
+        "accounting"
+      ],
+      "preconditions": {
+        "preset": "base",
+        "override": {
+          "faults": [
+            "marker_write_failure"
+          ]
+        }
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox",
+            "https://remote2.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 503,
+          "headers": {
+            "Retry-After": "present"
+          }
+        },
+        "problem": {
+          "code": "signing_unavailable"
+        },
+        "signatures_returned": 0,
+        "effects": {
+          "link_bucket_delta": -2,
+          "global_bucket_delta": -2
+        }
       }
     },
     {

@@ -4,7 +4,8 @@
       "id": "dispatch-before-valid-until",
       "sources": [
         "Q26-17",
-        "Q12b"
+        "Q12b",
+        "Q29"
       ],
       "title": "Sending starts 59 s after Date: still usable.",
       "checks": [
@@ -25,7 +26,8 @@
       "id": "dispatch-at-valid-until",
       "sources": [
         "Q26-17",
-        "Q12b"
+        "Q12b",
+        "Q29"
       ],
       "title": "Sending starts exactly at valid_until (now >= valid_until): ask for a new signature.",
       "checks": [
@@ -46,7 +48,8 @@
       "id": "dispatch-after-valid-until",
       "sources": [
         "Q26-17",
-        "Q12b"
+        "Q12b",
+        "Q29"
       ],
       "title": "Sending starts 61 s after Date: ask for a new signature.",
       "checks": [
@@ -66,20 +69,75 @@
     {
       "id": "dispatch-valid-until-spellings",
       "sources": [
-        "Q26-17"
+        "Q26-17",
+        "Q29"
       ],
-      "title": "valid_until may be spelled with Z or +00:00 (open item O-02): the two are compared as the same instant.",
+      "title": "Emumet writes valid_until with the suffix Z (compared as a string); a receiver reads both the Z and the +00:00 spelling as the same instant.",
       "checks": [
         "dispatch"
       ],
       "request": {
         "dispatch": {
           "date": "Tue, 01 Dec 2026 00:00:00 GMT",
-          "start_offset_s": 0
+          "start_offset_s": 0,
+          "received_valid_until": [
+            "2026-12-01T00:01:00Z",
+            "2026-12-01T00:01:00+00:00"
+          ]
         }
       },
       "expect": {
-        "valid_until": "2026-12-01T00:01:00+00:00",
+        "valid_until": "2026-12-01T00:01:00Z",
+        "dispatch": "send"
+      }
+    },
+    {
+      "id": "dispatch-valid-until-z-minute-carry",
+      "sources": [
+        "Q29",
+        "Q26-17"
+      ],
+      "title": "Emumet output across a minute boundary: exactly 2026-12-02T12:35:56Z (suffix Z, whole seconds).",
+      "checks": [
+        "dispatch"
+      ],
+      "request": {
+        "dispatch": {
+          "date": "Wed, 02 Dec 2026 12:34:56 GMT",
+          "start_offset_s": 0,
+          "received_valid_until": [
+            "2026-12-02T12:35:56Z",
+            "2026-12-02T12:35:56+00:00"
+          ]
+        }
+      },
+      "expect": {
+        "valid_until": "2026-12-02T12:35:56Z",
+        "dispatch": "send"
+      }
+    },
+    {
+      "id": "dispatch-valid-until-z-year-carry",
+      "sources": [
+        "Q29",
+        "Q26-17"
+      ],
+      "title": "Emumet output across the year boundary: exactly 2027-01-01T00:00:30Z.",
+      "checks": [
+        "dispatch"
+      ],
+      "request": {
+        "dispatch": {
+          "date": "Thu, 31 Dec 2026 23:59:30 GMT",
+          "start_offset_s": 0,
+          "received_valid_until": [
+            "2027-01-01T00:00:30Z",
+            "2027-01-01T00:00:30+00:00"
+          ]
+        }
+      },
+      "expect": {
+        "valid_until": "2027-01-01T00:00:30Z",
         "dispatch": "send"
       }
     }

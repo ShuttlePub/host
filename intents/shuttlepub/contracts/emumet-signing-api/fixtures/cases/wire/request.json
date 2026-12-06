@@ -413,9 +413,10 @@
     {
       "id": "wire-body-not-encodable",
       "sources": [
-        "Q13b"
+        "Q13b",
+        "Q28"
       ],
-      "title": "body contains a lone surrogate escape and cannot become UTF-8 bytes: HTTP 400. The problem code is not fixed (open item O-08); only status and problem shape are checked.",
+      "title": "body contains a lone high surrogate escape and cannot become UTF-8 bytes: 400 invalid_request (no code of its own, no replacement character).",
       "checks": [
         "api"
       ],
@@ -435,7 +436,73 @@
         "http": {
           "status": 400
         },
-        "problem": {},
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-not-encodable-low-surrogate",
+      "sources": [
+        "Q13b",
+        "Q28"
+      ],
+      "title": "body contains a lone low surrogate escape: 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer_text": "{\"body\":\"{\\\"a\\\":\\\"\\udc00\\\"}\",\"inboxes\":[\"https://remote.example/inbox\"]}"
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-not-encodable-reversed-pair",
+      "sources": [
+        "Q13b",
+        "Q28"
+      ],
+      "title": "body contains a surrogate pair in the wrong order (low before high): 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer_text": "{\"body\":\"{\\\"a\\\":\\\"\\ude42\\ud83d\\\"}\",\"inboxes\":[\"https://remote.example/inbox\"]}"
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
         "signatures_returned": 0
       }
     },
@@ -443,9 +510,10 @@
       "id": "wire-body-not-json",
       "sources": [
         "Q13",
-        "Q15"
+        "Q15",
+        "Q27"
       ],
-      "title": "The decoded body is not JSON. Status class 4xx; the exact code is open (O-01).",
+      "title": "The decoded body is not JSON: 400 invalid_request (not 422).",
       "checks": [
         "api"
       ],
@@ -468,9 +536,11 @@
       },
       "expect": {
         "http": {
-          "status_class": "4xx"
+          "status": 400
         },
-        "problem": {},
+        "problem": {
+          "code": "invalid_request"
+        },
         "signatures_returned": 0
       }
     },
@@ -478,9 +548,10 @@
       "id": "wire-body-not-object",
       "sources": [
         "Q13",
-        "Q15"
+        "Q15",
+        "Q27"
       ],
-      "title": "The decoded body is a JSON array, not an object. Status class 4xx; the exact code is open (O-01).",
+      "title": "The decoded body is a JSON array, not an object: 400 invalid_request (not 422).",
       "checks": [
         "api"
       ],
@@ -503,9 +574,316 @@
       },
       "expect": {
         "http": {
-          "status_class": "4xx"
+          "status": 400
         },
-        "problem": {},
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-empty-text",
+      "sources": [
+        "Q13",
+        "Q15",
+        "Q27"
+      ],
+      "title": "The decoded body is the empty text: not JSON, 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-truncated-json",
+      "sources": [
+        "Q13",
+        "Q15",
+        "Q27"
+      ],
+      "title": "The decoded body is a truncated JSON text: not JSON, 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "{\"type\":\"Create\"",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-trailing-garbage",
+      "sources": [
+        "Q13",
+        "Q15",
+        "Q27"
+      ],
+      "title": "The decoded body is a JSON object followed by other text: not JSON, 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "{} x",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-json-null",
+      "sources": [
+        "Q13",
+        "Q15",
+        "Q27"
+      ],
+      "title": "The decoded body is the JSON value null, not an object: 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "null",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-json-string",
+      "sources": [
+        "Q13",
+        "Q15",
+        "Q27"
+      ],
+      "title": "The decoded body is a JSON string, not an object: 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "\"text\"",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-json-number",
+      "sources": [
+        "Q13",
+        "Q15",
+        "Q27"
+      ],
+      "title": "The decoded body is a JSON number, not an object: 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "42",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-json-boolean",
+      "sources": [
+        "Q13",
+        "Q15",
+        "Q27"
+      ],
+      "title": "The decoded body is the JSON value true, not an object: 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "true",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-empty-object",
+      "sources": [
+        "Q13",
+        "Q15",
+        "Q27"
+      ],
+      "title": "The decoded body is an empty JSON object: it was read as an object, so the violation of section 5 is 422 activity_invalid (not 400).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "{}",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "shape"
+        },
         "signatures_returned": 0
       }
     }

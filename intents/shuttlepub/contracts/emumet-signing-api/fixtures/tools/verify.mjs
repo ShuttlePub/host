@@ -172,7 +172,7 @@ function sliceOuter(x, schemaRes) {
   if (!x.m) return null;
   if (x.dec.error === 'outer-not-json') return whole('invalid_request');
   if (x.dec.error === 'outer-not-utf8') return { code: '*', status: 400 };
-  if (x.dec.error === 'body-not-encodable-as-utf8') return { code: '*', status: 400 };
+  if (x.dec.error === 'body-not-encodable-as-utf8') return whole('invalid_request', { reason: 'body-not-utf8' }); // Q28
   if (schemaRes === undefined) return null;
   return schemaRes === true ? null : whole('invalid_request', { schemaErrors: schemaRes });
 }
@@ -191,7 +191,7 @@ const claimsOf = (x) => {
 };
 function sliceActivity(x, actSchema) {
   if (!x.dec?.bodyBytes) return null;
-  if (!x.activityParsed || x.activity === null || typeof x.activity !== 'object' || Array.isArray(x.activity)) return { code: '*', cls: '4xx', open: 'open-item-1' };
+  if (!x.activityParsed || x.activity === null || typeof x.activity !== 'object' || Array.isArray(x.activity)) return whole('invalid_request', { reason: 'body-not-json-object' }); // Q27: not JSON or not an object is 400, never 422
   const a = x.activity;
   if (typeof a.type === 'string' && !L.ALLOWED_TYPES.includes(a.type)) return whole('type_not_allowed', { violation: 'type' });
   if (actSchema !== undefined && actSchema !== true) return whole('activity_invalid', { violation: 'shape', schemaErrors: actSchema });
@@ -218,17 +218,13 @@ function sliceAuthz(x) {
   if (!type) return null;
   const cl = claimsOf(x);
   const link = x.pre.link;
-  if (cl && cl.ext.link_id !== link.link_id) {
-    if (type === 'Delete' || type === 'Undo') throw new Error('Delete/Undo without a stored link row: open item 3, no case may be written');
-    return whole('link_inactive', { reason: 'link-row-missing' });
-  }
+  if (cl && (link.exists === false || cl.ext.link_id !== link.link_id)) return whole('link_inactive', { reason: 'link-row-missing' }); // every type, Delete and Undo included (Q30)
   const o = L.authzOutcome({ linkState: link.state, profileState: x.pre.profile.state, ownerState: x.pre.owner.state, trustMode: link.trust_mode }, type);
-  if (o === 'not_home_link') return { code: '*', cls: '4xx', open: 'O-14' }; // refused, code not recorded
   return o === 'sign' ? null : whole(o);
 }
 function sliceOrigin(x) {
   const cl = claimsOf(x);
-  if (!cl || cl.ext.link_id !== x.pre.link.link_id) return null;
+  if (!cl || x.pre.link.exists === false || cl.ext.link_id !== x.pre.link.link_id) return null;
   if (x.pre.link.stored_origin_info !== 'ok') return whole('signing_unavailable', { reason: 'stored-origin-unusable', retryAfterRequired: true });
   return cl.client_id === x.pre.link.client_id ? null : whole('origin_mismatch');
 }
@@ -430,6 +426,10 @@ function groupAccounting() {
       const state = signed > 0 && type === 'Delete' ? 'written' : 'none'; // a marker is persisted only together with a signed Delete (spec 8.3)
       T(g, `${c.id}: Delete marker ${e.delete_marker}`, e.delete_marker === state, `derived ${state}`);
     }
+    // Q31: a request that consumed the buckets and then fails with 503 because the ledger or the marker write failed gets nothing back
+    if ((x.pre.faults ?? []).some((f) => f === 'ledger_write_failure' || f === 'marker_write_failure')) {
+      T(g, `${c.id}: buckets stay consumed after a ledger or marker write failure`, adm.admitted && e.link_bucket_delta === -n && e.global_bucket_delta === -n, `link ${e.link_bucket_delta}, global ${e.global_bucket_delta}, n ${n}`);
+    }
     if (e.retry_after !== undefined) T(g, `${c.id}: retry-after rounding`, adm.retryAfter === e.retry_after, `derived ${adm.retryAfter}`);
     if (e.signed_results !== undefined) T(g, `${c.id}: signed results`, e.signed_results === signed);
   }
@@ -443,6 +443,10 @@ function groupDispatch() {
     T(g, `${c.id}: Date is a valid IMF-fixdate`, date !== null);
     const vu = L.validUntil(d.date);
     T(g, `${c.id}: valid_until == Date + 60 s`, c.expect.valid_until === undefined || L.parseUtcSeconds(c.expect.valid_until) === L.parseUtcSeconds(vu), `${c.expect.valid_until} vs ${vu}`);
+    // Q29: Emumet always writes the UTC suffix Z; its output is compared as a string
+    if (c.expect.valid_until !== undefined) T(g, `${c.id}: Emumet's valid_until is exactly ${vu}`, c.expect.valid_until === vu && /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$/.test(c.expect.valid_until), `${c.expect.valid_until} vs ${vu}`);
+    // the receiver reads both spellings as the same instant
+    for (const r of d.received_valid_until ?? []) T(g, `${c.id}: received ${r} is read as ${vu}`, L.parseUtcSeconds(r) === L.parseUtcSeconds(vu), String(L.parseUtcSeconds(r)));
     const now = date + d.start_offset_s * 1000;
     const action = now >= L.parseUtcSeconds(vu) ? 're-request' : 'send';
     T(g, `${c.id}: action ${c.expect.dispatch}`, action === c.expect.dispatch, `derived ${action}`);
@@ -729,7 +733,7 @@ function groupHost() {
   const readme = readFileSync(join(UNIT, 'README.md'), 'utf8');
   const itv = readJson(join(HOST_ROOT, 'intents', 'emumet', 'interviews', 'signing-api.json'));
   const ids = itv.questions.map((q) => q.id);
-  T(g, `interview record has 35 answer ids`, ids.length === 35, String(ids.length));
+  T(g, `interview record has 43 answer ids`, ids.length === 43, String(ids.length));
   const expected = new Set(ids.filter((i) => i !== 'Q26'));
   for (let n = 1; n <= 18; n++) expected.add(`Q26-${n}`);
   const rows = new Map();
@@ -778,7 +782,8 @@ function groupSpecLint() {
   const heads = [...specText.matchAll(/^## (\d+)\. (.+)$/gm)].map((m) => +m[1]);
   T(g, 'spec.md has numbered sections 1..N in order', heads.length >= 10 && heads.every((n, i) => n === i + 1), heads.join(','));
   T(g, 'spec.md has an Open items section', /^## \d+\. Open items/m.test(specText));
-  for (const n of [1, 2, 3, 4, 5, 6, 7]) T(g, `Open item ${n} is listed`, new RegExp(`\\*\\*O-0?${n}\\*\\*`).test(specText));
+  for (const n of [5, 6, 7, 9, 11, 12, 13]) T(g, `Open item O-${String(n).padStart(2, '0')} is listed`, new RegExp(`^- \\*\\*O-${String(n).padStart(2, '0')}\\*\\*`, 'm').test(specText));
+  for (const n of [1, 2, 3, 4, 8, 10, 14, 15]) T(g, `O-${String(n).padStart(2, '0')} is decided and no longer listed`, !new RegExp(`^- \\*\\*O-${String(n).padStart(2, '0')}\\*\\*`, 'm').test(specText));
   for (let n = 1; n <= 18; n++) T(g, `spec.md cites Q26-${n}`, specText.includes(`Q26-${n}`));
   for (const k of ['1,048,576', '8,388,608', '60 seconds', 'cavage-rsa-sha256']) T(g, `spec.md states ${k}`, specText.includes(k));
   // relative links stay inside the unit

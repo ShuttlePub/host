@@ -53,7 +53,7 @@ removed on every exit path.
 - `checks`: which checks run on the case (below). `host_only`: only meaningful in host acceptance mode.
 - `preconditions`: `{preset, override}`; the named preset in `presets.json` is deep-merged with `override`
   (objects merge, arrays and scalars are replaced). It states what the service is assumed to know: clock, link
-  row (state, `trust_mode`, stored client id and origin), Profile and owner state, key rows, buckets, ledger, injected faults,
+  row (`exists: false` means that no row exists for the token's link; state, `trust_mode`, stored client id and origin), Profile and owner state, key rows, buckets, ledger, injected faults,
   the configured batch limit and byte limits, blocked domains. These are test inputs, not wire values. The
   batch limit 20 and the byte limits are therefore configuration of the test, not constants of any schema.
 - `request`: `http` (`authorization` is `none` or `token:<name from jwt/tokens.json>`), then one of `outer`
@@ -78,9 +78,9 @@ An `expect` of `{http: {status_class: "4xx"}, problem: {}}` means "refused in th
 
 | Check | What it does |
 |---|---|
-| `api` | Runs independent slices on the case input: outer structure, token, Activity, batch, sizes, link and Profile state, stored client, injected faults, buckets, and per destination: inbox syntax and domain block, scheme, key choice. Each slice may predict one error. At most one request-level slice may predict an error (one violation per case) and the expectation must agree with it, including the status, the required `WWW-Authenticate` and `Retry-After`. It also checks result order, the echoed inbox and vector references. Bucket and ledger arithmetic is in `accounting`. This is a consistency check of the fixtures, not a reference implementation of the service. |
-| `accounting` | Bucket deltas, `Retry-After` rounding `max(1, ceil(seconds))`, ledger row created, updated or not written, deletion marker for Delete only. |
-| `dispatch` | `valid_until` = Date + 60 s as an instant; start of sending at or after it means ask again. |
+| `api` | Runs independent slices on the case input: outer structure, token, Activity, batch, sizes, link and Profile state, stored client, injected faults, buckets, and per destination: inbox syntax and domain block, scheme, key choice. Each slice may predict one error. At most one request-level slice may predict an error (one violation per case) and the expectation must agree with it, including the status, the required `WWW-Authenticate` and `Retry-After`. It also checks result order, the echoed inbox and vector references. Bucket and ledger arithmetic is in `accounting`. A body that is not JSON, not an object, or not encodable as UTF-8 predicts 400 `invalid_request`; a JSON object that violates the Activity shape predicts 422. This is a consistency check of the fixtures, not a reference implementation of the service. |
+| `accounting` | Bucket deltas (also for a request that fails with 503 after the ledger or marker write failed: the buckets stay consumed, Q31), `Retry-After` rounding `max(1, ceil(seconds))`, ledger row created, updated or not written, deletion marker for Delete only. |
+| `dispatch` | `valid_until` = Date + 60 s: Emumet's own value (`expect.valid_until`) is compared as a string and must end in `Z` (Q29); each spelling in `request.dispatch.received_valid_until` (`Z` and `+00:00`) must read as the same instant; start of sending at or after it means ask again. |
 | `sender` | The sender action implied by status, code and layer, including unknown codes and timeouts. |
 | `schedule` | Retry delays: 30 s, doubling, 1 h cap, `Retry-After` as lower bound. |
 | `problem-body` | Complete problem examples against the schemas, the type URI with its anchor, the status table, and that the named trigger case really produces that code. |

@@ -1,17 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Decoded Activity: minimal shape per type",
-  "description": "Applied to the JSON text recovered from the outer `body`, as a stage of its own. Types outside the seven allowed ones pass this schema (they are rejected as type_not_allowed). Namespace, actor and local-id checks are not expressed here. The four quote properties are shape-checked wherever they appear (on the Activity and on the Note): the record does not say which object carries them (open item O-10).",
+  "description": "Applied to the JSON text recovered from the outer `body`, as a stage of its own. Types outside the seven allowed ones pass this schema (they are rejected as type_not_allowed). Namespace, actor and local-id checks are not expressed here. The four quote properties (quote, quoteUrl, quoteUri, _misskey_quote) are shape-checked on the Note only, that is on the object of a Create or Update (Q32); the same names on the Activity are not inspected and pass.",
   "type": "object",
   "required": ["type", "id", "actor"],
   "properties": {
     "type": { "type": "string" },
     "id": { "type": "string", "minLength": 1 },
-    "actor": { "type": "string", "minLength": 1 },
-    "quote": { "$ref": "#/$defs/httpsUrl" },
-    "quoteUrl": { "$ref": "#/$defs/httpsUrl" },
-    "quoteUri": { "$ref": "#/$defs/httpsUrl" },
-    "_misskey_quote": { "$ref": "#/$defs/httpsUrl" }
+    "actor": { "type": "string", "minLength": 1 }
   },
   "allOf": [
     {

@@ -120,16 +120,19 @@ link and Profile state, structure, sizes, Activity, inbox count and duplicates) 
 a failure therefore contain exactly one violation.
 
 1. Verify the token (2.4). Failure: 401 `invalid_token`. Missing scope: 403 `insufficient_scope`.
-2. Find the link row by `ext.link_id`.
+2. Find the link row by `ext.link_id`. If the authorization state is established (3.3) and no row exists, the
+   answer is 403 `link_inactive` for every type, Delete and Undo included, and nothing is signed (Q30, 3.2).
 3. Compare the JWT `client_id` with the `client_id` stored with the link (the client and its validated
    `metadata.origin` are stored together when consent is accepted). Different: 403 `origin_mismatch`. A stored
    pair that is missing or damaged cannot be judged: 503 `signing_unavailable` with `Retry-After` (Q26-14).
    The HTTP `Origin` header, the inbox host and the actor host are never used to identify the caller.
 4. For a normal type (3.2) the link MUST be a home link (`trust_mode` 3, Q1). On any other link nothing is
-   signed; the code of this refusal is not recorded (O-14).
+   signed and the answer is 403 `link_inactive` (Q33); no new code exists for it, and the sender's action is the
+   one of `link_inactive`: abort the job and obtain a new consent that creates a home link. This step does not
+   apply to Delete and Undo, which are signed whatever the `trust_mode` of the link (Q34, 3.2).
 5. Apply the state rules of 3.2.
 
-**3.2 State rules (Q1, Q9, Q15, Q21, Q25).** "Normal" means Create, Update, Like, EmojiReact and Announce. The table assumes a home link; a link that is not a home link is outside it (3.1 step 4, O-15).
+**3.2 State rules (Q1, Q9, Q15, Q21, Q25).** "Normal" means Create, Update, Like, EmojiReact and Announce. The "Normal types" column assumes a home link: on a link that is not a home link a normal type is 403 `link_inactive` (3.1 step 4, Q33). The "Delete and Undo" column holds for a link of any `trust_mode` (Q34).
 
 | Link / Profile state | Normal types | Delete and Undo |
 |---|---|---|
@@ -139,13 +142,18 @@ a failure therefore contain exactly one violation.
 | Profile suspended or owner banned (link held, not changed) | 403 `profile_unavailable` | signed |
 
 Delete and Undo are signed in every row if the token verifies, the link row exists, `link_id` matches and the
-stored `client_id` matches; the link need not be active. They are still subject to the rate limit (8.1), the
+stored `client_id` matches; the link need not be active and its `trust_mode` is not looked at (Q34), so that a post
+made on a link that was once a home link, or on an old link, can still be withdrawn. The decision rests on these
+conditions (Q21) and on the namespace rule below (5.4) only. They are still subject to the rate limit (8.1), the
 ledger (8.2) and URL grammar (6.1); only the Profile's domain block is waived for them. The target of a Delete and
 the original Activity of an Undo MUST lie inside the link's namespace (5.4); otherwise the answer is 422
 `activity_invalid` whatever the link's state, deleting the actor itself is refused the same way, and no ledger
 history is required for the target. The public code for a suspension or ban is always `profile_unavailable`; the
-reason is not revealed. A post refused with `profile_unavailable` is not delivered after the suspension ends. The
-case of a missing link row for Delete/Undo is open (O-03), and whether they are also signed on a link that is not a home link is open (O-15). Whether to send a Delete or Undo at all is
+reason is not revealed. A post refused with `profile_unavailable` is not delivered after the suspension ends. If the authorization state is
+established and no link row exists for the `ext.link_id` of the token, a Delete or Undo is refused with 403
+`link_inactive`, like a normal type, and nothing is signed (Q30); the sender aborts the job for that link and
+accepts that a deletion cannot be delivered when the link is gone. If the state cannot be established the answer
+is 503 (3.3). Whether to send a Delete or Undo at all is
 ShuttlePub's decision; nothing here obliges it, and after an operator disconnects a client (Hydra client
 removed) no refresh is possible and the remaining access token (about one hour) is the limit.
 
@@ -189,13 +197,15 @@ as the Activity, hashed for `Digest` and delivered. They are never produced by s
 Consequences: two outer spellings (different JSON escapes, member order, whitespace) that decode to the same text
 give the same `Digest` and signature; two inner texts that are equal as JSON but differ in member order,
 whitespace or character escapes give different `Digest` values. A body that cannot be encoded (a lone surrogate
-escape such as `\ud800`) is answered with HTTP 400; no replacement character is ever substituted. The problem
-code of that case is open (O-08).
+escape such as `\ud800`) is answered with HTTP 400 `invalid_request` (Q28); no replacement character is ever
+substituted and no code of its own exists for this case.
 
 **4.2 Structure.** The outer JSON object requires `body` (a string) and `inboxes` (a non-empty array of strings);
 `scheme`, if present, is a string. A violation is 400 `invalid_request` (not JSON, member missing or of the wrong
-type, empty `inboxes`). The body bytes must be a JSON object; how a non-JSON or non-object body is classified is
-open (O-01). The request has no `link_id`, `profile_actor` or other identifier (2.1, Q26-1); a request that carries one does not conform. How other unknown members are treated is open (O-13).
+type, empty `inboxes`). The body bytes must be a JSON object. Body bytes that are not JSON, or that are JSON but
+not an object (an array, string, number, `true`, `false` or `null`), are 400 `invalid_request` as well (Q27), as
+is a body that cannot be encoded as UTF-8 (4.1). 422 `activity_invalid` is used only for a JSON object that was
+read and violates section 5. The request has no `link_id`, `profile_actor` or other identifier (2.1, Q26-1); a request that carries one does not conform. How other unknown members are treated is open (O-13).
 
 **4.3 Compression and limits (Q13b, Q26-12).** `Content-Encoding: gzip` is optional. Two limits apply and an
 amount equal to the limit is accepted while one byte more is refused:
@@ -235,7 +245,7 @@ of the following is 422 `activity_invalid`.
 | Type | Requirement |
 |---|---|
 | Create, Update | `object` is `{type: "Note", id, attributedTo}` with `id` in the namespace (5.4) and `attributedTo` equal to `actor`. Only Note is accepted for now. |
-| quote | Any number of `quote`, `quoteUrl`, `quoteUri`, `_misskey_quote` on the Note; each is an absolute HTTPS URL. Which one is used is the sender's choice. The record names these four properties but not the object that carries them; the fixtures put them on the Note as an example (O-10). |
+| quote | Any number of `quote`, `quoteUrl`, `quoteUri`, `_misskey_quote` on the Note; each is an absolute HTTPS URL. Which one is used is the sender's choice. The Note (the `object` of a Create or Update) is the only place where these properties are inspected (Q32); the same names on the Activity itself are not inspected and pass like any other property. |
 | Like, Announce | `object` is a URL. |
 | EmojiReact | `object` is a URL and the Activity has a non-empty string `content`. |
 | Delete | `object` is an id, or `{type: "Tombstone", id}`; that id is the deletion marker target. |
@@ -304,8 +314,9 @@ A signed result has:
 
 - `inbox`, `scheme` (`cavage-rsa-sha256`), `key_id` (the identifier of the active key row that signed; never a
   fixed `#main-key`), and `valid_until`;
-- `valid_until`: the `Date` time plus 60 seconds, written in UTC as RFC 3339 with whole seconds (the `Z` or
-  `+00:00` spelling is open, O-02: compare it as an instant);
+- `valid_until`: the `Date` time plus 60 seconds, written in UTC as RFC 3339 with whole seconds and always
+  with the suffix `Z`, never `+00:00` (for example `2026-12-01T00:01:00Z`, Q29). A receiver MUST read both `Z`
+  and `+00:00` as the same instant; tests of Emumet's output compare the string exactly;
 - `headers`: a JSON object from header names to strings, with exactly `Content-Type: application/activity+json`
   (no parameter), `Date`, `Digest` and `Signature`. `Host` is not returned: the HTTP client derives it from the
   inbox URL, which yields the signed value. Header names are compared case-insensitively (O-06).
@@ -338,11 +349,11 @@ except for 429.
 
 | Status | Code | Condition | Sender action |
 |---|---|---|---|
-| 400 | `invalid_request` | Not JSON, member missing or mistyped, `inboxes` empty (4.2). | Abort. |
+| 400 | `invalid_request` | Not JSON, member missing or mistyped, `inboxes` empty (4.2); body bytes not JSON or not a JSON object (4.2); body that cannot be encoded as UTF-8 (4.1). | Abort. |
 | 401 | `invalid_token` | Token missing, expired, bad signature, `iss` or `aud` mismatch. | Refresh the token and retry once; if 401 again, abort. |
 | 403 | `insufficient_scope` | No exact `emumet:sign` in `scp`. | Abort. |
 | 403 | `origin_mismatch` | The JWT `client_id` differs from the stored one (a setup problem). | Abort. |
-| 403 | `link_inactive` | A normal post on an unlinked or invalidated link (or a link that does not exist). | Abort the job for that link and require a new consent. |
+| 403 | `link_inactive` | A normal post on an unlinked or invalidated link, or on a link that is not a home link (3.1 step 4); any type, Delete and Undo included, when no link row exists (3.1 step 2, 3.2). | Abort the job for that link and require a new consent. |
 | 403 | `profile_unavailable` | A normal post while the Profile or owner is suspended or banned; no detail revealed. | Abort the job (it is not delivered after the suspension ends). |
 | 413 | `body_too_large` | Body bytes exceed 1,048,576 bytes. | Abort. |
 | 413 | `request_too_large` | The outer request exceeds 8,388,608 bytes as received or after expansion. | Abort. |
@@ -353,7 +364,7 @@ except for 429.
 | 429 | `rate_limited` | A bucket lacks capacity (8.1). | Retry, with `Retry-After` as the lower bound and one hour as the upper bound. |
 | 503 | `signing_unavailable` | Keys locked, key rotation in progress, database failure, ledger or marker write failure, authorization state not established, stored origin unusable. | Retry; use `Retry-After` as a lower bound when present. |
 
-A body that cannot be encoded as UTF-8 (4.1) is answered with HTTP 400; the code of that problem is open and is not part of the `invalid_request` row (O-08).
+A body that cannot be encoded as UTF-8 (4.1) is the `invalid_request` of the first row (Q28); it has no code of its own.
 
 Other statuses (500, 502, 504, timeouts) carry no invented code: retry.
 
@@ -395,7 +406,7 @@ Each code has one anchor so that its `type` URI resolves to this text.
 
 <a id="problem-origin_mismatch"></a>**origin_mismatch** - the client is not the one stored with the link (3.1).
 
-<a id="problem-link_inactive"></a>**link_inactive** - the link cannot sign normal posts (3.2).
+<a id="problem-link_inactive"></a>**link_inactive** - the link cannot sign: it is unlinked, invalidated, not a home link (normal posts) or does not exist (3.1, 3.2).
 
 <a id="problem-profile_unavailable"></a>**profile_unavailable** - the Profile or its owner cannot sign now (3.2).
 
@@ -426,7 +437,9 @@ Each code has one anchor so that its `type` URI resolves to this text.
 **8.1 Shared buckets (Q17, Q26-13).** Each signature (one destination) is one unit, counted in two PostgreSQL
 token buckets that all instances share: one per link and one global. A request that passed authentication and
 all request-level checks consumes `inboxes.length` units from both buckets in one update (one database update
-per request); destinations that end in a problem are not refunded. If either bucket is short, nothing is taken
+per request); destinations that end in a problem are not refunded, and neither are the units of a request that is later answered
+with 503 `signing_unavailable` because the ledger write (8.2) or the marker write (8.3) failed (Q31): a consumed
+bucket is not returned, and time restores it. If either bucket is short, nothing is taken
 from either one, the whole request is 429 `rate_limited`, nothing is signed, and `Retry-After` is
 `max(1, ceil(seconds until the missing tokens exist))` as a decimal integer (0.2 s gives `1`, 1.2 s gives `2`).
 When both buckets are short, `Retry-After` is the longer of the two waits, so that waiting once makes both sufficient. Delete and Undo are limited too.
@@ -447,7 +460,7 @@ closed; deleting the account or the post does not remove it inside the period (s
 
 Undo writes no marker.
 
-Whether a bucket that a request consumed stays consumed when the request later fails with 503 is open (O-04).
+The buckets of a Delete whose marker write fails stay consumed as well (8.1, Q31).
 
 **8.4 Audit (Q18).** Aggregates per link, hour and type (counts of signatures and requests, and of rejections by
 code) are collected in process and written every few seconds on a best-effort basis (a crash may lose the last
@@ -505,13 +518,8 @@ unit test is not evidence of a successful consent flow.
 The interview record does not decide the following. The fixtures hold no fixed expectation for them, create no
 case for them, or compare in a way that works for every reasonable answer. They MUST NOT be guessed.
 
-- **O-01** Classification of a body that is not JSON or not a JSON object: 400 `invalid_request` or 422
-  `activity_invalid`. Fixtures expect only a 4xx problem.
-- **O-02** UTC spelling of `valid_until` (`Z` or `+00:00`). Fixtures compare instants.
-- **O-03** The code when no link row exists for a Delete or Undo (the record lists link absence under
-  `link_inactive` for normal posts only). No fixture.
-- **O-04** Whether a bucket that a request consumed stays consumed when the request later answers 503. The marker
-  is decided (8.3); the bucket is not checked.
+Eight items that were open earlier are decided and no longer listed; their numbers are not reused: O-01 (Q27, 4.2), O-08 (Q28, 4.1), O-02 (Q29, 6.4), O-03 (Q30, 3.1 and 3.2), O-04 (Q31, 8.1), O-10 (Q32, 5.2), O-14 (Q33, 3.1) and O-15 (Q34, 3.1 and 3.2).
+
 - **O-05** Whether the `local-id` grammar also applies to the ids of objects, of Delete targets and of Undo  originals, and how an id whose membership depends on the interpretation (percent-encoded characters such as
   `%2e%2e` or `%2F`, backslashes) is judged against the namespace (5.4). Tested only on the Activity `id`; other
   fixtures use values whose membership is plain.
@@ -521,16 +529,10 @@ case for them, or compare in a way that works for every reasonable answer. They 
 - **O-07** The matching rule of a domain block (subdomains); an unknown code combined with status 401 or 429; an
   unsupported `Content-Encoding`, a corrupt gzip stream or a wrong `Content-Type`. No fixture; domain-block
   fixtures use the same host. (An unknown code with another status is decided: 4xx abort, 5xx retry, 7.3.)
-- **O-08** The problem code for a body that cannot be encoded as UTF-8. The status 400 is decided (4.1); fixtures
-  check status 400 and the problem shape only.
 - **O-09** Handling of duplicate member names in the inner JSON.
-- **O-10** Which object carries the quote properties (the Note or the Activity). Fixtures put them on the Note as an
-  example; the activity schema checks the properties wherever they appear.
 - **O-11** The classification of a token whose `ext` claims are missing or mistyped, or whose `scp` is not an array of strings.
   That nothing is signed is decided (2.4); fixtures expect a refusal in the 4xx class without a code.
 - **O-12** The value of the inbox URL length limit and the accepted port range. That a length limit exists and that
   the default port is omitted are decided (6.1).
 - **O-13** Treatment of unknown members in the outer request other than a Profile or link identifier (which is not
   allowed, Q26-1). The schema does not close it.
-- **O-14** The code of the refusal of a normal type on a link that is not a home link (3.1 step 4). That nothing is signed is decided; fixtures expect a refusal in the 4xx class without a code.
-- **O-15** Whether a Delete or Undo is signed on a link that is not a home link. This contract neither allows nor excludes it: the conditions of Q21 (token, existing link, matching `link_id`, matching stored client) do not mention the link mode, and 3.1 step 4 applies to normal types only. Fixtures use home links only.
