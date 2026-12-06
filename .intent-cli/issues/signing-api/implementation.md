@@ -15,13 +15,13 @@ ShuttlePub が Profile として配送するための署名 API `POST /internal/
 
 ## Scope
 
-1. **着手条件と事前計測 (SA-01)**: 実装開始時の main の SHA、先行単位の成果の確認、署名 1 件の処理時間と p99 の事前計測。
+1. **着手条件と計測の証跡 (SA-01)**: 実装開始時の main の SHA、先行単位の成果 (K2 の鍵選択を認可の DB 照合と同じ接続で呼べること) の確認、Q20 の計測の合意 (3 回) のうち実施済みのマイクロベンチと revision 整合性単位の p99 比較の証跡の引用。
 2. **契約の写しと適合試験 (SA-02)**: `spec.md` と `fixtures/` を `docs/contracts/emumet-signing-api/` に同じ内容で並べて取り込み (manifest なし)、Emumet の実装が fixtures の cases を実際に通ること。
 3. **認証 (SA-03)**: 署名専用の JWT 検証 (`iss`・`aud`・`scp`・`ext.link_id`・`ext.profile_actor`)。既存の本人用の認証層とは別。
-4. **認可 (SA-04)**: link 行の毎回の照合、保存済み `client_id` との一致、ホーム link、状態の表、Delete・Undo の例外、共通の読み手による fail closed。
+4. **認可 (SA-04)**: link 行の毎回の照合、保存済み `client_id` との一致、ホーム link、状態の表、Delete・Undo の例外、共通の読み手による fail closed、署名 API 側の性質テスト (projection と差分の判定が全件再構成の判定と一致する。Q16b・Q20 項目 12)。
 5. **要求・Activity・inbox (SA-05)**、**署名と応答 (SA-06)**、**problem と再試行の分類 (SA-07)**。
 6. **共有バケット (SA-08)**、**台帳・marker・監査 (SA-09)**、**鍵の契約 (SA-10)**。
-7. **旧経路の削除と記述の訂正 (SA-11)**、**負荷試験と暫定値の確定 (SA-12)**、**運用文書 (SA-13)**。
+7. **旧経路の削除と記述の訂正 (SA-11)**、**負荷試験 (計測の合意の 3 回目) と暫定値の確定 (SA-12)**、**運用文書 (SA-13)**。
 
 担当境界 (interview 記録の外の割当。lane の質問 question-9dcd58f9048177e3bf29b162ea6ce626-0〜3 への回答で、後続で記録化予定): `profile_links` への `client_id` 列の追加と保存は `link-consent-flow` で、この単位は読むだけ。契約の写しの置き場は `docs/contracts/emumet-signing-api/`。モック側の適合試験は ShuttlePub repo の別単位。ドメイン移転・運営者の一括移行は含めない。
 
@@ -36,8 +36,8 @@ ShuttlePub が Profile として配送するための署名 API `POST /internal/
 ## Verification
 
 - DB を使う試験は `DATABASE_URL` を設定し、passed 件数・failed 0・ignored 0 を示す。application・server の DB 試験は専用 job (skip 0 件を検査) で CI に載せる。
-- 契約の写しは `diff -r` で host の基準 commit と同一を示し、写しの単体で `fixtures/tools/run.sh` (`--mutations` も) が失敗 0。適合試験の対象にした case と対象外にした case (送り手側の規則) を別々に列挙する。
-- 署名ベクトルの導出一致、一時鍵での OpenSSL と aws-lc-rs の相互検証。認可の表の全行。事前計測と負荷試験の条件と値。
+- 契約の写しは `diff -r` で host の基準 commit と同一を示し、写しの単体で `fixtures/tools/run.sh` (`--mutations` も) が失敗 0。適合試験は check 単位で、対象にした check と対象外にした check (送り手側の規則) を case の ID と件数で別々に列挙する (problem-body は trigger_case を実装に通し、title/detail の文言と sender.action は要求しない)。
+- 署名ベクトルの導出一致、一時鍵での OpenSSL と aws-lc-rs の相互検証。認可の表の全行と署名 API 側の性質テスト。負荷試験の条件と値。
 - 同意フローの通し試験・ShuttlePub モックの適合・連合 E2E・本番公開前の QA は範囲外で、合格に数えない。
 - `cargo fmt --check`、`cargo clippy`、`cargo test`、`git diff --check`。
 
@@ -45,7 +45,7 @@ ShuttlePub が Profile として配送するための署名 API `POST /internal/
 
 - 契約 11 章 O-01〜O-15: 確定値を置かない。暫定の挙動は PR に「暫定・O-xx 未決」と書き、契約・fixture・試験に固定しない。決定が要る点は親に戻す。
 - 開いている通報が参照する台帳の行を保持する例外の参照の表現 (Q18): 記録にない。決まるまで期限切れの削除を有効にしない (推奨・記録にない)。
-- 事前計測の『現行の経路』の読み (K2 後か基準版か)、新経路を `openapi.json` に載せるか、JWKS の初回取得が失敗するときの応答 (Q9 の確認 2)、拒否の事象行の link ごとの上限と行の大きさ・集計の書き込み間隔 (Q18)、domain block を inbox の host で判定する近似 (Q14)、`profile_links` の列が先に `main` に無い場合の試験の用意の仕方。
+- 計測の割当 (Q20 末尾の合意: ① 実施済みのマイクロベンチ、② revision 整合性単位の p99 比較、③ 署名 API の負荷試験) に合意にない追加の再測定を足す場合は推奨 (記録にない)。fixture の状態を実装に写す方法 ((a) 実 DB への INSERT の試験と (b) 固定 fixture を通す試験用の状態注入) は推奨 (記録にない)。新経路を `openapi.json` に載せるか、JWKS の初回取得が失敗するときの応答 (Q9 の確認 2)、拒否の事象行の link ごとの上限と行の大きさ・集計の書き込み間隔 (Q18)、domain block を inbox の host で判定する近似 (Q14)、`profile_links` の列が先に `main` に無い場合の試験の用意の仕方。
 - SLO に届かない場合の逃げ道 (バッチの上限を下げる、台帳の書き込みを 1 要求 1 文にまとめる。台帳の非同期化は不可) は、そのときユーザーに確認する (Q20)。
 
 ## Knowledge Maintenance (G461)
