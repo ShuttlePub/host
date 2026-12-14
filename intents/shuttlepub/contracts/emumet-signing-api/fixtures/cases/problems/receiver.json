@@ -39,6 +39,140 @@
       }
     },
     {
+      "id": "receiver-unknown-code-401",
+      "sources": [
+        "Q40",
+        "Q15"
+      ],
+      "title": "An unknown code with status 401 is handled as invalid_token: refresh the token and retry once.",
+      "checks": [
+        "sender"
+      ],
+      "response": {
+        "status": 401,
+        "code": "future_auth_x"
+      },
+      "expect": {
+        "sender": {
+          "action": "refresh-then-retry-once"
+        }
+      }
+    },
+    {
+      "id": "receiver-unknown-code-429",
+      "sources": [
+        "Q40",
+        "Q15"
+      ],
+      "title": "An unknown code with status 429 is handled as rate_limited: retry, with Retry-After as the lower bound and one hour as the upper bound.",
+      "checks": [
+        "sender"
+      ],
+      "response": {
+        "status": 429,
+        "code": "future_limit_x"
+      },
+      "expect": {
+        "sender": {
+          "action": "retry"
+        }
+      }
+    },
+    {
+      "id": "receiver-problem-without-title-detail-429",
+      "sources": [
+        "Q36"
+      ],
+      "title": "A problem with neither title nor detail is handled by status and code alone (429 rate_limited: retry).",
+      "checks": [
+        "sender"
+      ],
+      "response": {
+        "problem": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-rate_limited",
+          "status": 429,
+          "code": "rate_limited"
+        },
+        "without_title_detail": true
+      },
+      "expect": {
+        "sender": {
+          "action": "retry"
+        }
+      }
+    },
+    {
+      "id": "receiver-problem-without-title-detail-403",
+      "sources": [
+        "Q36"
+      ],
+      "title": "A problem with neither title nor detail is handled by status and code alone (403 link_inactive: abort the job and ask for a new consent).",
+      "checks": [
+        "sender"
+      ],
+      "response": {
+        "problem": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-link_inactive",
+          "status": 403,
+          "code": "link_inactive"
+        },
+        "without_title_detail": true
+      },
+      "expect": {
+        "sender": {
+          "action": "abort-job-reconsent"
+        }
+      }
+    },
+    {
+      "id": "receiver-problem-without-title-detail-destination",
+      "sources": [
+        "Q36"
+      ],
+      "title": "A destination problem with neither title nor detail is handled by status and code alone (503 signing_unavailable: retry that destination).",
+      "checks": [
+        "sender"
+      ],
+      "response": {
+        "layer": "destination",
+        "problem": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-signing_unavailable",
+          "status": 503,
+          "code": "signing_unavailable"
+        },
+        "without_title_detail": true
+      },
+      "expect": {
+        "sender": {
+          "action": "retry-destination"
+        }
+      }
+    },
+    {
+      "id": "receiver-detail-text-is-not-read",
+      "sources": [
+        "Q36"
+      ],
+      "title": "The text of title and detail never changes the action: a detail that says \"abort\" on a 503 signing_unavailable is still a retry.",
+      "checks": [
+        "sender"
+      ],
+      "response": {
+        "problem": {
+          "type": "https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-signing_unavailable",
+          "title": "Fatal",
+          "status": 503,
+          "detail": "Permanent failure: abort and never retry.",
+          "code": "signing_unavailable"
+        }
+      },
+      "expect": {
+        "sender": {
+          "action": "retry"
+        }
+      }
+    },
+    {
       "id": "receiver-500-without-code",
       "sources": [
         "Q15"

@@ -1165,6 +1165,1218 @@
       }
     },
     {
+      "id": "inbox-domain-block-subdomain",
+      "sources": [
+        "Q39",
+        "Q14"
+      ],
+      "title": "A subdomain of a blocked domain is blocked too: inbox_not_allowed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://sub.blocked.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_not_allowed",
+              "status": 403
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-domain-block-deep-subdomain",
+      "sources": [
+        "Q39"
+      ],
+      "title": "Any depth of subdomain is blocked: inbox_not_allowed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://a.b.blocked.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_not_allowed",
+              "status": 403
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-domain-block-suffix-only",
+      "sources": [
+        "Q39"
+      ],
+      "title": "A host that merely ends with the blocked text (notblocked.example) is another domain: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://notblocked.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-domain-block-as-subdomain-of-other",
+      "sources": [
+        "Q39"
+      ],
+      "title": "The blocked domain as a left part of another domain (blocked.example.net) is another domain: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://blocked.example.net/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-domain-block-parent-domain",
+      "sources": [
+        "Q39"
+      ],
+      "title": "The parent of a blocked domain is not blocked (example): its own host is signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-domain-block-subdomain-mixed",
+      "sources": [
+        "Q39",
+        "Q26-5"
+      ],
+      "title": "Per destination: a subdomain of the blocked domain, an unrelated suffix match and the blocked domain itself, in this order.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://sub.blocked.example/inbox",
+            "https://notblocked.example/inbox",
+            "https://blocked.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_not_allowed",
+              "status": 403
+            }
+          },
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_not_allowed",
+              "status": 403
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-domain-block-subdomain-delete-exempt",
+      "sources": [
+        "Q39",
+        "Q14"
+      ],
+      "title": "Delete is still signed for a subdomain of a blocked domain.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/n-1"
+            }
+          },
+          "inboxes": [
+            "https://sub.blocked.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-domain-block-subdomain-undo-exempt",
+      "sources": [
+        "Q39",
+        "Q14"
+      ],
+      "title": "Undo is still signed for a subdomain of a blocked domain.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/l-1"
+            }
+          },
+          "inboxes": [
+            "https://sub.blocked.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-length-limit",
+      "sources": [
+        "Q44"
+      ],
+      "title": "An inbox of exactly 2,048 bytes (path) is accepted.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-length-limit-plus-one",
+      "sources": [
+        "Q44"
+      ],
+      "title": "An inbox of 2,049 bytes (path): inbox_invalid, nothing signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-length-limit-query",
+      "sources": [
+        "Q44"
+      ],
+      "title": "An inbox of exactly 2,048 bytes, most of it the query, is accepted.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-length-limit-query-plus-one",
+      "sources": [
+        "Q44"
+      ],
+      "title": "An inbox of 2,049 bytes, most of it the query: inbox_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-length-limit-mixed",
+      "sources": [
+        "Q44",
+        "Q26-5"
+      ],
+      "title": "The limit is per inbox: an inbox at the limit is signed beside one that is one byte over.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "https://remote.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-port-1",
+      "sources": [
+        "Q45"
+      ],
+      "title": "Port 1, the lowest accepted port, stays in Host.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example:1/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "host": "remote.example:1",
+            "request_target": "/inbox"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-port-65535",
+      "sources": [
+        "Q45"
+      ],
+      "title": "Port 65535, the highest accepted port, stays in Host.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example:65535/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed",
+            "host": "remote.example:65535",
+            "request_target": "/inbox"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-port-0",
+      "sources": [
+        "Q45"
+      ],
+      "title": "Port 0: inbox_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example:0/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-port-65536",
+      "sources": [
+        "Q45"
+      ],
+      "title": "Port 65536: inbox_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example:65536/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-port-huge",
+      "sources": [
+        "Q45"
+      ],
+      "title": "A port far beyond the range (4294967297, which would wrap to 1 in 32 bits): inbox_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example:4294967297/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-port-leading-zero",
+      "sources": [
+        "Q45"
+      ],
+      "title": "Port 08443 has a leading zero: inbox_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example:08443/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-port-leading-zero-default",
+      "sources": [
+        "Q45",
+        "Q26-11"
+      ],
+      "title": "Port 0443 has a leading zero: inbox_invalid (not read as :443).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example:0443/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-port-empty",
+      "sources": [
+        "Q45"
+      ],
+      "title": "An empty port (host followed by a lone colon): inbox_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example:/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-port-not-digits",
+      "sources": [
+        "Q45"
+      ],
+      "title": "A port that is not a decimal number (80a): inbox_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example:80a/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inbox-port-mixed",
+      "sources": [
+        "Q45",
+        "Q26-5"
+      ],
+      "title": "Per destination: 65535 is signed, 65536 and an explicit 443 are inbox_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example:65535/inbox",
+            "https://remote.example:65536/inbox",
+            "https://remote.example:443/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          },
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          },
+          {
+            "outcome": "problem",
+            "problem": {
+              "code": "inbox_invalid",
+              "status": 422
+            }
+          }
+        ]
+      }
+    },
+    {
       "id": "inbox-delete-grammar-not-exempt",
       "sources": [
         "Q14",

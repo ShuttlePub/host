@@ -5,7 +5,8 @@
       "sources": [
         "Q26-1",
         "Q6a",
-        "Q13"
+        "Q13",
+        "Q46"
       ],
       "title": "POST /internal/emumet/sign with a Bearer token and application/json; no link or Profile id in the path or the outer request.",
       "checks": [
@@ -885,6 +886,568 @@
           "violation": "shape"
         },
         "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-duplicate-member-top",
+      "sources": [
+        "Q42"
+      ],
+      "title": "The Activity has the member id twice (top level): 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "{\"type\":\"Create\",\"id\":\"https://emumet.example/objects/lnk_7f3a/c-n-1\",\"actor\":\"https://emumet.example/profiles/alice\",\"id\":\"https://emumet.example/objects/lnk_7f3a/c-n-2\",\"object\":{\"type\":\"Note\",\"id\":\"https://emumet.example/objects/lnk_7f3a/n-1\",\"attributedTo\":\"https://emumet.example/profiles/alice\",\"content\":\"x\"}}",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-duplicate-member-nested",
+      "sources": [
+        "Q42"
+      ],
+      "title": "The Note has the member content twice (one level down): 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "{\"type\":\"Create\",\"id\":\"https://emumet.example/objects/lnk_7f3a/c-n-1\",\"actor\":\"https://emumet.example/profiles/alice\",\"object\":{\"type\":\"Note\",\"id\":\"https://emumet.example/objects/lnk_7f3a/n-1\",\"attributedTo\":\"https://emumet.example/profiles/alice\",\"content\":\"x\",\"content\":\"y\"}}",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-duplicate-member-deep",
+      "sources": [
+        "Q42"
+      ],
+      "title": "A duplicate inside a member that Emumet does not otherwise read (three levels down): 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "{\"type\":\"Create\",\"id\":\"https://emumet.example/objects/lnk_7f3a/c-n-1\",\"actor\":\"https://emumet.example/profiles/alice\",\"object\":{\"type\":\"Note\",\"id\":\"https://emumet.example/objects/lnk_7f3a/n-1\",\"attributedTo\":\"https://emumet.example/profiles/alice\",\"content\":\"x\",\"extra\":{\"a\":{\"k\":1,\"k\":2}}}}",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-duplicate-member-in-array",
+      "sources": [
+        "Q42"
+      ],
+      "title": "A duplicate inside an object that is an array element: 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "{\"type\":\"Create\",\"id\":\"https://emumet.example/objects/lnk_7f3a/c-n-1\",\"actor\":\"https://emumet.example/profiles/alice\",\"object\":{\"type\":\"Note\",\"id\":\"https://emumet.example/objects/lnk_7f3a/n-1\",\"attributedTo\":\"https://emumet.example/profiles/alice\",\"content\":\"x\",\"tag\":[{\"name\":\"a\"},{\"name\":\"b\",\"name\":\"c\"}]}}",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-duplicate-member-escaped",
+      "sources": [
+        "Q42"
+      ],
+      "title": "The same member name written once plainly and once with a \\u escape (id and \\u0069d): the decoded names are equal, so it is a duplicate: 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "{\"type\":\"Create\",\"id\":\"https://emumet.example/objects/lnk_7f3a/c-n-1\",\"actor\":\"https://emumet.example/profiles/alice\",\"\\u0069d\":\"https://emumet.example/objects/lnk_7f3a/c-n-2\",\"object\":{\"type\":\"Note\",\"id\":\"https://emumet.example/objects/lnk_7f3a/n-1\",\"attributedTo\":\"https://emumet.example/profiles/alice\",\"content\":\"x\"}}",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-duplicate-member-type-hidden",
+      "sources": [
+        "Q42"
+      ],
+      "title": "A second type member that would change what a receiver reads (Create, then Like): 400 invalid_request, not 422 type_not_allowed or a signature.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "{\"type\":\"Create\",\"type\":\"Like\",\"id\":\"https://emumet.example/objects/lnk_7f3a/c-n-1\",\"actor\":\"https://emumet.example/profiles/alice\",\"object\":{\"type\":\"Note\",\"id\":\"https://emumet.example/objects/lnk_7f3a/n-1\",\"attributedTo\":\"https://emumet.example/profiles/alice\",\"content\":\"x\"}}",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-body-same-name-in-different-objects",
+      "sources": [
+        "Q42"
+      ],
+      "title": "The same member name in different objects (type in the Activity and in the Note, name in two array elements) is not a duplicate: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": "{\"type\":\"Create\",\"id\":\"https://emumet.example/objects/lnk_7f3a/c-n-1\",\"actor\":\"https://emumet.example/profiles/alice\",\"object\":{\"type\":\"Note\",\"id\":\"https://emumet.example/objects/lnk_7f3a/n-1\",\"attributedTo\":\"https://emumet.example/profiles/alice\",\"content\":\"こんにちは\",\"tag\":[{\"name\":\"a\"},{\"name\":\"b\"}]}}",
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "wire-outer-link-id",
+      "sources": [
+        "Q46",
+        "Q26-1"
+      ],
+      "title": "The outer request carries link_id: 400 invalid_request (identifiers come from the token only).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ],
+          "link_id": "lnk_7f3a"
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-outer-profile-actor",
+      "sources": [
+        "Q46",
+        "Q26-1"
+      ],
+      "title": "The outer request carries profile_actor: 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ],
+          "profile_actor": "https://emumet.example/profiles/alice"
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-outer-link-id-and-profile-actor",
+      "sources": [
+        "Q46",
+        "Q26-1"
+      ],
+      "title": "The outer request carries both identifiers, matching the token: still 400 invalid_request.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ],
+          "link_id": "lnk_7f3a",
+          "profile_actor": "https://emumet.example/profiles/alice"
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 400
+        },
+        "problem": {
+          "code": "invalid_request"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "wire-outer-unknown-member",
+      "sources": [
+        "Q46"
+      ],
+      "title": "An unknown member of the outer request is ignored: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ],
+          "trace": "abc"
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "wire-outer-unknown-members-link-profile",
+      "sources": [
+        "Q46"
+      ],
+      "title": "The names link and profile are not the forbidden identifiers: unknown members are ignored and the request is signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ],
+          "link": "x",
+          "profile": {
+            "name": "y"
+          }
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "wire-outer-unknown-member-with-scheme",
+      "sources": [
+        "Q46",
+        "Q12"
+      ],
+      "title": "Unknown members beside a supported scheme are ignored: signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ],
+          "scheme": "cavage-rsa-sha256",
+          "future_option": [
+            1,
+            2
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
       }
     }
   ]

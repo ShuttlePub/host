@@ -135,7 +135,17 @@ function materialize(c) {
   if (rq.outer_text !== undefined) { const b = Buffer.from(rq.outer_text, 'utf8'); return { received: b.length, expanded: b.length, outer: b, gzip: false }; }
   if (rq.outer !== undefined) {
     const b = Buffer.from(JSON.stringify(expandMarkers(rq.outer)), 'utf8');
-    if (rq.http?.content_encoding === 'gzip') { const gz = L.gzipStored(b); return { received: gz.length, expanded: b.length, outer: b, gzip: true, gz }; }
+    const enc = rq.http?.content_encoding;
+    if (enc === 'deflate' || enc === 'br') { const z = enc === 'deflate' ? zlib.deflateSync(b) : zlib.brotliCompressSync(b); return { received: z.length, expanded: b.length, outer: b, gzip: false, other: z }; }
+    if (enc === 'gzip' && rq.http.gzip_corruption) {
+      const good = L.gzipStored(b);
+      const bad = rq.http.gzip_corruption === 'truncated' ? good.subarray(0, good.length - 12) : rq.http.gzip_corruption === 'bad-crc' ? Buffer.concat([good.subarray(0, good.length - 8), Buffer.from(good.subarray(good.length - 8).map((v, i) => (i === 0 ? v ^ 0xff : v)))]) : rq.http.gzip_corruption === 'not-gzip' ? b : null;
+      if (!bad) throw new Error('unknown gzip_corruption');
+      let ok = true; try { zlib.gunzipSync(bad); } catch { ok = false; }
+      if (ok) throw new Error('the corrupted gzip stream still decodes');
+      return { received: bad.length, expanded: b.length, outer: b, gzip: true, gz: bad, corrupt: true };
+    }
+    if (enc === 'gzip') { const gz = L.gzipStored(b); return { received: gz.length, expanded: b.length, outer: b, gzip: true, gz }; }
     return { received: b.length, expanded: b.length, outer: b, gzip: false };
   }
   return null;
@@ -151,7 +161,11 @@ function prepare(c) {
   ctx.auth = auth;
   ctx.tokenName = auth.startsWith('token:') ? auth.slice(6) : null;
   ctx.token = ctx.tokenName ? tokenByName.get(ctx.tokenName) : null;
-  if (m) {
+  const hh = c.request?.http ?? {};
+  if (hh.content_type !== undefined && hh.content_type !== 'application/json') ctx.headerViolation = 'content-type';
+  else if (hh.content_encoding !== undefined && hh.content_encoding !== 'gzip') ctx.headerViolation = 'content-encoding';
+  else if (m?.corrupt) ctx.headerViolation = 'gzip-corrupt';
+  if (m && !ctx.headerViolation) {
     const dec = L.decodeOuter(m.outer);
     ctx.dec = dec;
     ctx.outerJson = dec.json;
@@ -170,8 +184,10 @@ function prepare(c) {
 const whole = (code, extra = {}) => ({ code, status: L.problemRow('request', code)?.[2], ...extra });
 function sliceOuter(x, schemaRes) {
   if (!x.m) return null;
+  if (x.headerViolation) return whole('invalid_request', { reason: x.headerViolation }); // Q41: an unreadable request is 400 invalid_request
   if (x.dec.error === 'outer-not-json') return whole('invalid_request');
-  if (x.dec.error === 'outer-not-utf8') return { code: '*', status: 400 };
+  if (x.dec.error === 'outer-not-utf8') return whole('invalid_request');
+  if (x.outerJson && typeof x.outerJson === 'object' && !Array.isArray(x.outerJson) && ('link_id' in x.outerJson || 'profile_actor' in x.outerJson)) return whole('invalid_request', { reason: 'identifier-in-request' }); // Q46; other unknown members are ignored
   if (x.dec.error === 'body-not-encodable-as-utf8') return whole('invalid_request', { reason: 'body-not-utf8' }); // Q28
   if (schemaRes === undefined) return null;
   return schemaRes === true ? null : whole('invalid_request', { schemaErrors: schemaRes });
@@ -181,7 +197,6 @@ function sliceJwt(x) {
   if (x.auth.startsWith('raw:')) return whole('invalid_token');
   if (!x.token) throw new Error(`unknown token ${x.tokenName}`);
   const v = L.verifyJwt(x.token.token, jwks, { nowMs: x.nowMs, issuer: x.pre.issuer, audience: x.pre.audience });
-  if (v.verdict === 'rejected') return { code: '*', cls: '4xx', open: 'O-11', reason: v.reason }; // refused, classification not recorded
   return v.verdict === 'valid' ? null : whole(v.verdict, { reason: v.reason });
 }
 const claimsOf = (x) => {
@@ -192,6 +207,7 @@ const claimsOf = (x) => {
 function sliceActivity(x, actSchema) {
   if (!x.dec?.bodyBytes) return null;
   if (!x.activityParsed || x.activity === null || typeof x.activity !== 'object' || Array.isArray(x.activity)) return whole('invalid_request', { reason: 'body-not-json-object' }); // Q27: not JSON or not an object is 400, never 422
+  if (L.duplicateMemberName(x.dec.bodyBytes.toString('utf8')) !== undefined) return whole('invalid_request', { reason: 'duplicate-member-name' }); // Q42: at any depth
   const a = x.activity;
   if (typeof a.type === 'string' && !L.ALLOWED_TYPES.includes(a.type)) return whole('type_not_allowed', { violation: 'type' });
   if (actSchema !== undefined && actSchema !== true) return whole('activity_invalid', { violation: 'shape', schemaErrors: actSchema });
@@ -248,7 +264,8 @@ function destPredict(x, i, inbox) {
   if (!p.ok) hits.push({ code: 'inbox_invalid', reason: p.reason });
   else {
     const type = activityType(x);
-    if (x.pre.domain_blocks.includes(hostOf(p.host)) && type !== 'Delete' && type !== 'Undo') hits.push({ code: 'inbox_not_allowed' });
+    const hn = hostOf(p.host);
+    if (x.pre.domain_blocks.some((b) => hn === b || hn.endsWith(`.${b}`)) && type !== 'Delete' && type !== 'Undo') hits.push({ code: 'inbox_not_allowed' }); // Q39: the domain and its subdomains, never a mere suffix
   }
   if (x.scheme !== undefined && x.scheme !== 'cavage-rsa-sha256') hits.push({ code: 'scheme_not_supported' });
   const want = x.scheme ?? 'cavage-rsa-sha256';
@@ -273,7 +290,9 @@ function matchWhole(pred, ex, where) {
   if (pred.violation && p?.violation !== undefined) T('api', `${where} violation`, p?.violation === pred.violation, `expected ${p?.violation}, derived ${pred.violation}`);
   const h = ex.http?.headers ?? {};
   if (pred.code === 'invalid_token') T('api', `${where} WWW-Authenticate`, h['WWW-Authenticate'] === 'Bearer error="invalid_token"');
-  if (pred.retryAfterRequired || pred.code === 'signing_unavailable') T('api', `${where} Retry-After present and not empty`, typeof h['Retry-After'] === 'string' && h['Retry-After'].trim() !== '');
+  if (pred.code === 'signing_unavailable') T('api', `${where} Retry-After is a positive decimal integer (Q38)`, h['Retry-After'] === 'positive-integer');
+  else if (pred.retryAfterRequired) T('api', `${where} Retry-After present and not empty`, typeof h['Retry-After'] === 'string' && h['Retry-After'].trim() !== '');
+  if (h['Retry-After'] !== undefined && h['Retry-After'] !== 'positive-integer') T('api', `${where} a literal Retry-After is a positive decimal integer`, /^[1-9][0-9]*$/.test(h['Retry-After']), h['Retry-After']);
   if (pred.retryAfter !== undefined) T('api', `${where} Retry-After value`, h['Retry-After'] === String(pred.retryAfter), `expected ${h['Retry-After']}, derived ${pred.retryAfter}`);
   return ok;
 }
@@ -290,10 +309,9 @@ function runApi(x, outerSchema, actSchema) {
   T('api', `${w}: at most one whole-request violation`, hits.length <= 1, hits.map(([n, p]) => `${n}:${p.code}`).join(' '));
   const lint = c.request?.http;
   if (lint) {
-    T('api', `${w}: endpoint`, lint.method === 'POST' && lint.path === '/internal/emumet/sign' && lint.content_type === 'application/json');
-  }
-  if (x.outerJson && typeof x.outerJson === 'object') {
-    for (const k of ['link_id', 'profile_actor', 'link', 'profile']) T('api', `${w}: no ${k} in the outer request`, !(k in x.outerJson));
+    T('api', `${w}: endpoint`, lint.method === 'POST' && lint.path === '/internal/emumet/sign');
+    T('api', `${w}: Content-Type is application/json unless the case tests another one`, lint.content_type === 'application/json' || x.headerViolation === 'content-type');
+    T('api', `${w}: Content-Encoding is absent or gzip unless the case tests another one`, lint.content_encoding === undefined || lint.content_encoding === 'gzip' || x.headerViolation === 'content-encoding');
   }
   if (hits.length) {
     const pred = hits[0][1];
@@ -304,7 +322,7 @@ function runApi(x, outerSchema, actSchema) {
   T('api', `${w}: no whole problem expected`, ex.problem === undefined);
   T('api', `${w}: a case without a whole problem states its results`, Array.isArray(ex.results));
   if (!ex.results) return;
-  T('api', `${w}: http 200`, (ex.http?.status ?? 200) === 200);
+  T('api', `${w}: http 200 is stated`, ex.http?.status === 200);
   const n = x.inboxes?.length ?? 0;
   T('api', `${w}: results.length == inboxes.length`, ex.results.length === n, `${ex.results.length} vs ${n}`);
   ex.results.forEach((er, i) => {
@@ -353,6 +371,9 @@ function groupSchemas() {
   const resp = readJson(join(FX, 'schemas', 'response.schema.json'));
   const prob = readJson(join(FX, 'schemas', 'problem.schema.json'));
   T(g, 'response.$defs.problem equals problem.schema.json', eq({ ...resp.$defs.problem }, { type: prob.type, required: prob.required, properties: prob.properties }));
+  T(g, 'problem.schema.json requires title and detail (Q36)', ['title', 'detail', 'type', 'status', 'code'].every((k) => prob.required.includes(k)));
+  T(g, 'response.schema.json requires the four header names exactly spelled (Q37)', eq(resp.$defs.signed.properties.headers.required, ['Content-Type', 'Date', 'Digest', 'Signature']));
+  T(g, 'response.schema.json fixes valid_until to the Z spelling (Q29)', /Z\$$/.test(resp.$defs.signed.properties.valid_until.pattern) && !resp.$defs.signed.properties.valid_until.pattern.includes('+00:00'));
   const act = readFileSync(join(FX, 'schemas', 'activity.schema.json'), 'utf8');
   T(g, 'no version member in any schema', !/"version"/.test(readFileSync(join(FX, 'schemas', 'request.schema.json'), 'utf8')));
   T(g, 'activity.schema.json lists all seven types', L.ALLOWED_TYPES.every((t) => act.includes(`"${t}"`)));
@@ -453,10 +474,19 @@ function groupDispatch() {
       T(g, `${c.id}: received spellings include the +00:00 form`, Array.isArray(rv) && rv.some((r) => /\+00:00$/.test(r)));
       for (const r of Array.isArray(rv) ? rv : []) T(g, `${c.id}: received ${r} is read as ${vu}`, L.parseUtcSeconds(r) === L.parseUtcSeconds(vu), String(L.parseUtcSeconds(r)));
     }
+    // Q37: Emumet writes exactly these header names; a receiver finds them whatever the case
+    if (d.received_headers !== undefined) {
+      const CANON = ['Content-Type', 'Date', 'Digest', 'Signature'];
+      T(g, `${c.id}: Emumet's header names are exactly ${CANON.join(', ')}`, eq(c.expect.header_names, CANON));
+      const lower = new Map(Object.entries(d.received_headers).map(([k, v]) => [k.toLowerCase(), v]));
+      T(g, `${c.id}: a case-insensitive lookup finds all four headers once`, Object.keys(d.received_headers).length === 4 && CANON.every((n) => lower.has(n.toLowerCase())));
+      T(g, `${c.id}: the received spelling differs from Emumet's`, !eq(Object.keys(d.received_headers).sort(), [...CANON].sort()));
+    }
     const now = date + d.start_offset_s * 1000;
     const action = now >= L.parseUtcSeconds(vu) ? 're-request' : 'send';
     T(g, `${c.id}: action ${c.expect.dispatch}`, action === c.expect.dispatch, `derived ${action}`);
   }
+  T(g, 'a dispatch case reads headers whose names differ in case from Emumet\'s', cases.some((k) => k.checks.includes('dispatch') && k.request.dispatch.received_headers !== undefined));
   T(g, 'at least one dispatch case lists both received spellings of valid_until', cases.some((k) => k.checks.includes('dispatch') && Array.isArray(k.request.dispatch.received_valid_until) && k.request.dispatch.received_valid_until.some((r) => /Z$/.test(r)) && k.request.dispatch.received_valid_until.some((r) => /\+00:00$/.test(r))));
 }
 
@@ -467,6 +497,12 @@ function groupSender() {
     if (!r && c.expect.body) {
       const b = c.expect.body;
       r = b.results ? { status: b.results[0].problem.status, code: b.results[0].problem.code, layer: 'destination' } : { status: b.status, code: b.code, layer: 'request' };
+    }
+    if (r?.problem) {
+      // Q36: the receiver acts on status and code only; title and detail may be absent and their text never matters
+      const p = r.problem;
+      if (r.without_title_detail) T(g, `${c.id}: the problem has neither title nor detail`, !('title' in p) && !('detail' in p));
+      r = { status: p.status, code: p.code, layer: r.layer ?? 'request' };
     }
     if (!r) r = { status: c.expect.http?.status, code: c.expect.problem?.code, layer: 'request' };
     const a = r.timeout ? 'retry' : L.senderAction({ status: r.status, code: r.code, layer: r.layer ?? 'request' });
@@ -510,6 +546,8 @@ function groupProblemBody() {
     T(g, `${c.id}: (${layer}, ${p.code}) is in the table`, !!row);
     T(g, `${c.id}: status ${p.status}`, row?.[2] === p.status);
     T(g, `${c.id}: type URI`, p.type === `${L.PROBLEM_TYPE_BASE}${p.code}`);
+    if (!b.results && (p.status === 429 || p.status === 503)) T(g, `${c.id}: a ${p.status} example carries Retry-After as a positive decimal integer (Q38)`, /^[1-9][0-9]*$/.test(c.expect.http.headers?.['Retry-After'] ?? '') || c.expect.http.headers?.['Retry-After'] === 'positive-integer');
+    T(g, `${c.id}: title and detail are present (Q36)`, typeof p.title === 'string' && p.title !== '' && typeof p.detail === 'string' && p.detail !== '');
     T(g, `${c.id}: body.status == http status (whole problems)`, b.results ? true : c.expect.http.status === p.status);
     T(g, `${c.id}: content type`, b.results ? c.expect.http.content_type === 'application/json' : c.expect.http.content_type === 'application/problem+json');
     if (b.results) {
@@ -596,7 +634,7 @@ function groupJwt() {
     T(g, `${t.name}: same verdict with the real clock`, real.verdict === t.verdict, real.verdict);
     T(g, `${t.name}: exp is far from any clock`, d.claims.exp > 4000000000 || d.claims.exp < 1000000000);
     T(g, `${t.name}: no origin claim anywhere`, !('origin' in d.claims) && !('origin' in (d.claims.ext ?? {})));
-    if (t.verdict === 'rejected') {
+    if (t.reason && t.verdict === 'invalid_token' && /^(ext-|scp-)/.test(t.reason)) {
       T(g, `${t.name}: malformed claims are really malformed (${t.reason})`, !!t.reason && (!(d.claims.ext && typeof d.claims.ext === 'object') || typeof d.claims.ext.link_id !== 'string' || !Array.isArray(d.claims.scp) || d.claims.scp.some((x) => typeof x !== 'string')));
       continue;
     }
@@ -652,8 +690,7 @@ function groupVectors() {
     T(g, `${id}: signing string (derived from the inputs)`, base.d.signingString === e.signing_string);
     T(g, `${id}: signing string has 3 LF and no trailing LF`, (e.signing_string.match(/\n/g) ?? []).length === 3 && !e.signing_string.endsWith('\n') && !e.signing_string.includes('\r'));
     T(g, `${id}: valid_until == Date + 60 s`, e.valid_until === L.validUntil(v.input.date) && e.result.valid_until === e.valid_until);
-    const hn = Object.keys(e.result.headers).map((h) => h.toLowerCase()).sort();
-    T(g, `${id}: headers are exactly content-type, date, digest, signature`, eq(hn, ['content-type', 'date', 'digest', 'signature']));
+    T(g, `${id}: headers are exactly Content-Type, Date, Digest, Signature (spelled so, Q37)`, eq(Object.keys(e.result.headers).sort(), ['Content-Type', 'Date', 'Digest', 'Signature']));
     T(g, `${id}: header values`, e.result.headers['Content-Type'] === 'application/activity+json' && e.result.headers.Date === v.input.date && e.result.headers.Digest === e.digest);
     T(g, `${id}: Signature header`, e.result.headers.Signature === L.signatureHeader(v.input.key_id, e.signature_b64));
     T(g, `${id}: scheme`, e.result.scheme === 'cavage-rsa-sha256' && e.result.key_id === v.input.key_id && e.result.inbox === v.input.inbox);
@@ -740,7 +777,7 @@ function groupHost() {
   const readme = readFileSync(join(UNIT, 'README.md'), 'utf8');
   const itv = readJson(join(HOST_ROOT, 'intents', 'emumet', 'interviews', 'signing-api.json'));
   const ids = itv.questions.map((q) => q.id);
-  T(g, `interview record has 43 answer ids`, ids.length === 43, String(ids.length));
+  T(g, `interview record has 55 answer ids`, ids.length === 55, String(ids.length));
   const expected = new Set(ids.filter((i) => i !== 'Q26'));
   for (let n = 1; n <= 18; n++) expected.add(`Q26-${n}`);
   const rows = new Map();
@@ -789,8 +826,10 @@ function groupSpecLint() {
   const heads = [...specText.matchAll(/^## (\d+)\. (.+)$/gm)].map((m) => +m[1]);
   T(g, 'spec.md has numbered sections 1..N in order', heads.length >= 10 && heads.every((n, i) => n === i + 1), heads.join(','));
   T(g, 'spec.md has an Open items section', /^## \d+\. Open items/m.test(specText));
-  for (const n of [5, 6, 7, 9, 11, 12, 13]) T(g, `Open item O-${String(n).padStart(2, '0')} is listed`, new RegExp(`^- \\*\\*O-${String(n).padStart(2, '0')}\\*\\*`, 'm').test(specText));
-  for (const n of [1, 2, 3, 4, 8, 10, 14, 15]) T(g, `O-${String(n).padStart(2, '0')} is decided and no longer listed`, !new RegExp(`^- \\*\\*O-${String(n).padStart(2, '0')}\\*\\*`, 'm').test(specText));
+  const sec11 = specText.slice(specText.search(/^## 11\. Open items/m));
+  T(g, 'section 11 states that there is no open item', /There are no open items/.test(sec11));
+  T(g, 'no section other than 11 refers to an open item', !/\(O-\d\d[,)]|is open\b|are open\b|open \(O-/.test(specText.slice(0, specText.length - sec11.length)));
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]) T(g, `O-${String(n).padStart(2, '0')} is decided and no longer listed`, !new RegExp(`^- \\*\\*O-${String(n).padStart(2, '0')}\\*\\*`, 'm').test(specText));
   for (let n = 1; n <= 18; n++) T(g, `spec.md cites Q26-${n}`, specText.includes(`Q26-${n}`));
   for (const k of ['1,048,576', '8,388,608', '60 seconds', 'cavage-rsa-sha256']) T(g, `spec.md states ${k}`, specText.includes(k));
   // relative links stay inside the unit

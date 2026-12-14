@@ -56,7 +56,7 @@ removed on every exit path.
   row (`exists: false` means that no row exists for the token's link; state, `trust_mode`, stored client id and origin), Profile and owner state, key rows, buckets, ledger, injected faults,
   the configured batch limit and byte limits, blocked domains. These are test inputs, not wire values. The
   batch limit 20 and the byte limits are therefore configuration of the test, not constants of any schema.
-- `request`: `http` (`authorization` is `none` or `token:<name from jwt/tokens.json>`), then one of `outer`
+- `request`: `http` (`authorization` is `none` or `token:<name from jwt/tokens.json>`; a case may set `content_type`, `content_encoding` (`gzip`, `deflate` or `br`; the body is encoded for real) and `gzip_corruption` (`truncated`, `bad-crc` or `not-gzip`) to test spec 4.3), then one of `outer`
   (JSON; a member `{"$activity": {...}}` becomes the JSON text of that Activity, `{"$generate": {count,
   template}}` becomes a list of strings), `outer_text` (the exact raw outer text) or `recipe` (a large input).
   Other forms: `dispatch`, `schedule`, `operation`, `trigger_case`, `issue`. Test-only members are never sent
@@ -71,8 +71,8 @@ Activity errors `violation`, a harness label); `results[]` (`outcome` `signed` o
 `retry_after`); `measure` (size relations `limit`, `limit+1`, `below`); `sender.action`; `body` (a complete
 problem example); `dispatch`; `valid_until`; `delays_s`.
 
-A header value `"present"` means: the header must be there and its value must not be empty; the value itself is not fixed.
-An `expect` of `{http: {status_class: "4xx"}, problem: {}}` means "refused in the 4xx class, the code is not recorded" (open items in spec section 11).
+A `Retry-After` value of `"positive-integer"` means: the header must be there and hold a decimal integer of at least 1 (spec 7.1, Q38); the value itself is not fixed. A literal value must be such an integer.
+The spec has no open item (section 11), so no case states only a status class: every refusal expects its status and code.
 
 ### Checks
 
@@ -80,8 +80,8 @@ An `expect` of `{http: {status_class: "4xx"}, problem: {}}` means "refused in th
 |---|---|
 | `api` | Runs independent slices on the case input: outer structure, token, Activity, batch, sizes, link and Profile state, stored client, injected faults, buckets, and per destination: inbox syntax and domain block, scheme, key choice. Each slice may predict one error. At most one request-level slice may predict an error (one violation per case) and the expectation must agree with it, including the status, the required `WWW-Authenticate` and `Retry-After`. It also checks result order, the echoed inbox and vector references. Bucket and ledger arithmetic is in `accounting`. A body that is not JSON, not an object, or not encodable as UTF-8 predicts 400 `invalid_request`; a JSON object that violates the Activity shape predicts 422. This is a consistency check of the fixtures, not a reference implementation of the service. |
 | `accounting` | Bucket deltas (also for a request that fails with 503 after the ledger or marker write failed: the buckets stay consumed, Q31), `Retry-After` rounding `max(1, ceil(seconds))`, ledger row created, updated or not written, deletion marker for Delete only. |
-| `dispatch` | `valid_until` = Date + 60 s: Emumet's own value (`expect.valid_until`) is compared as a string and must end in `Z` (Q29); each spelling in `request.dispatch.received_valid_until` (`Z` and `+00:00`) must read as the same instant; start of sending at or after it means ask again. |
-| `sender` | The sender action implied by status, code and layer, including unknown codes and timeouts. |
+| `dispatch` | `valid_until` = Date + 60 s: Emumet's own value (`expect.valid_until`) is compared as a string and must end in `Z` (Q29); each spelling in `request.dispatch.received_valid_until` (`Z` and `+00:00`) must read as the same instant; `request.dispatch.received_headers` (names in other letter case) must be found case-insensitively while `expect.header_names` is exactly `Content-Type`, `Date`, `Digest`, `Signature` (Q37); every dispatch case must state `expect.valid_until`; start of sending at or after it means ask again. |
+| `sender` | The sender action implied by status, code and layer, including unknown codes (also 401 and 429, Q40) and timeouts. `response.problem` gives a problem object; `without_title_detail` asserts that it has neither title nor detail (Q36). |
 | `schedule` | Retry delays: 30 s, doubling, 1 h cap, `Retry-After` as lower bound. |
 | `problem-body` | Complete problem examples against the schemas, the type URI with its anchor, the status table, and that the named trigger case really produces that code. |
 | `contract` | Index entries for document-level checks (anchors, copy unit, vectors, secrets, schemas, versions). |
@@ -119,7 +119,7 @@ temporary directory and never overwrite existing signed entries.
 tokens expire in 2100 and the expired one in 2000, so the verdict is the same with the fixed clock and with the
 real clock. Each entry repeats the decoded header and claims; the verifier checks that they match the token. The
 negative tokens differ from the valid one in one claim only, apart from the bad-signature token (one signature
-byte) and the unknown-key token. Four tokens (`ext-missing`, `ext-link-id-not-string`, `scp-string`, `scp-mixed-types`) carry malformed claims; their verdict is `rejected`: refused, classification open (spec O-11). Neither this key nor the Profile keys belong in any production trust setting.
+byte) and the unknown-key token. Four tokens (`ext-missing`, `ext-link-id-not-string`, `scp-string`, `scp-mixed-types`) carry malformed claims; their verdict is `invalid_token`, like any unusable token (spec 2.4, Q43); their `reason` names the defect. Neither this key nor the Profile keys belong in any production trust setting.
 
 ## Adding to the fixtures
 

@@ -413,7 +413,8 @@
       "id": "problem-signing-unavailable",
       "sources": [
         "Q15",
-        "Q26-4"
+        "Q26-4",
+        "Q38"
       ],
       "title": "Whole-request problem signing_unavailable: HTTP 503, application/problem+json, type URI with anchor, sender action retry.",
       "checks": [
@@ -428,7 +429,7 @@
           "status": 503,
           "content_type": "application/problem+json",
           "headers": {
-            "Retry-After": "present"
+            "Retry-After": "30"
           }
         },
         "body": {

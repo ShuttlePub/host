@@ -90,7 +90,7 @@ link: the owner's consent and an operator-registered client are enough. The safe
   a partial match (`emumet:signing`) is not a match.
 - `client_id`: the Hydra client.
 - `ext.link_id`: an opaque string. `ext.profile_actor`: the absolute actor URL of the Profile. `sub` is the
-  user and MUST NOT be used instead of the actor. A token whose `scp` is not an array of strings, or whose `ext` lacks a string `link_id` or `profile_actor`, cannot be used to sign: it is refused and nothing is signed; the code is open (O-11).
+  user and MUST NOT be used instead of the actor. A token whose `scp` is not an array of strings, or whose `ext` lacks a string `link_id` or `profile_actor`, cannot be used to sign: it is refused with 401 `invalid_token` and nothing is signed (Q43); the sender acts as for any `invalid_token` (7.1). The audit stays as in 8.4: `invalid_token` is only counted and no reason is recorded.
 - No origin claim exists. Reason: the stored origin is checked against the database on every request, so a claim
   adds nothing, and after a domain transfer (3.4) an old token would disagree with the database.
 - `exp`: must lie in the future.
@@ -205,7 +205,14 @@ substituted and no code of its own exists for this case.
 type, empty `inboxes`). The body bytes must be a JSON object. Body bytes that are not JSON, or that are JSON but
 not an object (an array, string, number, `true`, `false` or `null`), are 400 `invalid_request` as well (Q27), as
 is a body that cannot be encoded as UTF-8 (4.1). 422 `activity_invalid` is used only for a JSON object that was
-read and violates section 5. The request has no `link_id`, `profile_actor` or other identifier (2.1, Q26-1); a request that carries one does not conform. How other unknown members are treated is open (O-13).
+read and violates section 5.
+
+The outer object may carry members that this contract does not define: they are ignored (Q46). The exceptions are
+`link_id` and `profile_actor`, the names of the identifiers that a request never carries (2.1, Q26-1): a request
+with a member of either name, whatever its value, is 400 `invalid_request`. Only the top-level members of the outer
+object are looked at. In the body bytes, an object that has the same member name twice, at any depth, cannot be
+read uniquely: 400 `invalid_request` (Q42). Names are compared after JSON escapes are decoded (`"id"` and
+`"\u0069d"` are the same name). The same name in different objects is not a duplicate.
 
 **4.3 Compression and limits (Q13b, Q26-12).** `Content-Encoding: gzip` is optional. Two limits apply and an
 amount equal to the limit is accepted while one byte more is refused:
@@ -215,8 +222,10 @@ amount equal to the limit is accepted while one byte more is refused:
 - the outer request is at most 8,388,608 bytes. For a gzip request this applies to the received stream and,
   separately, to the expanded request: 413 `request_too_large`.
 
-Both limits count bytes, not characters. Unsupported or corrupt encodings and a wrong `Content-Type` are open
-(O-07). The outer request can be larger than the body bytes because the outer string may be escaped
+Both limits count bytes, not characters. Three further cases make the request unreadable and are 400
+`invalid_request` (Q41), with no code of their own: a `Content-Encoding` other than `gzip`; a corrupt gzip
+stream (truncated, wrong CRC-32 or not gzip data at all); a `Content-Type` other than `application/json`. A gzip
+request that expands beyond the limit stays 413 `request_too_large`. The outer request can be larger than the body bytes because the outer string may be escaped
 (`\uXXXX`) and may carry insignificant JSON whitespace.
 
 **4.4 Scheme (Q12, Q12b).** `scheme` applies to the whole request and may be omitted (default
@@ -254,16 +263,24 @@ of the following is 422 `activity_invalid`.
 Approval-based quoting (FEP-044f: QuoteRequest, Accept/Reject, deletion of a QuoteAuthorization) is not among the
 seven types and is out of scope; it is a separate candidate unit.
 
-**5.3 Namespace and identifiers (Q13, Q26-8, Q26-9, Q26-10).** `actor` MUST equal `ext.profile_actor`. The
+**5.3 Namespace and identifiers (Q13, Q26-8, Q26-9, Q26-10, Q35).** `actor` MUST equal `ext.profile_actor`. The
 Activity `id` MUST be `https://{emumet-origin}/objects/{link_id}/{local-id}` where `link_id` equals
 `ext.link_id`. The namespace of a link is the prefix `https://{emumet-origin}/objects/{link_id}/`. `local-id` is a
 single segment and its raw text, before any decoding, MUST match `[A-Za-z0-9._~-]+` (case sensitive); `.` and
-`..` are not allowed; empty, `/`, `%` (including a percent-encoded unreserved character) and any non-ASCII
-character are refused. No URL library may normalise the text first. Whether this grammar also applies to the ids of objects, of Delete targets and of Undo originals is open (O-05); the fixtures test it only on the Activity `id`.
+`..` are not allowed; empty, `/`, `\` (U+005C), `%` (including a percent-encoded unreserved character) and any
+non-ASCII character are refused. No URL library may normalise or decode the text first.
 
-**5.4 Namespace membership of referenced ids (Q26-9).** The `object.id` of a Create or Update, the target of a Delete and the original Activity of an Undo MUST lie inside the namespace of the link (5.3). An id outside it is refused with 422 `activity_invalid`, whatever the state of the link.
+The same rule applies to every other id that this contract reads (Q35): the `object.id` of a Create or Update, the
+target of a Delete (an id, or the `id` of a Tombstone) and the `id` of the original Activity of an Undo (an id, or an
+embedded Activity) MUST each be exactly `https://{emumet-origin}/objects/{link_id}/{local-id}` with a `local-id` as
+above. A violation is 422 `activity_invalid`. ShuttlePub builds the ids of Notes and the like as one segment as
+well.
 
-*Recommendation (not in the record) R-01, a verification choice and not part of the contract:* judge membership on the id resolved as a URL (for example with the WHATWG URL Standard parser) and not on the raw text prefix, so that a dot-segment cannot lead out of the namespace. The fixtures only use inputs whose membership is the same under any reasonable reading: another host, another link's namespace, or a dot-segment that plainly leads out of the namespace (`/objects/{link_id}/../{other-link}/...`). Inputs whose membership depends on the interpretation (percent-encoded characters such as `%2e%2e` or `%2F`, backslashes) are not decided here (O-05); the verifier refuses any id whose namespace membership it judges (an `object.id`, a Delete target or an Undo original) that contains `%` or `\` anywhere in the string and so no fixture uses one.
+**5.4 Namespace membership of referenced ids (Q26-9, Q35).** Membership in the namespace of a link is decided by a plain
+string prefix match on the raw text of the id against `https://{emumet-origin}/objects/{link_id}/`. Nothing is
+decoded, resolved or normalised, so `%2F`, `%2e%2e`, a backslash or a dot-segment never change the answer: an id
+that does not start with the prefix is outside the namespace, and an id that does but whose rest is not a
+`local-id` (5.3) is refused for that reason. Both are 422 `activity_invalid`, whatever the state of the link.
 
 ## 6. Destinations, signing and results
 
@@ -274,19 +291,24 @@ hold; each violation is a destination-level `inbox_invalid` and nothing is signe
 - The scheme is `https`. There is no userinfo and no fragment.
 - The host is lower case, in IDNA ASCII (punycode) form, has no trailing dot (it is not removed silently), and is
   not an IP literal or `localhost`.
-- The default port is omitted: an explicit `:443` is refused. Another port is kept.
+- The default port is omitted: an explicit `:443` is refused. Another port is kept and is a decimal number from 1 to
+  65535 written without a leading zero (Q45): `:0`, a number above 65535, a leading zero (`:08443`, `:0443`) and an
+  empty port (a lone `:`) are refused.
+- The inbox string is at most 2,048 bytes in UTF-8 (Q44); 2,049 bytes or more is refused.
 - The path is non-empty and has no dot-segment (`.` or `..`).
 - A query, if present, is non-empty; a lone `?` is refused. A non-empty query is kept exactly as sent: no
   reordering and no re-encoding.
-- Emumet's own host is allowed (delivery to local followers). A limit on the URL length exists (decided); its value and the accepted port range are open (O-12).
+- Emumet's own host is allowed (delivery to local followers).
 
 The host and request target are taken from the string as written: `Host` is the host plus `:port` for a
 non-default port, and the request target is the path followed by `?query` when a query exists.
 
 **6.2 Domain block (Q14).** An inbox whose host is blocked by the Profile is `inbox_not_allowed` for Create,
 Update, Like, EmojiReact and Announce (the destination is not signed and the sender stops sending there, not
-counting it as a failure). Delete and Undo are signed regardless, as clean-up. The matching rule beyond the same
-host is open (O-07).
+counting it as a failure). Delete and Undo are signed regardless, as clean-up. A host is blocked when it
+equals a blocked domain or ends with a dot followed by that domain, so subdomains are covered (Q39); a host that
+merely ends with the same letters (`notexample.com` for `example.com`) is another domain and is not blocked. The port
+is not part of the host.
 
 **6.3 Signing (Q12, Q12b, Q26-2, Q26-15).** For scheme `cavage-rsa-sha256` Emumet signs, for each destination,
 the POST that ShuttlePub will make to the inbox (not the call to this API). `digest` is
@@ -317,9 +339,10 @@ A signed result has:
 - `valid_until`: the `Date` time plus 60 seconds, written in UTC as RFC 3339 with whole seconds and always
   with the suffix `Z`, never `+00:00` (for example `2026-12-01T00:01:00Z`, Q29). A receiver MUST read both `Z`
   and `+00:00` as the same instant; tests of Emumet's output compare the string exactly;
-- `headers`: a JSON object from header names to strings, with exactly `Content-Type: application/activity+json`
-  (no parameter), `Date`, `Digest` and `Signature`. `Host` is not returned: the HTTP client derives it from the
-  inbox URL, which yields the signed value. Header names are compared case-insensitively (O-06).
+- `headers`: a JSON object from header names to strings, with exactly the names `Content-Type` (value `application/activity+json`,
+  no parameter), `Date`, `Digest` and `Signature`, always spelled so (Q37). `Host` is not returned: the HTTP client derives it from the
+  inbox URL, which yields the signed value. A receiver compares header names case-insensitively;
+  tests of Emumet's output compare the four names exactly.
 
 **6.5 Sender duties.** ShuttlePub POSTs the body bytes to the `inbox` string exactly as returned, with the
 returned `headers` added without interpretation or change. It does not store a returned signature for use in
@@ -335,8 +358,9 @@ Failures use RFC 9457. A request-level failure is an HTTP error response with me
 `application/problem+json`. A destination-level failure is an element `{inbox, problem}` of `results` inside an
 HTTP 200 answer, even when every destination fails. The `problem` has `type`, `title`, `status`, `detail` and the
 extension member `code`; `status` equals the HTTP status of a request-level problem and is the stated status for a
-destination problem. Whether `title` and `detail` are mandatory is open (O-06); their text is not a constant.
-Receivers MUST accept additional members.
+destination problem. Emumet always sends `title` and `detail` (Q36); their text is not a constant and `detail` never carries anything
+that must stay secret. A receiver works without them and never branches on their content: what it does follows from
+`status` and `code` only. Receivers MUST accept additional members.
 
 `type` is the URI `https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-<code>`
 (Q26-4) for both layers (7.5 provides the anchors); a client never fetches it in normal operation.
@@ -344,20 +368,20 @@ Receivers MUST accept additional members.
 ### 7.1 Request-level problems
 
 The answer carries no `results` and no signature. `Retry-After` is a server duty for every 429 and 503; 401
-carries `WWW-Authenticate: Bearer error="invalid_token"`. The format of the `Retry-After` value is open (O-06)
-except for 429.
+carries `WWW-Authenticate: Bearer error="invalid_token"`. The value of `Retry-After` is a decimal integer of at least 1, in
+seconds (Q38); an HTTP-date is not used.
 
 | Status | Code | Condition | Sender action |
 |---|---|---|---|
-| 400 | `invalid_request` | Not JSON, member missing or mistyped, `inboxes` empty (4.2); body bytes not JSON or not a JSON object (4.2); body that cannot be encoded as UTF-8 (4.1). | Abort. |
-| 401 | `invalid_token` | Token missing, expired, bad signature, `iss` or `aud` mismatch. | Refresh the token and retry once; if 401 again, abort. |
+| 400 | `invalid_request` | Not JSON, member missing or mistyped, `inboxes` empty, `link_id` or `profile_actor` present (4.2); body bytes not JSON or not a JSON object, or with a duplicate member name (4.2); body that cannot be encoded as UTF-8 (4.1); unsupported `Content-Encoding`, corrupt gzip or `Content-Type` other than `application/json` (4.3). | Abort. |
+| 401 | `invalid_token` | Token missing, expired, bad signature, `iss` or `aud` mismatch; a verified token whose `scp` is not an array of strings or whose `ext` lacks a string `link_id` or `profile_actor` (2.4). | Refresh the token and retry once; if 401 again, abort. |
 | 403 | `insufficient_scope` | No exact `emumet:sign` in `scp`. | Abort. |
 | 403 | `origin_mismatch` | The JWT `client_id` differs from the stored one (a setup problem). | Abort. |
 | 403 | `link_inactive` | A normal post on an unlinked or invalidated link, or on a link that is not a home link (3.1 step 4); any type, Delete and Undo included, when no link row exists (3.1 step 2, 3.2). | Abort the job for that link and require a new consent. |
 | 403 | `profile_unavailable` | A normal post while the Profile or owner is suspended or banned; no detail revealed. | Abort the job (it is not delivered after the suspension ends). |
 | 413 | `body_too_large` | Body bytes exceed 1,048,576 bytes. | Abort. |
 | 413 | `request_too_large` | The outer request exceeds 8,388,608 bytes as received or after expansion. | Abort. |
-| 422 | `activity_invalid` | Actor mismatch, id outside the namespace, bad local-id, shape violation, target outside the namespace. | Abort. |
+| 422 | `activity_invalid` | Actor mismatch, id outside the namespace, bad local-id (also in `object.id`, a Delete target and an Undo original, 5.3), shape violation, target outside the namespace. | Abort. |
 | 422 | `type_not_allowed` | Type outside the seven. | Abort. |
 | 422 | `too_many_inboxes` | More inboxes than the limit. | Abort and send again split into smaller requests. |
 | 422 | `duplicate_inbox` | An identical inbox string appears twice. | Abort (sender bug). |
@@ -385,8 +409,10 @@ not become an outer 503. The same code `signing_unavailable` exists on both laye
 ### 7.3 Receiver rules
 
 An unknown `code` is handled by its status class (Q15): 4xx abort, 5xx retry. A response that is not a problem document
-(500, 502, 504, a timeout) is retried without inventing a code. An unknown status of 401 or 429 combined with an
-unknown code is open (O-07).
+(500, 502, 504, a timeout) is retried without inventing a code. An unknown code with status 401 is handled as
+`invalid_token` (refresh the token, retry once, abort on a second 401) and one with status 429 as `rate_limited`
+(retry, with `Retry-After` as the lower bound and one hour as the upper bound) (Q40), so that a code added later
+still reaches an old receiver correctly (1.3).
 
 ### 7.4 Retry schedule (D30)
 
@@ -485,6 +511,8 @@ periodic checks. Profile keys are RSA-3072; RSA operations use a non-FIPS aws-lc
 |---|---|---|
 | Inner body limit | 1,048,576 bytes | fixed |
 | Outer request limit | 8,388,608 bytes (received stream and expanded) | fixed |
+| Inbox URL length | 2,048 bytes in UTF-8 | fixed |
+| Inbox port | 1 to 65535 without a leading zero (not 443) | fixed |
 | Signature validity (`valid_until` - `Date`) | 60 seconds | fixed |
 | Retry schedule | 30 s initial, factor 2, cap 1 h, jitter, give up after 72 h | fixed (D30) |
 | Batch limit | 20 inboxes | provisional; set by load test |
@@ -515,24 +543,7 @@ unit test is not evidence of a successful consent flow.
 
 ## 11. Open items
 
-The interview record does not decide the following. The fixtures hold no fixed expectation for them, create no
-case for them, or compare in a way that works for every reasonable answer. They MUST NOT be guessed.
-
-Eight items that were open earlier are decided and no longer listed; their numbers are not reused: O-01 (Q27, 4.2), O-08 (Q28, 4.1), O-02 (Q29, 6.4), O-03 (Q30, 3.1 and 3.2), O-04 (Q31, 8.1), O-10 (Q32, 5.2), O-14 (Q33, 3.1) and O-15 (Q34, 3.1 and 3.2).
-
-- **O-05** Whether the `local-id` grammar also applies to the ids of objects, of Delete targets and of Undo  originals, and how an id whose membership depends on the interpretation (percent-encoded characters such as
-  `%2e%2e` or `%2F`, backslashes) is judged against the namespace (5.4). Tested only on the Activity `id`; other
-  fixtures use values whose membership is plain.
-- **O-06** Whether `title` and `detail` are mandatory; whether header names in `headers` must match in case; the
-  format of `Retry-After` for 503. The senders send all of them, receivers do not require them, names are
-  compared case-insensitively, and the 503 value is only checked to be present and not empty.
-- **O-07** The matching rule of a domain block (subdomains); an unknown code combined with status 401 or 429; an
-  unsupported `Content-Encoding`, a corrupt gzip stream or a wrong `Content-Type`. No fixture; domain-block
-  fixtures use the same host. (An unknown code with another status is decided: 4xx abort, 5xx retry, 7.3.)
-- **O-09** Handling of duplicate member names in the inner JSON.
-- **O-11** The classification of a token whose `ext` claims are missing or mistyped, or whose `scp` is not an array of strings.
-  That nothing is signed is decided (2.4); fixtures expect a refusal in the 4xx class without a code.
-- **O-12** The value of the inbox URL length limit and the accepted port range. That a length limit exists and that
-  the default port is omitted are decided (6.1).
-- **O-13** Treatment of unknown members in the outer request other than a Profile or link identifier (which is not
-  allowed, Q26-1). The schema does not close it.
+There are no open items. Every item that the interview record once left undecided has been decided and folded into
+the sections above; their numbers (O-01 to O-15) are not reused. The fixtures give each decision a fixed expectation,
+and a future undecided point is listed here again and MUST NOT be guessed or given a value in the fixtures before it
+is decided.

@@ -140,6 +140,39 @@
         "valid_until": "2027-01-01T00:00:30Z",
         "dispatch": "send"
       }
+    },
+    {
+      "id": "dispatch-header-names",
+      "sources": [
+        "Q37",
+        "Q12b"
+      ],
+      "title": "Emumet writes the header names exactly as Content-Type, Date, Digest and Signature; a receiver that gets the same headers in other letter case (content-type, DATE, digest, SIGNATURE) finds all four.",
+      "checks": [
+        "dispatch"
+      ],
+      "request": {
+        "dispatch": {
+          "date": "Tue, 01 Dec 2026 00:00:00 GMT",
+          "start_offset_s": 0,
+          "received_headers": {
+            "content-type": "application/activity+json",
+            "DATE": "Tue, 01 Dec 2026 00:00:00 GMT",
+            "digest": "SHA-256=x",
+            "SIGNATURE": "keyId=\"k\""
+          }
+        }
+      },
+      "expect": {
+        "valid_until": "2026-12-01T00:01:00Z",
+        "dispatch": "send",
+        "header_names": [
+          "Content-Type",
+          "Date",
+          "Digest",
+          "Signature"
+        ]
+      }
     }
   ]
 }

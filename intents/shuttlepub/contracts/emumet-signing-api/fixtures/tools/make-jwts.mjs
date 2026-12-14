@@ -46,10 +46,10 @@ const variants = [
   ['client-b', 'Valid token of another client (client_id client-b).', { client_id: 'client-b' }, 'valid'],
   ['link-other', 'Valid token of another link (ext.link_id lnk_c0de).', { ext: { link_id: 'lnk_c0de', profile_actor: 'https://emumet.example/profiles/alice' } }, 'valid'],
   ['actor-other', 'Valid token of another Profile (ext.profile_actor bob).', { ext: { link_id: 'lnk_7f3a', profile_actor: 'https://emumet.example/profiles/bob' } }, 'valid'],
-  ['ext-missing', 'Correctly signed, but there is no ext claim at all.', { ext: undefined }, 'rejected', undefined, 'ext-missing'],
-  ['ext-link-id-not-string', 'Correctly signed, but ext.link_id is a number.', { ext: { link_id: 7, profile_actor: 'https://emumet.example/profiles/alice' } }, 'rejected', undefined, 'ext-link-id-type'],
-  ['scp-string', 'Correctly signed, but scp is the string "emumet:sign" instead of an array.', { scp: 'emumet:sign' }, 'rejected', undefined, 'scp-not-an-array'],
-  ['scp-mixed-types', 'Correctly signed; scp is an array that holds emumet:sign and also a number (not an array of strings).', { scp: ['emumet:sign', 7] }, 'rejected', undefined, 'scp-element-type'],
+  ['ext-missing', 'Correctly signed, but there is no ext claim at all.', { ext: undefined }, 'invalid_token', undefined, 'ext-missing'],
+  ['ext-link-id-not-string', 'Correctly signed, but ext.link_id is a number.', { ext: { link_id: 7, profile_actor: 'https://emumet.example/profiles/alice' } }, 'invalid_token', undefined, 'ext-link-id-type'],
+  ['scp-string', 'Correctly signed, but scp is the string "emumet:sign" instead of an array.', { scp: 'emumet:sign' }, 'invalid_token', undefined, 'scp-not-an-array'],
+  ['scp-mixed-types', 'Correctly signed; scp is an array that holds emumet:sign and also a number (not an array of strings).', { scp: ['emumet:sign', 7] }, 'invalid_token', undefined, 'scp-element-type'],
 ];
 
 const tokens = variants.map(([name, description, patch, verdict, mode, reason], i) => {

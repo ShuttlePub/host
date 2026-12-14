@@ -1,0 +1,2557 @@
+{
+  "cases": [
+    {
+      "id": "ref-create-object-pct-slash",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of a Create: the local-id contains %2F: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/a%2Fb",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-create-object-pct-dotdot",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of a Create: the local-id is the percent-encoded dot-segment %2e%2e: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/%2e%2e",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-create-object-backslash",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of a Create: the local-id contains a backslash: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/a\\b",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-create-object-non-ascii",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of a Create: the local-id contains a non-ASCII character: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/é",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-create-object-dotdot",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of a Create: the local-id is the dot-segment ..: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/..",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-create-object-nested",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of a Create: the local-id has two segments (a/b): 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/a/b",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-create-object-dot",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of a Create: the local-id is the dot-segment .: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/.",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-create-object-empty",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of a Create: the local-id is empty: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-create-object-pct-unreserved",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of a Create: the local-id contains a percent-encoded unreserved character: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/%41",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-create-object-all-allowed-characters",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of a Create: a local-id that uses every allowed character class (letters, digits, . _ ~ -): signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/Az09._~-n",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-update-object-pct-slash",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of an Update: the local-id contains %2F: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Update",
+              "id": "https://emumet.example/objects/lnk_7f3a/u-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/a%2Fb",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-update-object-pct-dotdot",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of an Update: the local-id is the percent-encoded dot-segment %2e%2e: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Update",
+              "id": "https://emumet.example/objects/lnk_7f3a/u-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/%2e%2e",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-update-object-backslash",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of an Update: the local-id contains a backslash: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Update",
+              "id": "https://emumet.example/objects/lnk_7f3a/u-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/a\\b",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-update-object-non-ascii",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of an Update: the local-id contains a non-ASCII character: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Update",
+              "id": "https://emumet.example/objects/lnk_7f3a/u-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/é",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-update-object-dotdot",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of an Update: the local-id is the dot-segment ..: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Update",
+              "id": "https://emumet.example/objects/lnk_7f3a/u-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/..",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-update-object-nested",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of an Update: the local-id has two segments (a/b): 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Update",
+              "id": "https://emumet.example/objects/lnk_7f3a/u-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/a/b",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-update-object-dot",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of an Update: the local-id is the dot-segment .: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Update",
+              "id": "https://emumet.example/objects/lnk_7f3a/u-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/.",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-update-object-empty",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of an Update: the local-id is empty: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Update",
+              "id": "https://emumet.example/objects/lnk_7f3a/u-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-update-object-pct-unreserved",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of an Update: the local-id contains a percent-encoded unreserved character: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Update",
+              "id": "https://emumet.example/objects/lnk_7f3a/u-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/%41",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-update-object-all-allowed-characters",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the Note of an Update: a local-id that uses every allowed character class (letters, digits, . _ ~ -): signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Update",
+              "id": "https://emumet.example/objects/lnk_7f3a/u-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/Az09._~-n",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-delete-id-pct-slash",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the target id of a Delete: the local-id contains %2F: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/a%2Fb"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-delete-id-pct-dotdot",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the target id of a Delete: the local-id is the percent-encoded dot-segment %2e%2e: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/%2e%2e"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-delete-id-backslash",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the target id of a Delete: the local-id contains a backslash: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/a\\b"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-delete-id-non-ascii",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the target id of a Delete: the local-id contains a non-ASCII character: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/é"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-delete-id-dotdot",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the target id of a Delete: the local-id is the dot-segment ..: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/.."
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-delete-id-nested",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the target id of a Delete: the local-id has two segments (a/b): 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/a/b"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-delete-id-all-allowed-characters",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the target id of a Delete: a local-id that uses every allowed character class (letters, digits, . _ ~ -): signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/Az09._~-n"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-delete-tombstone-pct-slash",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the Tombstone id of a Delete: the local-id contains %2F: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Tombstone",
+                "id": "https://emumet.example/objects/lnk_7f3a/a%2Fb"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-delete-tombstone-pct-dotdot",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the Tombstone id of a Delete: the local-id is the percent-encoded dot-segment %2e%2e: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Tombstone",
+                "id": "https://emumet.example/objects/lnk_7f3a/%2e%2e"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-delete-tombstone-backslash",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the Tombstone id of a Delete: the local-id contains a backslash: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Tombstone",
+                "id": "https://emumet.example/objects/lnk_7f3a/a\\b"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-delete-tombstone-non-ascii",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the Tombstone id of a Delete: the local-id contains a non-ASCII character: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Tombstone",
+                "id": "https://emumet.example/objects/lnk_7f3a/é"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-delete-tombstone-dotdot",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the Tombstone id of a Delete: the local-id is the dot-segment ..: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Tombstone",
+                "id": "https://emumet.example/objects/lnk_7f3a/.."
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-delete-tombstone-nested",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the Tombstone id of a Delete: the local-id has two segments (a/b): 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Tombstone",
+                "id": "https://emumet.example/objects/lnk_7f3a/a/b"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-delete-tombstone-all-allowed-characters",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the Tombstone id of a Delete: a local-id that uses every allowed character class (letters, digits, . _ ~ -): signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Tombstone",
+                "id": "https://emumet.example/objects/lnk_7f3a/Az09._~-n"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-undo-id-pct-slash",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the original Activity of an Undo (given as an id): the local-id contains %2F: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/a%2Fb"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-undo-id-pct-dotdot",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the original Activity of an Undo (given as an id): the local-id is the percent-encoded dot-segment %2e%2e: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/%2e%2e"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-undo-id-backslash",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the original Activity of an Undo (given as an id): the local-id contains a backslash: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/a\\b"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-undo-id-non-ascii",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the original Activity of an Undo (given as an id): the local-id contains a non-ASCII character: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/é"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-undo-id-dotdot",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the original Activity of an Undo (given as an id): the local-id is the dot-segment ..: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/.."
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-undo-id-nested",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the original Activity of an Undo (given as an id): the local-id has two segments (a/b): 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/a/b"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-undo-id-all-allowed-characters",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the original Activity of an Undo (given as an id): a local-id that uses every allowed character class (letters, digits, . _ ~ -): signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example/objects/lnk_7f3a/Az09._~-n"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-undo-embedded-pct-slash",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the embedded original Activity of an Undo: the local-id contains %2F: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Like",
+                "id": "https://emumet.example/objects/lnk_7f3a/a%2Fb",
+                "actor": "https://emumet.example/profiles/alice",
+                "object": "https://remote.example/notes/1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-undo-embedded-pct-dotdot",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the embedded original Activity of an Undo: the local-id is the percent-encoded dot-segment %2e%2e: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Like",
+                "id": "https://emumet.example/objects/lnk_7f3a/%2e%2e",
+                "actor": "https://emumet.example/profiles/alice",
+                "object": "https://remote.example/notes/1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-undo-embedded-backslash",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the embedded original Activity of an Undo: the local-id contains a backslash: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Like",
+                "id": "https://emumet.example/objects/lnk_7f3a/a\\b",
+                "actor": "https://emumet.example/profiles/alice",
+                "object": "https://remote.example/notes/1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-undo-embedded-non-ascii",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the embedded original Activity of an Undo: the local-id contains a non-ASCII character: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Like",
+                "id": "https://emumet.example/objects/lnk_7f3a/é",
+                "actor": "https://emumet.example/profiles/alice",
+                "object": "https://remote.example/notes/1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-undo-embedded-dotdot",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the embedded original Activity of an Undo: the local-id is the dot-segment ..: 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Like",
+                "id": "https://emumet.example/objects/lnk_7f3a/..",
+                "actor": "https://emumet.example/profiles/alice",
+                "object": "https://remote.example/notes/1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-undo-embedded-nested",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the embedded original Activity of an Undo: the local-id has two segments (a/b): 422 activity_invalid. The text is judged as written, never decoded or resolved.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Like",
+                "id": "https://emumet.example/objects/lnk_7f3a/a/b",
+                "actor": "https://emumet.example/profiles/alice",
+                "object": "https://remote.example/notes/1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-undo-embedded-all-allowed-characters",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "the id of the embedded original Activity of an Undo: a local-id that uses every allowed character class (letters, digits, . _ ~ -): signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Undo",
+              "id": "https://emumet.example/objects/lnk_7f3a/x-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Like",
+                "id": "https://emumet.example/objects/lnk_7f3a/Az09._~-n",
+                "actor": "https://emumet.example/profiles/alice",
+                "object": "https://remote.example/notes/1"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 200
+        },
+        "results": [
+          {
+            "outcome": "signed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-delete-id-encoded-host",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "A Delete target whose host part is percent-encoded (emumet%2eexample) does not start with the namespace text: 422 activity_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet%2eexample/objects/lnk_7f3a/n-9"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-delete-id-backslash-after-host",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "A Delete target with a backslash right after the host does not start with the namespace text: 422 activity_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://emumet.example\\objects/lnk_7f3a/n-9"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-create-object-link-prefix-only",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "A Note id that is the namespace text without any local-id: 422 activity_invalid.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "object-local-id"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
+      "id": "ref-delete-id-other-case-host",
+      "sources": [
+        "Q35",
+        "Q26-9",
+        "Q26-10"
+      ],
+      "title": "A Delete target whose host differs in letter case (EMUMET.example) is not in the namespace: 422 activity_invalid (the match is a string match).",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:valid-basic"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Delete",
+              "id": "https://emumet.example/objects/lnk_7f3a/d-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": "https://EMUMET.example/objects/lnk_7f3a/n-9"
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 422
+        },
+        "problem": {
+          "code": "activity_invalid",
+          "violation": "cleanup-target"
+        },
+        "signatures_returned": 0
+      }
+    }
+  ]
+}

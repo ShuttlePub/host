@@ -1775,7 +1775,8 @@
       "id": "act-object-dot-segment-escape",
       "sources": [
         "Q13",
-        "Q26-9"
+        "Q26-9",
+        "Q35"
       ],
       "title": "The Note id starts with the namespace text but a dot-segment plainly leads out of it into another link namespace.",
       "checks": [
@@ -1816,7 +1817,7 @@
         },
         "problem": {
           "code": "activity_invalid",
-          "violation": "object-namespace"
+          "violation": "object-local-id"
         },
         "signatures_returned": 0
       }

@@ -10,6 +10,7 @@ import zlib from 'node:zlib';
 export const EMUMET = 'https://emumet.example';
 export const PROBLEM_TYPE_BASE =
   'https://github.com/ShuttlePub/host/blob/main/intents/shuttlepub/contracts/emumet-signing-api/spec.md#problem-';
+export const INBOX_MAX_BYTES = 2048;
 export const ALLOWED_TYPES = ['Create', 'Update', 'Delete', 'Like', 'EmojiReact', 'Announce', 'Undo'];
 
 // ---------------------------------------------------------------- problem tables (spec section 7)
@@ -40,6 +41,8 @@ export const problemRow = (layer, code) => PROBLEMS.find((r) => r[0] === layer &
 export function senderAction({ status, code, layer = 'request' }) {
   const row = code ? problemRow(layer, code) : undefined;
   if (row && row[2] === status) return row[3];
+  if (layer === 'request' && status === 401) return 'refresh-then-retry-once'; // unknown code: by status (Q40)
+  if (layer === 'request' && status === 429) return 'retry'; // unknown code: by status (Q40)
   if (layer === 'destination') return status >= 500 ? 'retry-destination' : 'abort-destination';
   if (status >= 500) return 'retry';
   if (status >= 400) return 'abort';
@@ -77,6 +80,7 @@ export function decodeOuter(outerBytes) {
 const bad = (reason) => ({ ok: false, reason });
 export function parseInbox(s) {
   if (typeof s !== 'string') return bad('not-a-string');
+  if (Buffer.byteLength(s, 'utf8') > INBOX_MAX_BYTES) return bad('too-long'); // Q44: 2,048 UTF-8 bytes are accepted, 2,049 are not
   if (!s.startsWith('https://')) return bad('scheme');
   if (/[^\x21-\x7e]/.test(s)) return bad('non-ascii-or-whitespace');
   const rest = s.slice('https://'.length);
@@ -96,7 +100,9 @@ export function parseInbox(s) {
   const port = pm[2];
   if (host === '') return bad('empty-host');
   if (port !== undefined) {
-    if (!/^[0-9]+$/.test(port)) return bad('port-syntax');
+    if (!/^[0-9]+$/.test(port)) return bad('port-syntax'); // also the empty port
+    if (port.length > 1 && port.startsWith('0')) return bad('port-leading-zero');
+    if (Number(port) < 1 || Number(port) > 65535) return bad('port-range');
     if (Number(port) === 443) return bad('explicit-default-port');
   }
   if (host !== host.toLowerCase()) return bad('uppercase-host');
@@ -158,24 +164,14 @@ export const signatureHeader = (keyId, sigB64) =>
 export const localIdOk = (s) => /^[A-Za-z0-9._~-]+$/.test(s) && s !== '.' && s !== '..';
 
 // ---------------------------------------------------------------- Activities (spec section 5)
-/** Namespace membership of a referenced id (spec 5.4). The record only says: outside the link namespace is refused.
- *  This checker judges unambiguous inputs by resolving the id as a URL (a verification choice, not a contract rule). */
-export function inNamespace(id, emumet, linkId) {
-  if (typeof id !== 'string') return false;
-  // Membership of an id whose spelling depends on interpretation is not decided by the record (spec O-05):
-  // any `%` or backslash anywhere in the id (host part included) is refused before the id is read as a URL,
-  // so no fixture can use such an input.
-  if (/[%\\]/.test(id)) throw new Error(`ambiguous id (contains % or a backslash): ${id}`);
-  let u;
-  try { u = new URL(id); } catch { return false; }
-  const base = new URL(emumet);
-  if (u.protocol !== 'https:' || u.username !== '' || u.password !== '' || u.host !== base.host) return false;
-  const prefix = `/objects/${linkId}/`;
-  return u.pathname.startsWith(prefix) && u.pathname.length > prefix.length;
+/** Membership of a referenced id in the link namespace (spec 5.3, 5.4, Q35): a plain string prefix match on the raw text; the id is never decoded,
+ *  resolved or normalised. The rest after the prefix must be a local-id (same grammar as the Activity id). */
+export function refViolation(id, ns, nsLabel, localLabel) {
+  if (typeof id !== 'string' || !id.startsWith(ns)) return nsLabel;
+  return localIdOk(id.slice(ns.length)) ? null : localLabel;
 }
 export function checkActivity(act, ctx) {
   const ns = `${ctx.emumet}/objects/${ctx.linkId}/`;
-  const inNs = (id) => inNamespace(id, ctx.emumet, ctx.linkId);
   const fail = (code, violation) => ({ ok: false, code, violation });
   if (!ALLOWED_TYPES.includes(act.type)) return fail('type_not_allowed', 'type');
   if (act.actor !== ctx.profileActor) return fail('activity_invalid', 'actor-mismatch');
@@ -183,16 +179,17 @@ export function checkActivity(act, ctx) {
   if (!localIdOk(act.id.slice(ns.length))) return fail('activity_invalid', 'local-id');
   const o = act.object;
   if (act.type === 'Create' || act.type === 'Update') {
-    if (!inNs(o.id)) return fail('activity_invalid', 'object-namespace');
+    const v = refViolation(o?.id, ns, 'object-namespace', 'object-local-id');
+    if (v) return fail('activity_invalid', v);
     if (o.attributedTo !== act.actor) return fail('activity_invalid', 'attributed-to');
   } else if (act.type === 'Delete') {
-    const target = typeof o === 'string' ? o : o.id;
-    if (!inNs(target)) return fail('activity_invalid', 'cleanup-target');
+    const target = typeof o === 'string' ? o : o?.id;
+    const v = refViolation(target, ns, 'cleanup-target', 'cleanup-target-local-id');
+    if (v) return fail('activity_invalid', v);
   } else if (act.type === 'Undo') {
-    if (typeof o === 'string') {
-      if (!inNs(o)) return fail('activity_invalid', 'cleanup-target');
-    } else {
-      if (!inNs(o.id)) return fail('activity_invalid', 'cleanup-target');
+    const v = refViolation(typeof o === 'string' ? o : o?.id, ns, 'cleanup-target', 'cleanup-target-local-id');
+    if (v) return fail('activity_invalid', v);
+    if (typeof o !== 'string') {
       if (o.actor !== act.actor) return fail('activity_invalid', 'undo-embedded-actor');
     }
   }
@@ -318,10 +315,10 @@ export function verifyJwt(token, jwks, { nowMs, issuer, audience }) {
   if (c.iss !== issuer) return { verdict: 'invalid_token', reason: 'iss' };
   const auds = typeof c.aud === 'string' ? [c.aud] : Array.isArray(c.aud) ? c.aud : [];
   if (!auds.includes(audience)) return { verdict: 'invalid_token', reason: 'aud' };
-  if (!Array.isArray(c.scp) || c.scp.some((x) => typeof x !== 'string')) return { verdict: 'rejected', reason: 'scp-not-an-array-of-strings' }; // refused; the code is not recorded (spec O-11)
+  if (!Array.isArray(c.scp) || c.scp.some((x) => typeof x !== 'string')) return { verdict: 'invalid_token', reason: 'scp-not-an-array-of-strings' }; // unusable token: 401 invalid_token (Q43)
   if (!c.scp.includes('emumet:sign')) return { verdict: 'insufficient_scope', reason: 'scope' };
   const e = c.ext;
-  if (!e || typeof e !== 'object' || Array.isArray(e) || typeof e.link_id !== 'string' || e.link_id === '' || typeof e.profile_actor !== 'string' || e.profile_actor === '') return { verdict: 'rejected', reason: 'ext-claims' };
+  if (!e || typeof e !== 'object' || Array.isArray(e) || typeof e.link_id !== 'string' || e.link_id === '' || typeof e.profile_actor !== 'string' || e.profile_actor === '') return { verdict: 'invalid_token', reason: 'ext-claims' }; // Q43
   return { verdict: 'valid', claims: c };
 }
 
@@ -355,3 +352,42 @@ export function awsLc(bin, lines) {
 }
 export const awsVerifyLine = (pkcs1Der, msg, sig) => `V\t${hex(pkcs1Der)}\t${hex(msg)}\t${hex(sig)}`;
 export const awsSignLine = (pkcs8Der, msg) => `S\t${hex(pkcs8Der)}\t${hex(msg)}`;
+
+// ---------------------------------------------------------------- duplicate member names (spec 4.2, Q42)
+/** Returns the first member name that occurs twice in one JSON object (at any depth; names are compared after decoding escapes), or undefined.
+ *  The text must already be valid JSON. */
+export function duplicateMemberName(text) {
+  let i = 0;
+  const ws = () => { while (i < text.length && ' \t\n\r'.includes(text[i])) i++; };
+  const str = () => { const st = i; i++; while (text[i] !== '"') i += text[i] === '\\' ? 2 : 1; i++; return JSON.parse(text.slice(st, i)); };
+  const val = () => {
+    ws();
+    const c = text[i];
+    if (c === '{') {
+      i++; ws();
+      if (text[i] === '}') { i++; return undefined; }
+      const seen = new Set();
+      for (;;) {
+        ws(); const k = str();
+        if (seen.has(k)) return k;
+        seen.add(k); ws(); i++; // ':'
+        const r = val(); if (r !== undefined) return r;
+        ws(); if (text[i] === ',') { i++; continue; }
+        i++; return undefined;
+      }
+    }
+    if (c === '[') {
+      i++; ws();
+      if (text[i] === ']') { i++; return undefined; }
+      for (;;) {
+        const r = val(); if (r !== undefined) return r;
+        ws(); if (text[i] === ',') { i++; continue; }
+        i++; return undefined;
+      }
+    }
+    if (c === '"') { str(); return undefined; }
+    while (i < text.length && !',]} \t\n\r'.includes(text[i])) i++;
+    return undefined;
+  };
+  return val();
+}

@@ -47,7 +47,7 @@
         "http": {
           "status": 503,
           "headers": {
-            "Retry-After": "present"
+            "Retry-After": "positive-integer"
           }
         },
         "problem": {
@@ -97,7 +97,7 @@
         "http": {
           "status": 503,
           "headers": {
-            "Retry-After": "present"
+            "Retry-After": "positive-integer"
           }
         },
         "problem": {
@@ -207,7 +207,7 @@
         "http": {
           "status": 503,
           "headers": {
-            "Retry-After": "present"
+            "Retry-After": "positive-integer"
           }
         },
         "problem": {
@@ -267,7 +267,7 @@
         "http": {
           "status": 503,
           "headers": {
-            "Retry-After": "present"
+            "Retry-After": "positive-integer"
           }
         },
         "problem": {
@@ -333,7 +333,7 @@
         "http": {
           "status": 503,
           "headers": {
-            "Retry-After": "present"
+            "Retry-After": "positive-integer"
           }
         },
         "problem": {
@@ -391,7 +391,7 @@
         "http": {
           "status": 503,
           "headers": {
-            "Retry-After": "present"
+            "Retry-After": "positive-integer"
           }
         },
         "problem": {
@@ -450,7 +450,7 @@
         "http": {
           "status": 503,
           "headers": {
-            "Retry-After": "present"
+            "Retry-After": "positive-integer"
           }
         },
         "problem": {
@@ -510,7 +510,7 @@
         "http": {
           "status": 503,
           "headers": {
-            "Retry-After": "present"
+            "Retry-After": "positive-integer"
           }
         },
         "problem": {
