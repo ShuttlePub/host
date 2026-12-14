@@ -18,10 +18,18 @@ Child implementation repos do NOT own this state.
   coherent change.
 - All workflow label transitions go through installed `intent-cli automation`
   / `intent-cli worker` commands. Never edit GitHub labels by hand.
-- Routine collaboration uses `intent-cli guide ...`. Do NOT read
-  `intents/rules/**`, copied prompt files, or local skill files that restate
-  workflow for routine operation.
-- CARVE-OUT: the CLI-owned `intent-cli` dispatcher skill installed by `intent-cli skill install` is PERMITTED — it restates no workflow, is single-sourced from this CLI with `intent-cli skill diff` drift detection, and is distributed only by `intent-cli skill install`. Local skill files that restate workflow (`gh-issue-to-pr`, `gh-fix-pr-comment`, copied runbooks) remain forbidden.
+- Routine collaboration uses `intent-cli guide ...` as the default. Do NOT
+  read `intents/rules/**` or copied prompt files for routine operation. Local
+  skills may document repo- or evorch-specific procedures (for example,
+  `.agents/evorch/skills/**`, including `mock-ui-grill`). The CLI-owned
+  `intent-cli` dispatcher skill remains single-sourced from the CLI, installed
+  only by `intent-cli skill install`, and checked with `intent-cli skill diff`.
+- When an `intent-cli` workflow has an improvable gap, propose an improvement
+  rather than silently working around it—for example, a bug report/upstream
+  proposal or a documented host-specific procedure/skill. Continue to use the
+  established `intent-cli` workflow by default and keep other workflow
+  requirements (including label transitions through `intent-cli`) in force
+  unless explicitly changed.
 - Do NOT call `intent-cli run` (advanced runtime) or `dotnet run` as a
   fallback. Do NOT ask `intent-cli` to launch Claude/Codex.
 
