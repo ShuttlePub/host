@@ -196,11 +196,11 @@ export function checkActivity(act, ctx) {
   return { ok: true };
 }
 
-/** Authorization by link and Profile state (spec section 3.2). Delete and Undo are signed on a link of any trust_mode (Q34). */
-export function authzOutcome({ linkState, profileState, ownerState, trustMode = 3 }, type) {
+/** Authorization by link and Profile state (spec section 3.2). Delete and Undo are signed on a link with any permissions (Q34). */
+export function authzOutcome({ linkState, profileState, ownerState, permSign = true }, type) {
   if (type === 'Delete' || type === 'Undo') return 'sign';
   if (linkState !== 'active') return 'link_inactive';
-  if (trustMode !== 3) return 'link_inactive'; // normal type on a link that is not a home link: 403 link_inactive (spec 3.1 step 4, Q33)
+  if (!permSign) return 'link_inactive'; // normal type on a link without the sign permission: 403 link_inactive (spec 3.1 step 4, Q33)
   if (profileState !== 'active' || ownerState !== 'active') return 'profile_unavailable';
   return 'sign';
 }
@@ -318,7 +318,7 @@ export function verifyJwt(token, jwks, { nowMs, issuer, audience }) {
   if (!Array.isArray(c.scp) || c.scp.some((x) => typeof x !== 'string')) return { verdict: 'invalid_token', reason: 'scp-not-an-array-of-strings' }; // unusable token: 401 invalid_token (Q43)
   if (!c.scp.includes('emumet:sign')) return { verdict: 'insufficient_scope', reason: 'scope' };
   const e = c.ext;
-  if (!e || typeof e !== 'object' || Array.isArray(e) || typeof e.link_id !== 'string' || e.link_id === '' || typeof e.profile_actor !== 'string' || e.profile_actor === '') return { verdict: 'invalid_token', reason: 'ext-claims' }; // Q43
+  if (!e || typeof e !== 'object' || Array.isArray(e) || typeof e.link_id !== 'string' || e.link_id === '' || typeof e.profile_actor !== 'string' || e.profile_actor === '' || typeof e.grant_id !== 'string' || e.grant_id === '') return { verdict: 'invalid_token', reason: 'ext-claims' }; // Q43, D110 (grant_id is required)
   return { verdict: 'valid', claims: c };
 }
 

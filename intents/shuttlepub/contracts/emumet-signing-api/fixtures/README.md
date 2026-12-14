@@ -53,7 +53,7 @@ removed on every exit path.
 - `checks`: which checks run on the case (below). `host_only`: only meaningful in host acceptance mode.
 - `preconditions`: `{preset, override}`; the named preset in `presets.json` is deep-merged with `override`
   (objects merge, arrays and scalars are replaced). It states what the service is assumed to know: clock, link
-  row (`exists: false` means that no row exists for the token's link; state, `trust_mode`, stored client id and origin), Profile and owner state, key rows, buckets, ledger, injected faults,
+  row (`exists: false` means that no row exists for the token's link; state, `permissions` (`sign`, `receive`, `receive_private`, `collection`), the stored `grant_id` and `grant_switched_at`, stored client id and origin), Profile and owner state, key rows, buckets, ledger, injected faults,
   the configured batch limit and byte limits, blocked domains. These are test inputs, not wire values. The
   batch limit 20 and the byte limits are therefore configuration of the test, not constants of any schema.
 - `request`: `http` (`authorization` is `none` or `token:<name from jwt/tokens.json>`; a case may set `content_type`, `content_encoding` (`gzip`, `deflate` or `br`; the body is encoded for real) and `gzip_corruption` (`truncated`, `bad-crc` or `not-gzip`) to test spec 4.3), then one of `outer`
@@ -119,7 +119,7 @@ temporary directory and never overwrite existing signed entries.
 tokens expire in 2100 and the expired one in 2000, so the verdict is the same with the fixed clock and with the
 real clock. Each entry repeats the decoded header and claims; the verifier checks that they match the token. The
 negative tokens differ from the valid one in one claim only, apart from the bad-signature token (one signature
-byte) and the unknown-key token. Four tokens (`ext-missing`, `ext-link-id-not-string`, `scp-string`, `scp-mixed-types`) carry malformed claims; their verdict is `invalid_token`, like any unusable token (spec 2.4, Q43); their `reason` names the defect. Neither this key nor the Profile keys belong in any production trust setting.
+byte) and the unknown-key token. Five tokens (`ext-missing`, `ext-link-id-not-string`, `scp-string`, `scp-mixed-types`, `ext-grant-id-missing`) carry malformed claims; their verdict is `invalid_token`, like any unusable token (spec 2.4, Q43); their `reason` names the defect. Every token carries `ext.grant_id` (the consent that issued it; the base link row stores the same value). Two valid tokens carry a replaced grant: `grant-superseded` and `grant-superseded-refreshed`, the latter issued after the grant switch by refreshing the replaced pair. Their verdict here is `valid` because only the token is judged; the link row decides (spec 3.1 step 2, cases `state-superseded-grant-*`). Neither this key nor the Profile keys belong in any production trust setting.
 
 ## Adding to the fixtures
 

@@ -18,6 +18,8 @@ const AUD = 'https://emumet.example/internal/emumet/sign';
 const FAR_FUTURE = 4102444800; // 2100-01-01T00:00:00Z
 const LONG_PAST = 946684800; //   2000-01-01T00:00:00Z
 const IAT = 1700000000;
+const GRANT = 'grn_7f3a'; // the consent that issued the token; the link row of the base preset stores the same value (D110)
+const GRANT_OLD = 'grn_old1'; // a consent that a later one has replaced
 
 const mk = () => generateKeyPairSync('rsa', { modulusLength: 2048 });
 const main = mk();
@@ -27,7 +29,7 @@ const jwks = { keys: [jwk(main.publicKey, 'test-jwt-1')] };
 
 const baseClaims = (n) => ({
   iss: ISS, sub: 'user-0001', aud: AUD, client_id: 'client-a', scp: ['emumet:sign'],
-  ext: { link_id: 'lnk_7f3a', profile_actor: 'https://emumet.example/profiles/alice' },
+  ext: { link_id: 'lnk_7f3a', profile_actor: 'https://emumet.example/profiles/alice', grant_id: GRANT },
   exp: FAR_FUTURE, iat: IAT, jti: `jti-t${String(n).padStart(2, '0')}`,
 });
 const variants = [
@@ -44,12 +46,15 @@ const variants = [
   ['bad-signature', 'Claims of valid-basic with the last signature byte changed.', {}, 'invalid_token', 'flip-signature'],
   ['unknown-key', 'Signed by a key that is not in the JWKS.', {}, 'invalid_token', 'other-key'],
   ['client-b', 'Valid token of another client (client_id client-b).', { client_id: 'client-b' }, 'valid'],
-  ['link-other', 'Valid token of another link (ext.link_id lnk_c0de).', { ext: { link_id: 'lnk_c0de', profile_actor: 'https://emumet.example/profiles/alice' } }, 'valid'],
-  ['actor-other', 'Valid token of another Profile (ext.profile_actor bob).', { ext: { link_id: 'lnk_7f3a', profile_actor: 'https://emumet.example/profiles/bob' } }, 'valid'],
+  ['link-other', 'Valid token of another link (ext.link_id lnk_c0de).', { ext: { link_id: 'lnk_c0de', profile_actor: 'https://emumet.example/profiles/alice', grant_id: GRANT } }, 'valid'],
+  ['actor-other', 'Valid token of another Profile (ext.profile_actor bob).', { ext: { link_id: 'lnk_7f3a', profile_actor: 'https://emumet.example/profiles/bob', grant_id: GRANT } }, 'valid'],
   ['ext-missing', 'Correctly signed, but there is no ext claim at all.', { ext: undefined }, 'invalid_token', undefined, 'ext-missing'],
-  ['ext-link-id-not-string', 'Correctly signed, but ext.link_id is a number.', { ext: { link_id: 7, profile_actor: 'https://emumet.example/profiles/alice' } }, 'invalid_token', undefined, 'ext-link-id-type'],
+  ['ext-link-id-not-string', 'Correctly signed, but ext.link_id is a number.', { ext: { link_id: 7, profile_actor: 'https://emumet.example/profiles/alice', grant_id: GRANT } }, 'invalid_token', undefined, 'ext-link-id-type'],
   ['scp-string', 'Correctly signed, but scp is the string "emumet:sign" instead of an array.', { scp: 'emumet:sign' }, 'invalid_token', undefined, 'scp-not-an-array'],
   ['scp-mixed-types', 'Correctly signed; scp is an array that holds emumet:sign and also a number (not an array of strings).', { scp: ['emumet:sign', 7] }, 'invalid_token', undefined, 'scp-element-type'],
+  ['ext-grant-id-missing', 'Correctly signed, but ext has link_id and profile_actor and no grant_id (a token that does not name its consent).', { ext: { link_id: 'lnk_7f3a', profile_actor: 'https://emumet.example/profiles/alice' } }, 'invalid_token', undefined, 'ext-grant-id-missing'],
+  ['grant-superseded', 'Valid token whose ext.grant_id names a consent that a later one has replaced (grn_old1; the link row now stores grn_7f3a).', { ext: { link_id: 'lnk_7f3a', profile_actor: 'https://emumet.example/profiles/alice', grant_id: GRANT_OLD } }, 'valid'],
+  ['grant-superseded-refreshed', 'Valid token that was issued later (iat one day after the others) by refreshing the replaced pair: it still carries the old ext.grant_id (grn_old1).', { iat: IAT + 86400, ext: { link_id: 'lnk_7f3a', profile_actor: 'https://emumet.example/profiles/alice', grant_id: GRANT_OLD } }, 'valid'],
 ];
 
 const tokens = variants.map(([name, description, patch, verdict, mode, reason], i) => {

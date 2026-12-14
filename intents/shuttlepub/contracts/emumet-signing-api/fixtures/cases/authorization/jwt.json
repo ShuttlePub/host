@@ -661,6 +661,60 @@
       }
     },
     {
+      "id": "jwt-ext-grant-missing",
+      "sources": [
+        "Q26-7",
+        "Q7",
+        "Q43",
+        "D110"
+      ],
+      "title": "A correctly signed token whose ext has link_id and profile_actor but no grant_id cannot name its consent: 401 invalid_token, nothing signed.",
+      "checks": [
+        "api"
+      ],
+      "preconditions": {
+        "preset": "base"
+      },
+      "request": {
+        "http": {
+          "method": "POST",
+          "path": "/internal/emumet/sign",
+          "content_type": "application/json",
+          "authorization": "token:ext-grant-id-missing"
+        },
+        "outer": {
+          "body": {
+            "$activity": {
+              "type": "Create",
+              "id": "https://emumet.example/objects/lnk_7f3a/c-n-1",
+              "actor": "https://emumet.example/profiles/alice",
+              "object": {
+                "type": "Note",
+                "id": "https://emumet.example/objects/lnk_7f3a/n-1",
+                "attributedTo": "https://emumet.example/profiles/alice",
+                "content": "こんにちは"
+              }
+            }
+          },
+          "inboxes": [
+            "https://remote.example/inbox"
+          ]
+        }
+      },
+      "expect": {
+        "http": {
+          "status": 401,
+          "headers": {
+            "WWW-Authenticate": "Bearer error=\"invalid_token\""
+          }
+        },
+        "problem": {
+          "code": "invalid_token"
+        },
+        "signatures_returned": 0
+      }
+    },
+    {
       "id": "jwt-ext-link-id-not-string",
       "sources": [
         "Q26-7",
@@ -822,9 +876,10 @@
       "sources": [
         "Q26-7",
         "Q23",
-        "Q7"
+        "Q7",
+        "D110"
       ],
-      "title": "Issue input of the consent flow -> claims of the access token: same audience, session.access_token = {link_id, profile_actor} (no nested ext, no origin claim), scp produced from the grant.",
+      "title": "Issue input of the consent flow -> claims of the access token: same audience, session.access_token = {link_id, profile_actor, grant_id} (no nested ext, no origin claim), scp produced from the grant.",
       "checks": [
         "contract"
       ],
@@ -841,7 +896,8 @@
           },
           "session_access_token": {
             "link_id": "lnk_7f3a",
-            "profile_actor": "https://emumet.example/profiles/alice"
+            "profile_actor": "https://emumet.example/profiles/alice",
+            "grant_id": "grn_7f3a"
           },
           "grant": {
             "audience": [
@@ -864,7 +920,8 @@
           ],
           "ext": {
             "link_id": "lnk_7f3a",
-            "profile_actor": "https://emumet.example/profiles/alice"
+            "profile_actor": "https://emumet.example/profiles/alice",
+            "grant_id": "grn_7f3a"
           }
         }
       }

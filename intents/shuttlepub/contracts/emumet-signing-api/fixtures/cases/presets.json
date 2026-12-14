@@ -13,7 +13,9 @@
         "origin": "https://shuttle-a.example",
         "profile_actor": "https://emumet.example/profiles/alice",
         "state": "active",
-        "trust_mode": 3,
+        "grant_id": "grn_7f3a",
+        "grant_switched_at": "2023-11-14T22:13:20Z",
+        "permissions": { "sign": true, "receive": true, "receive_private": false, "collection": true },
         "stored_origin_info": "ok",
         "hydra_client": "present"
       },

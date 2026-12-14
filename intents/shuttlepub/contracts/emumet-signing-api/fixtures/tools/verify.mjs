@@ -202,7 +202,7 @@ function sliceJwt(x) {
 const claimsOf = (x) => {
   const c = x.token ? x.token.decoded.claims : null;
   const e = c?.ext;
-  return e && typeof e.link_id === 'string' && typeof e.profile_actor === 'string' ? c : null; // a token without usable ext claims is refused earlier
+  return e && typeof e.link_id === 'string' && typeof e.profile_actor === 'string' && typeof e.grant_id === 'string' ? c : null; // a token without usable ext claims is refused earlier
 };
 function sliceActivity(x, actSchema) {
   if (!x.dec?.bodyBytes) return null;
@@ -235,7 +235,8 @@ function sliceAuthz(x) {
   const cl = claimsOf(x);
   const link = x.pre.link;
   if (cl && (link.exists === false || cl.ext.link_id !== link.link_id)) return whole('link_inactive', { reason: 'link-row-missing' }); // every type, Delete and Undo included (Q30)
-  const o = L.authzOutcome({ linkState: link.state, profileState: x.pre.profile.state, ownerState: x.pre.owner.state, trustMode: link.trust_mode }, type);
+  if (cl && cl.ext.grant_id !== link.grant_id) return whole('invalid_token', { reason: 'grant-superseded' }); // every type, Delete and Undo included (spec 3.1 step 2, D110)
+  const o = L.authzOutcome({ linkState: link.state, profileState: x.pre.profile.state, ownerState: x.pre.owner.state, permSign: link.permissions?.sign }, type);
   return o === 'sign' ? null : whole(o);
 }
 function sliceOrigin(x) {
@@ -635,11 +636,19 @@ function groupJwt() {
     T(g, `${t.name}: exp is far from any clock`, d.claims.exp > 4000000000 || d.claims.exp < 1000000000);
     T(g, `${t.name}: no origin claim anywhere`, !('origin' in d.claims) && !('origin' in (d.claims.ext ?? {})));
     if (t.reason && t.verdict === 'invalid_token' && /^(ext-|scp-)/.test(t.reason)) {
-      T(g, `${t.name}: malformed claims are really malformed (${t.reason})`, !!t.reason && (!(d.claims.ext && typeof d.claims.ext === 'object') || typeof d.claims.ext.link_id !== 'string' || !Array.isArray(d.claims.scp) || d.claims.scp.some((x) => typeof x !== 'string')));
+      T(g, `${t.name}: malformed claims are really malformed (${t.reason})`, !!t.reason && (!(d.claims.ext && typeof d.claims.ext === 'object') || typeof d.claims.ext.link_id !== 'string' || typeof d.claims.ext.grant_id !== 'string' || !Array.isArray(d.claims.scp) || d.claims.scp.some((x) => typeof x !== 'string')));
       continue;
     }
-    T(g, `${t.name}: ext carries exactly link_id and profile_actor`, eq(Object.keys(d.claims.ext).sort(), ['link_id', 'profile_actor']));
+    T(g, `${t.name}: ext carries exactly link_id, profile_actor and grant_id`, eq(Object.keys(d.claims.ext).sort(), ['grant_id', 'link_id', 'profile_actor']));
     T(g, `${t.name}: sub is not the actor URL`, d.claims.sub !== d.claims.ext.profile_actor);
+  }
+  { // D110: a replaced consent is told apart by ext.grant_id only; the refreshed token is newer than the replacement yet still refused
+    const byName = (n) => tokensDoc.tokens.find((t) => t.name === n)?.decoded.claims;
+    const base = presets.base.link;
+    const sup = byName('grant-superseded'), ref = byName('grant-superseded-refreshed'), ok = byName('valid-basic');
+    T(g, 'valid-basic carries the grant stored in the base link row', ok?.ext.grant_id === base.grant_id);
+    T(g, 'grant-superseded carries another grant than the base link row', !!sup && sup.ext.grant_id !== base.grant_id);
+    T(g, 'grant-superseded-refreshed is newer than the grant switch and still carries the old grant', !!ref && ref.iat * 1000 > Date.parse(base.grant_switched_at) && ref.ext.grant_id !== base.grant_id && ref.iat > ok.iat);
   }
   const jwtKeys = jwks.keys.map((k) => createPublicKey({ key: k, format: 'jwk' }).export({ type: 'spki', format: 'der' }));
   const profileKeys = readdirSync(join(FX, 'keys')).filter((f) => f.endsWith('.pem')).map((f) => createPublicKey(readFileSync(join(FX, 'keys', f))).export({ type: 'spki', format: 'der' }));
@@ -648,6 +657,7 @@ function groupJwt() {
   if (cc) {
     const i = cc.request.issue;
     const out = { iss: i.issuer, sub: i.subject, aud: i.grant.audience[0], client_id: i.client.client_id, scp: i.grant.scope, ext: i.session_access_token };
+    T(g, 'consent-claims: session_access_token carries link_id, profile_actor and grant_id', eq(Object.keys(i.session_access_token).sort(), ['grant_id', 'link_id', 'profile_actor']));
     T(g, 'consent-claims: derived claims equal the expected claims', eq(out, cc.expect.claims));
     const t1 = tokensDoc.tokens.find((t) => t.name === 'valid-basic').decoded.claims;
     const strip = ({ exp, iat, jti, ...rest }) => rest;

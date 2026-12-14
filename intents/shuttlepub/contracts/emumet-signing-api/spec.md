@@ -63,18 +63,43 @@ this request with the POST that ShuttlePub later sends to an inbox (6.3).
 `{"results": [<result>, ...]}` (6.4). A request-level failure is an HTTP error with `application/problem+json`
 (section 7).
 
-**2.3 Consent and links (Q6a, Q7, Q8, Q9, Q10, Q11, Q22).** One consent creates one link and one token pair
-(access and refresh token). The link is created inside the consent acceptance, never through the former link
-creation endpoint (removed; listing and unlinking links stay as owner API). The consent screen lets the owner
-choose the Profile (organisation and personal roles follow the existing ownership rules); a Profile that already
-has an active home link cannot be chosen again. The link's origin and client id come from the OAuth client, never
-from the request. Consent is not remembered (`remember=false`), because a remembered consent would skip the
-consent step and no link would be created. The first implementation grants one fixed scope bundle that matches
-trust mode 3 (home link); finer scopes follow later. The link is created and its token claims are set in the same transaction as the consent acceptance.
+**2.3 Consent and links (Q6a, Q7, Q8, Q9, Q10, Q11, Q22; D83, D102-D111).** One consent creates or re-uses one link and
+yields one token pair (access and refresh token). The link is created or re-used by the consent step, never through
+the former link creation endpoint (removed). Listing and unlinking links stay as owner API: for an individual Profile
+its owner, for an organisation Profile an Owner or Admin of the organisation may change and unlink and a Member may only
+view (D107). The consent screen lets the owner choose the Profile (organisation and personal roles follow the existing
+ownership rules; only an Owner or Admin of an organisation can choose its Profile). An active link of the same OAuth
+client on the chosen Profile is re-used and keeps its link id (D104). The link's origin and client id come from the OAuth
+client, never from the request. Consent is not remembered (`remember=false`), because a remembered consent would skip the
+consent step and no link would be created.
+
+A link row holds four permissions, which are the only authority for what the link may do: `sign` (`emumet:sign`),
+`receive` (`emumet:receive.inbox`), `collection` (`emumet:forward.outbox`) and `receive_private`
+(`emumet:receive.inbox.private`, stored as a setting of the link; D103). The scopes in the access token are not that
+authority (2.4). The setting `receive_private` is stored at consent (off unless the client requested
+`emumet:receive.inbox.private` and the owner chose it) and the scope the client requested is granted as requested,
+whatever the setting is. A consent whose Profile and client already hold `sign`, `receive` and `collection` on an active
+link needs no confirmation (D104); that is a matter of the consent screen and does not change this contract.
+
+A consent is committed in one database commit, which is the point of no return: the link is created or re-used,
+`grant_id` (2.4) is switched, the collection holder is moved, the settings are stored and one audit row is written
+together. Only after the commit does the service accept the consent at the authorization server, with the content it
+stored. After the commit nothing is rolled back, even if the authorization server is unreachable (D111). A retry of a
+committed consent accepts the stored content again at the authorization server and returns the client to its
+redirect; it does not repeat the business change (D105). The consent-screen API that carries this is specified in
+`link-consent-api` (host repository, `intents/emumet/contracts/link-consent-api/`) and is not part of this contract.
+
+The tokens of one consent come with a refresh token only if all three hold (verified against Hydra v2.3.0, V0-H7):
+the client's registration allows the `refresh_token` grant type, the request of this consent contains `offline_access`,
+and the service grants it when accepting. The service checks the registration and **each request**; a request that does not
+satisfy this is rejected as `invalid_scope` before anything is committed, and the existing link, its `grant_id`, the
+collection holder and the audit stay unchanged. The service never grants more than was requested: a consent request
+that does not ask for the signing audience is rejected as `invalid_request`, because the authorization server would
+still let an administrative accept add an audience that was not requested.
 
 Provisionally (until Stellar opens registration) the operator registers each client with the Hydra admin API:
-fixed scope, `skip_consent=false`, grant types `authorization_code` and `refresh_token` only, and
-`metadata.origin`. The client's `metadata.origin` is the source of the origin. Open registration, its abuse
+fixed scope (including `offline_access`), `skip_consent=false`, grant types `authorization_code` and `refresh_token`
+only, and `metadata.origin`. The client's `metadata.origin` is the source of the origin. Open registration, its abuse
 controls and the end-state correspondence table belong to Stellar and are not part of this contract.
 
 The former allow-list for relay destinations (`POST_RELAY_ALLOWED_ORIGINS`) is no longer a permission to register a
@@ -87,10 +112,14 @@ link: the owner's consent and an operator-registered client are enough. The safe
 - `aud`: for signing only; the Emumet public origin followed by `/internal/emumet/sign`. A single string or an
   array containing it is accepted. It is not shared with the owner API.
 - `scp`: an array of strings; an element exactly equal to `emumet:sign` is required. Other scopes may be present;
-  a partial match (`emumet:signing`) is not a match.
+  a partial match (`emumet:signing`) is not a match. `scp` is not the authority for what a link may do: that is the
+  permissions of the link row (2.3, 3.1). The check of `emumet:sign` here stays as a separate requirement, and both the
+  scope and the link's `sign` permission must be present.
 - `client_id`: the Hydra client.
-- `ext.link_id`: an opaque string. `ext.profile_actor`: the absolute actor URL of the Profile. `sub` is the
-  user and MUST NOT be used instead of the actor. A token whose `scp` is not an array of strings, or whose `ext` lacks a string `link_id` or `profile_actor`, cannot be used to sign: it is refused with 401 `invalid_token` and nothing is signed (Q43); the sender acts as for any `invalid_token` (7.1). The audit stays as in 8.4: `invalid_token` is only counted and no reason is recorded.
+- `ext.link_id`: an opaque string. `ext.profile_actor`: the absolute actor URL of the Profile. `ext.grant_id`: an opaque
+  string that identifies the consent that issued the token (D110); it is compared with the value stored in the link
+  row (3.1 step 2). `sub` is the
+  user and MUST NOT be used instead of the actor. A token whose `scp` is not an array of strings, or whose `ext` lacks a string `link_id`, `profile_actor` or `grant_id`, cannot be used to sign: it is refused with 401 `invalid_token` and nothing is signed (Q43); the sender acts as for any `invalid_token` (7.1). The audit stays as in 8.4: `invalid_token` is only counted and no reason is recorded.
 - No origin claim exists. Reason: the stored origin is checked against the database on every request, so a claim
   adds nothing, and after a domain transfer (3.4) an old token would disagree with the database.
 - `exp`: must lie in the future.
@@ -100,13 +129,29 @@ database checks of section 3; Hydra is not asked on every request. The JWT signa
 by this contract (the test tokens in the fixtures use RS256 only because a test needs a choice).
 
 The consent flow MUST allow, require and grant the same audience, set `session.access_token = {link_id,
-profile_actor}` (not wrapped in a second `ext`) and let Hydra build `scp` from the grant. A JWT built by a test
+profile_actor, grant_id}` (not wrapped in a second `ext`) and let Hydra build `scp` from the grant. `grant_id` is a new
+value for every committed consent and is stored in the link row at the same commit (2.3). An access token obtained by
+refresh carries the same `ext.grant_id` as the token pair it came from (verified, V0-H8). A JWT built by a test
 and a JWT obtained by consent and refresh MUST have the same shape: the signing unit proves the first, the
 consent unit's E2E proves the second.
 
-**2.5 Token lifetime (Q9).** Access tokens are short (the development setting is 1 hour). Refresh tokens slide
-and have no absolute lifetime. Revocation at the authorization server is best effort and only when the last
-active link of a `(subject, client)` pair is unlinked, because Hydra revocation cannot be scoped to a link; all
+**2.5 Token lifetime and replacement (Q9, D110).** Access tokens are short (the development setting is 1 hour). Refresh tokens slide
+and have no absolute lifetime.
+
+A token pair is **replaced** when a later consent for the same link commits: the link's `grant_id` is switched to a new
+value. From then on an access token that is still within its lifetime, and an access token obtained by refresh from the
+replaced pair, carry the old `grant_id` and are answered with 401 `invalid_token` for every type, Delete and Undo
+included (3.1 step 2), even if the old token was issued later than the new one or the refresh succeeds at the
+authorization server. Re-consent does **not** revoke anything at the authorization server: Hydra v2.3.0 can revoke only
+per `(subject, client)` or per subject and cannot target the old consent alone (V0-H6), and such a revocation would also
+stop the sibling links of the same subject and client and the other links of an organisation's earlier grantor. Those
+links are not affected by a re-consent: their `grant_id` and their authorization-server state do not change, so refresh
+and signing continue. The commit that switches `grant_id` happens before the new pair can be obtained, because the pair
+is issued only after the commit has been followed by the accept at the authorization server.
+
+Revocation at the authorization server remains, best effort, only for an unlink: when the last active link of a
+`(grant_subject, client)` pair is unlinked, where `grant_subject` is the subject stored in that link row for the consent
+that granted it (because Hydra revocation cannot be scoped to a link); all
 other stops come from the per-request database check. While Hydra is down a valid access token keeps working and
 refresh fails. No replay protection beyond the bearer token and TLS is added: no signature on the call, no date
 window, no rejection of repeated requests (Q6b). This is different from section 4.5, which rejects the same inbox
@@ -121,18 +166,21 @@ a failure therefore contain exactly one violation.
 
 1. Verify the token (2.4). Failure: 401 `invalid_token`. Missing scope: 403 `insufficient_scope`.
 2. Find the link row by `ext.link_id`. If the authorization state is established (3.3) and no row exists, the
-   answer is 403 `link_inactive` for every type, Delete and Undo included, and nothing is signed (Q30, 3.2).
+   answer is 403 `link_inactive` for every type, Delete and Undo included, and nothing is signed (Q30, 3.2). If the row
+   exists, compare `ext.grant_id` with the `grant_id` stored in it: a different value (the token's consent has been
+   replaced by a later one, 2.5) is 401 `invalid_token` for every type, Delete and Undo included, and nothing is signed.
+   A token without a string `ext.grant_id` never gets here (2.4).
 3. Compare the JWT `client_id` with the `client_id` stored with the link (the client and its validated
    `metadata.origin` are stored together when consent is accepted). Different: 403 `origin_mismatch`. A stored
    pair that is missing or damaged cannot be judged: 503 `signing_unavailable` with `Retry-After` (Q26-14).
    The HTTP `Origin` header, the inbox host and the actor host are never used to identify the caller.
-4. For a normal type (3.2) the link MUST be a home link (`trust_mode` 3, Q1). On any other link nothing is
+4. For a normal type (3.2) the link MUST hold the `sign` permission (Q1, 2.3). On a link without it nothing is
    signed and the answer is 403 `link_inactive` (Q33); no new code exists for it, and the sender's action is the
-   one of `link_inactive`: abort the job and obtain a new consent that creates a home link. This step does not
-   apply to Delete and Undo, which are signed whatever the `trust_mode` of the link (Q34, 3.2).
+   one of `link_inactive`: abort the job and obtain a new consent that gives the link `sign`. This step does not
+   apply to Delete and Undo, which are signed whatever permissions the link holds (Q34, 3.2).
 5. Apply the state rules of 3.2.
 
-**3.2 State rules (Q1, Q9, Q15, Q21, Q25).** "Normal" means Create, Update, Like, EmojiReact and Announce. The "Normal types" column assumes a home link: on a link that is not a home link a normal type is 403 `link_inactive` (3.1 step 4, Q33). The "Delete and Undo" column holds for a link of any `trust_mode` (Q34).
+**3.2 State rules (Q1, Q9, Q15, Q21, Q25).** "Normal" means Create, Update, Like, EmojiReact and Announce. The "Normal types" column assumes a link that holds `sign`: on a link without it a normal type is 403 `link_inactive` (3.1 step 4, Q33). The "Delete and Undo" column holds for a link with any permissions (Q34).
 
 | Link / Profile state | Normal types | Delete and Undo |
 |---|---|---|
@@ -141,9 +189,10 @@ a failure therefore contain exactly one violation.
 | Account deactivated (link invalidated, not restored by re-enabling) | 403 `link_inactive` | signed |
 | Profile suspended or owner banned (link held, not changed) | 403 `profile_unavailable` | signed |
 
-Delete and Undo are signed in every row if the token verifies, the link row exists, `link_id` matches and the
-stored `client_id` matches; the link need not be active and its `trust_mode` is not looked at (Q34), so that a post
-made on a link that was once a home link, or on an old link, can still be withdrawn. The decision rests on these
+Delete and Undo are signed in every row if the token verifies, the link row exists, `link_id` matches, `ext.grant_id`
+matches the stored `grant_id` (3.1 step 2) and the stored `client_id` matches; the link need not be active and its
+permissions are not looked at (Q34), so that a post made on a link that once held `sign`, or on an old link, can still
+be withdrawn. The decision rests on these
 conditions (Q21) and on the namespace rule below (5.4) only. They are still subject to the rate limit (8.1), the
 ledger (8.2) and URL grammar (6.1); only the Profile's domain block is waived for them. The target of a Delete and
 the original Activity of an Undo MUST lie inside the link's namespace (5.4); otherwise the answer is 422
@@ -374,10 +423,10 @@ seconds (Q38); an HTTP-date is not used.
 | Status | Code | Condition | Sender action |
 |---|---|---|---|
 | 400 | `invalid_request` | Not JSON, member missing or mistyped, `inboxes` empty, `link_id` or `profile_actor` present (4.2); body bytes not JSON or not a JSON object, or with a duplicate member name (4.2); body that cannot be encoded as UTF-8 (4.1); unsupported `Content-Encoding`, corrupt gzip or `Content-Type` other than `application/json` (4.3). | Abort. |
-| 401 | `invalid_token` | Token missing, expired, bad signature, `iss` or `aud` mismatch; a verified token whose `scp` is not an array of strings or whose `ext` lacks a string `link_id` or `profile_actor` (2.4). | Refresh the token and retry once; if 401 again, abort. |
+| 401 | `invalid_token` | Token missing, expired, bad signature, `iss` or `aud` mismatch; a verified token whose `scp` is not an array of strings or whose `ext` lacks a string `link_id`, `profile_actor` or `grant_id` (2.4); a verified token whose `ext.grant_id` differs from the link's stored `grant_id` because a later consent replaced it (3.1 step 2, 2.5), for every type. | Refresh the token and retry once; if 401 again, abort. A token pair of a replaced consent never becomes valid again; the sender uses the pair that the later consent issued. |
 | 403 | `insufficient_scope` | No exact `emumet:sign` in `scp`. | Abort. |
 | 403 | `origin_mismatch` | The JWT `client_id` differs from the stored one (a setup problem). | Abort. |
-| 403 | `link_inactive` | A normal post on an unlinked or invalidated link, or on a link that is not a home link (3.1 step 4); any type, Delete and Undo included, when no link row exists (3.1 step 2, 3.2). | Abort the job for that link and require a new consent. |
+| 403 | `link_inactive` | A normal post on an unlinked or invalidated link, or on a link without the `sign` permission (3.1 step 4); any type, Delete and Undo included, when no link row exists (3.1 step 2, 3.2). | Abort the job for that link and require a new consent. |
 | 403 | `profile_unavailable` | A normal post while the Profile or owner is suspended or banned; no detail revealed. | Abort the job (it is not delivered after the suspension ends). |
 | 413 | `body_too_large` | Body bytes exceed 1,048,576 bytes. | Abort. |
 | 413 | `request_too_large` | The outer request exceeds 8,388,608 bytes as received or after expansion. | Abort. |
@@ -426,13 +475,13 @@ Each code has one anchor so that its `type` URI resolves to this text.
 
 <a id="problem-invalid_request"></a>**invalid_request** - the request is malformed (4.2).
 
-<a id="problem-invalid_token"></a>**invalid_token** - the access token is not valid (2.4).
+<a id="problem-invalid_token"></a>**invalid_token** - the access token is not valid (2.4), or its consent has been replaced by a later one (3.1 step 2, 2.5).
 
 <a id="problem-insufficient_scope"></a>**insufficient_scope** - the token lacks `emumet:sign`.
 
 <a id="problem-origin_mismatch"></a>**origin_mismatch** - the client is not the one stored with the link (3.1).
 
-<a id="problem-link_inactive"></a>**link_inactive** - the link cannot sign. For normal posts: the link is unlinked, invalidated or not a home link (3.1 step 4, 3.2). For every type, Delete and Undo included: no link row exists (3.1 step 2, 3.2).
+<a id="problem-link_inactive"></a>**link_inactive** - the link cannot sign. For normal posts: the link is unlinked, invalidated or has no `sign` permission (3.1 step 4, 3.2). For every type, Delete and Undo included: no link row exists (3.1 step 2, 3.2).
 
 <a id="problem-profile_unavailable"></a>**profile_unavailable** - the Profile or its owner cannot sign now (3.2).
 
