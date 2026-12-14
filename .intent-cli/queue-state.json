@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-14T18:15:09.8394734+00:00",
+  "updated_at": "2026-12-14T22:11:15.5872805+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2200,7 +2200,7 @@
     {
       "execution_unit": "link-consent-web",
       "title": "link-consent-web: \u9023\u643A\u540C\u610F\u306E BFF \u3068\u753B\u9762 (Profile \u306E\u9078\u629E\u30FB\u78BA\u8A8D\u30FB\u7D50\u679C)\u3001emumet-web \u306E return_to\u3001mock \u3068 visual \u3092\u5B9F\u88C5\u3059\u308B",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [],
       "blocked_by": [],
       "clarification_return_path": "intents/emumet/clarifications/open.md",
@@ -2214,6 +2214,7 @@
         "number": 58,
         "url": "https://github.com/ShuttlePub/shuttlepub-frontends/issues/58"
       },
+      "linked_pr": "https://github.com/ShuttlePub/shuttlepub-frontends/pull/60",
       "worker_role": "builder",
       "review_role": "reviewer",
       "priority": "high",
