@@ -1,0 +1,8 @@
+{
+  "schema_version": "1",
+  "scope": "execution-unit:link-consent-web",
+  "actor": "orchestrator",
+  "team": "emumet-main",
+  "claimed_at": "2026-12-14T22:05:36.3689149+00:00",
+  "base_commit": "da10de505684d1d5df8cf4c57c628d69ded218c9"
+}
