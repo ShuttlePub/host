@@ -362,6 +362,20 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 - **順序**: 並行 (Q23)。
 - **通し試験**: `link-consent-flow` 側 (Q23)。本物の同意フローから署名までを完了条件に含め、本番公開前の QA と連合 E2E (D79) で必ず通す。
 - **完了条件**: 未定。
+- **分割 (2026-12-15、[shuttlepub の D102〜D111](../../shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md))**: この単位は次の 4 つの実行単位に分ける。
+  上の「範囲」「順序」「通し試験」「完了条件: 未定」は、この分割で置き換える。範囲と受入は、D102〜D111 と、同意 API の契約
+  (`intents/emumet/contracts/link-consent-api/`。H-b で新設) を正とする。画面の文言とモックは host に置かない。
+  - `link-consent-server` (U1、Emumet): 同意 API (GET・POST)、link の行の列 (client_id、origin、`connect_url`、client の表示名、公式の印、`private_requested`、4 つの許可、`grant_*`)、
+    `trust_mode` の廃止と旧 link の移行 (D103)、`grant_id` の claim と切り替え (D110)、確定の方式 (D111)、受付の後の配送での非公開 (D103)、
+    フロー B と共有する基盤 (監査の表、非公開の変更の port、組織の権限の helper、problem+json の helper、同意で link を作る試験の helper)。
+    `POST /api/v1/profiles/{nanoid}/links` の削除。依存: H-b、V0 (Hydra の実機確認)。`signing-api` (#131) より先に進める。
+  - `link-consent-web` (U2、shuttlepub-frontends): 同意の BFF と画面、emumet-web の `return_to`、mock と visual。依存: H-b の契約の例。U1 とは並行で公開してよい。
+  - `link-consent-real-e2e` (U3、shuttlepub-frontends): 本物の BFF・Emumet・Hydra・Kratos を通した往復、競合と障害、Profile を作って戻る動き。依存: U1、U2。
+  - `link-consent-signing-e2e` (U4、shuttlepub-frontends。U3 の環境を使う): 同意から署名までの通し。依存: `signing-api` (#131 と `key-lifecycle-k2` の後)、U1、U2、U3。
+  - **通しの完了 (L-5)**: U1 だけが通っても、通しで完了とは数えない。Q23 の「通し試験は `link-consent-flow` の完了条件」は、**U4 の完了条件**に読み替える
+    (`signing-api` の単体の完了がテスト用 JWT でよい点は変えない)。
+  - **順序**: H-a → V0 → H-b・H5 → U1 ‖ U2 → U3。U4 は `signing-api`、U1、U2、U3 の後。U1 と U2 の並行の公開は、WIP の上限を超える承認済みの例外 (`--allow-wip-cap-override`)。
+  - フロー B (連携の管理) は別の記録 (H-B)。U1 の共有基盤を使うので、その単位は U1 のマージ後。
 
 ### `api-error-problem-json`
 

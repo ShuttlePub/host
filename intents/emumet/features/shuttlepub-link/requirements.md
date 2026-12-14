@@ -40,3 +40,7 @@
 - unlink・停止の後も、Delete と Undo だけは署名する (Q21。D91)。
 - 「連携先との認証に必要なクレデンシャル管理」(上の要件): 署名 API の呼び出し元の認証は、Hydra の OAuth (Q6a。D82)。
 - 実装時の確認事項 (記録にあるもの): 承認後にコードが交換されないときに残る link の扱い、同意画面の変更範囲、remembered consent。
+- **2026-12-15 の訂正**: 上の「承認時に、同じ transaction で link を作り」「すでに active なホームを持つ Profile は、選択できないか、エラー」「最初は `trust_mode=3` の束を付与する」は、
+  [D102・D103・D104・D111](../../../shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md) に読み替える。
+  Profile の選び方と組織の権限は D102、許可の列と非公開の設定 (旧 trust_mode=3 は非公開オフで移す) は D103、同じ client の再同意と確認を省略する条件は D104、
+  確定は 1 回の DB コミットで、その後に accept する (確定後は戻さない) は D111。

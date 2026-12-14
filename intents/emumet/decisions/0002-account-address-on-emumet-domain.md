@@ -78,3 +78,5 @@ shuttlepub domain の decisions/2026-11-22-shared-inbox-and-link-permissions.md 
   1 つの ShuttlePub だけが持てる。「ホームの link」「参加の link」という言い方はやめる。
 - link を解除しても、ID の名前空間と透過プロキシは続ける (止めるのは署名と転送)。
 - Emumet は Shared Inbox を公開し、Profile ごとの inbox も残す。
+- (→ 2026-12-15 の訂正を参照: [D108](../../shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md)。上の「コレクション (outbox の参照先とダイレクトの転送先)」のうち、ダイレクトの転送先は
+  コレクションではなく、非公開の設定がオンの link に改めた。ダイレクトがどこにも届かない構成がありうる。)

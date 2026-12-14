@@ -66,6 +66,8 @@ StellarAccount イベント定義(host, client_id, access_token, refresh_token)�
 - **link の作り方** (Q10、Q11。D83): link は同意フローでのみ作る。`POST /api/v1/profiles/{nanoid}/links` は削除し、`GET` (一覧) と `DELETE` (解除) は本人 API として残す。
   origin は client の `metadata.origin` から決め (運営者が Hydra の管理 API で client を登録する。最終形は Stellar が受付口と対応表を持つ)、同意画面で Profile を選ぶ。
   link の同意は remember=false。すでに active なホームを持つ Profile は、選択できないか、エラー。
+  (→ 2026-12-15 の訂正を参照: [D102・D103・D104・D111](../../../shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md)。Profile の選び方と組織の権限は D102、許可の列と非公開の設定 (上の capability の項の「最初は `trust_mode=3` の束」もこれに読み替える) は D103、
+  すでに active な link を持つ場合は同じ client の link を再利用して `mode` で扱う (D104)、確定は 1 回の DB コミット (D111)。「ホーム」の言い方は使わない。)
 - **unlink・停止・無効化** (Q9、Q21。D82・D91): unlink で署名は止まる。ただし、link の解除後、および Profile や所有者の停止・BAN 中でも、Delete と Undo だけは署名する
   (対象は `/objects/{link_id}/…` 内の object)。BAN・停止は link を保留にするだけで、ID と世代は変えない (解除されれば署名も再開)。
   Account の Deactivated は link を無効にし、再有効化しても link は復活しない (再度の同意が要る)。Hydra の revoke は、その (subject, client) の最後の active link を解除したときだけ best-effort で行う。

@@ -19,6 +19,8 @@ Global TL に流す方針。
 信頼モード ①②③ の段階を、署名・受け取り (外部の Activity の転送)・コレクション (outbox の参照先と
 ダイレクトの転送先、Profile ごとに 1 つ) の別々の許可にした。Emumet は Shared Inbox を持ち、送り先の
 ShuttlePub ごとに本体 1 件と宛先の Profile 一覧をまとめて転送する。
+(→ 2026-12-15 の訂正を参照: [D108](../decisions/2026-12-15-emumet-link-consent-flow.md)。ダイレクトの転送先はコレクションではなく、
+非公開の設定がオンの link に改めた。ダイレクトがどこにも届かない構成がありうる。)
 
 ## 一文で
 

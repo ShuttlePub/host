@@ -17,6 +17,7 @@
   - 理由： consent フローはユーザーが既に Kratos/Hydra ログインを済ませた後に呼ばれる。Ratcap 側のセッションはそのまま利用可能。
 - D5: mock 認証モードでは本機能は無効またはスキップする。
   - 理由： consent フローは real モードの Hydra/Kratos 連携でしか発生しない。mock 時はテスト対象外とする。
+  - (→ 2026-12-15 の訂正を参照: [shuttlepub の D102〜D111](../../../shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md)。emumet-web の link の同意 (Profile の選択を含む) は、mock 認証モードでも、fixture を描画できるようにする (開発と画面の確認のため)。D5 の「無効またはスキップ」は、通常の同意 (`show_consent`) と booskiff 向けのままで、D10 は変えない。)
 - D6: Hydra の consent URL を Ratcap 側に向ける設定変更を行う (2026-07-28 決定)。
   - 理由： D1 で Ratcap ホストが確定したため、Hydra が現在向けている Emumet `/oauth2/consent` から Ratcap の consent ページへリダイレクト先を変更する必要がある。
   - 影響： Hydra / デプロイ設定の変更を packet の成果物に含める。

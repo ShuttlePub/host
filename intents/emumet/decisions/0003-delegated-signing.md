@@ -159,6 +159,8 @@ shuttlepub domain の decisions/2026-11-21-emumet-p1-open-items.md (D61-D66) と
 
 - **scope 名** (Q1、Q6a、Q7。D81・D82): 上の `sign:post` 表記は、D71 の許可名 (`emumet:sign` など) に読み替える。最初は `trust_mode=3` の束を付与し、許可の細かい区別と参加 link は後続。
   認可の根拠は `profile_links`。照合は、呼び出し元の origin と link の origin の一致、link が active、Profile と所有者が停止・BAN 中でない、の 3 点。
+  (→ 2026-12-15 の訂正を参照: [D102・D103・D104・D110](../../shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md)。「最初は `trust_mode=3` の束」は、署名・受け取り・コレクションの許可の列と、非公開の設定に改めた (旧 trust_mode=3 の link は非公開オフで移す)。
+  Profile の選び方と再同意は D102・D104。トークンに `grant_id` を足し、署名 API が照合する。再同意では (subject, client) の Hydra 一括失効をしない (D110))
 - **認証** (Q6a、Q7、Q9。D82): Hydra の OAuth (authorization code) の同意で link を作り、トークンは link 単位の JWT。claim は `link_id`、Profile の actor URL、scope。
   署名 API は JWKS でローカル検証し、毎回 DB で link の状態を照合する。リプレイ対策は置かない (Q6b)。
 - **要求と応答の形** (Q12、Q12b、Q13。D84・D85): 要求は `{body, inboxes, scheme?}`。応答の宛先ごとに `inbox`・`scheme`・`key_id`・`valid_until`・`headers` (`Host` 以外の全ヘッダ)。

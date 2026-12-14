@@ -32,6 +32,10 @@
   2023-04 停止・受け口非存在。本体不在のまま IF だけ確定すると手戻りリスクが高い
 - **再開条件: ShuttlePub 本体実装の構想が立った時点で再 grill する**
 - 参照: ../features/post-relay/open-questions.md
+- **訂正 (2026-12-15、[shuttlepub の D102〜D111](../../shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md))**: 上の「転送先はホーム (信頼モード③) と、信頼モード②以上の link」と
+  「ダイレクトをどの link へ転送するか」は、信頼モードをやめた (D71) 後の許可で置き換えた。受け取り (`emumet:receive.inbox`) を許可した link へ公開の Activity を転送する。
+  **ダイレクトとフォロワー限定の投稿は、非公開の設定がオンの link にだけ転送する**。コレクション (旧ホーム) を持っていても、オフなら転送しない (D103 の S1、D108)。
+  非公開の設定がオンの link がどこにもなければ、ダイレクトはどこにも届かず、保存もしない。
 
 ## C3 (方向確定 2026-11-18、詳細は実行単位の設計で): shuttlepub-link の連携先認証・ multiplicity
 
@@ -54,6 +58,10 @@
   管理として稼働中。C2 と同じく本体設計前提のため deferred
 - **再開条件: ShuttlePub 本体実装の構想が立った時点で再 grill する (C2 と同時)**
 - 参照: ../features/shuttlepub-link/open-questions.md
+- **訂正 (2026-12-15、[shuttlepub の D102〜D111](../../shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md))**: 上の「link を『ホーム』と『参加』に分ける」「信頼モード ①②③」「③ は同時に 1 つ = ホーム」は、
+  D71 で信頼モードをやめた後の形に置き換えた。link は client ごとに 1 つ (同じ Profile の同じ client の active な link は 1 つ) で、
+  許可は署名・受け取り・コレクションの 3 つ (必須) と、非公開の受け取りの設定 (D103)。コレクションを持てるのは Profile ごとに 1 つの link だけ。
+  client_id と origin の対応表は、暫定は Hydra の client の `metadata.origin` が正本 (D83。最終形は Stellar が持つ)。link の登録は、同意の中で Profile を選ぶ形 (D102)。
 
 ## C4 (解消済み 2026-08-12): Emumet REST API (/api/v1) の Mastodon API 互換方針
 
