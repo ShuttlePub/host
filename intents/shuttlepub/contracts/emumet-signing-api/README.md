@@ -125,6 +125,6 @@ interview の回答 ID ではないので、上の表の突き合わせには含
 |---|---|---|---|
 | D103 | 許可の正本は link 行 (署名・受け取り・コレクション・非公開の 4 つ)。`scp` は正本ではなく、`emumet:sign` の検証は残す。旧 trust_mode は廃止 | §2.3, §2.4, §3.1 | case:state-no-sign-permission-create, case:state-no-sign-permission-delete, case:jwt-scope-partial |
 | D104・D107 | 同じ client の active な link は再利用 (link ID は変わらない)。組織の Profile は Owner と Admin だけが同意・変更・解除でき、Member は閲覧だけ | §2.3 | doc |
-| D105 | refresh の発行条件 (登録・今回の要求・付与の 3 つ) を満たさない要求は、確定の前に `invalid_scope` で reject する。要求にない audience は付与しない。確定後の再試行は保存内容で accept をやり直す | §2.3 | doc |
+| D105 | refresh の発行条件 (登録・今回の要求・付与の 3 つ) を満たさない要求は、確定の前に `invalid_scope` で reject する。要求にない audience は付与しない。確定後の再試行は、verifier 未保存 (`committed`) のときだけ保存内容で accept をやり直し、保存済み (`verified`) のときは保存済みの応答を返す | §2.3 | doc |
 | D110 | `ext.grant_id` を必須にし、link 行の値と違えば 401 `invalid_token` (どの type も)。再同意は Hydra で失効させず、`grant_id` の置き換えで古いトークンを拒否する。兄弟の link には影響しない | §2.4, §2.5, §3.1, §7.1 | case:jwt-ext-grant-missing, case:state-superseded-grant-create, case:state-superseded-grant-delete, case:state-superseded-grant-refreshed, case:consent-claims |
 | D111 | 同意の確定は 1 回の DB コミット。その後に accept し、確定後は戻さない | §2.3 | doc |
