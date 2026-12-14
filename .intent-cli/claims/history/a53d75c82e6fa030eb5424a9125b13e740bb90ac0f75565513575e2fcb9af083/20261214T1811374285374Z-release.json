@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:link-consent-web",
+  "actor": "design",
+  "team": "emumet-main",
+  "recorded_at": "2026-12-14T18:11:37.4285374+00:00",
+  "reason": "hand off after publish",
+  "displaced_holder": "design",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2026-12-14T18:00:28.1681286+00:00",
+  "base_commit": "31e8d69964a08ebed5cca59f05b96e07a19aa6ef"
+}
