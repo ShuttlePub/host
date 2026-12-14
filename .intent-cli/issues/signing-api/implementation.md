@@ -9,7 +9,7 @@ ShuttlePub が Profile として配送するための署名 API `POST /internal/
 ## Why
 
 - ShuttlePub は Profile の秘密鍵を持たず、配送のたびに Emumet へ署名を頼む (ADR 0003、D74)。基準版の Emumet にその API はない。
-- 契約の正本は完成している (基準 host commit `4654d8e`)。記録から決まらない点は `spec.md` 11 章の O-01〜O-15 に未決として分けてある。
+- 契約の正本は完成している (基準 host commit `f3df42f`)。旧 O-01〜O-15 は Q27〜Q46 で決定済みで、`spec.md` 11 章に open item はない。契約本文と fixtures の決定済みの期待値に従い、食い違いがあれば親に戻す。
 - 着手は `event-store-revision-integrity` (Emumet #131) と `key-lifecycle-k2` の merge 後 (D89、Q19)。前者が認可状態の共通の読み手を、後者が鍵モデル・署名経路・`PreparedSigner`・署名不可の契約を作る。この単位は使うだけで再実装しない。`dependencies` に 2 件を列挙し、公開もその 2 件が main に入ってから。
 - `link-consent-flow` とは依存関係がなく並行 (Q23)。この単位はテスト用 JWT で単体完了とし、本物の同意から署名までの通し試験は `link-consent-flow` の完了条件。
 
@@ -43,7 +43,7 @@ ShuttlePub が Profile として配送するための署名 API `POST /internal/
 
 ## 未確認・未決 (UNRESOLVED)
 
-- 契約 11 章 O-01〜O-15: 決定済み (Q27〜Q46。spec 11 章は open item なし)。正本 (spec・README・fixtures) に従う。正本と食い違う点が見つかったら親に戻す。
+- 契約 11 章 O-01〜O-15: 決定済み (Q27〜Q46。spec 11 章は open item なし)。契約本文と fixtures の決定済みの期待値に従い、食い違う点が見つかったら親に戻す。
 - 開いている通報が参照する台帳の行を保持する例外の参照の表現 (Q18): 記録にない。決まるまで期限切れの削除を有効にしない (推奨・記録にない)。
 - 計測の割当 (Q20 末尾の合意: ① 実施済みのマイクロベンチ、② revision 整合性単位の p99 比較、③ 署名 API の負荷試験) に合意にない追加の再測定を足す場合は推奨 (記録にない)。fixture の状態を実装に写す方法 ((a) 実 DB への INSERT の試験と (b) 固定 fixture を通す試験用の状態注入) は推奨 (記録にない)。新経路を `openapi.json` に載せるか、JWKS の初回取得が失敗するときの応答 (Q9 の確認 2)、拒否の事象行の link ごとの上限と行の大きさ・集計の書き込み間隔 (Q18)、domain block を inbox の host で判定する近似 (Q14)、`profile_links` の列が先に `main` に無い場合の試験の用意の仕方。
 - SLO に届かない場合の逃げ道 (バッチの上限を下げる、台帳の書き込みを 1 要求 1 文にまとめる。台帳の非同期化は不可) は、そのときユーザーに確認する (Q20)。
@@ -54,5 +54,5 @@ ShuttlePub が Profile として配送するための署名 API `POST /internal/
 - ADR candidate: ADR 0003 と署名 API の実装結果 (台帳、marker、署名経路、`PreparedSigner` の利用) の整合の追記 (親が closeout 時に)。決定は D77〜D91 に記録済み。
 - Diagram candidate: なし。
 - Docs update: 署名 API の運用文書の新設、契約の写しの取り込み、`docs/contracts/README.md` の説明の調整。
-- Closeout learning: `write_back_required: true`。確定した暫定値、SLO の達成状況、O-01〜O-15 の扱い、実装時の確認結果を、決定索引・backlog・契約正本の 11 章・ADR 0003 へ。
+- Closeout learning: `write_back_required: true`。確定した暫定値、SLO の達成状況、旧 O-01〜O-15 (決定済み) の実装での確認結果、実装時の確認結果を、決定索引・backlog・契約正本の 11 章・ADR 0003 へ。
 - Guide reachability (G645): `no_role_facing_surface: true`。運営者用コマンドは Emumet の運用文書で引き渡す。
