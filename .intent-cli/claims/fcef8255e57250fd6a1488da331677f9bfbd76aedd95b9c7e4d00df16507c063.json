@@ -1,0 +1,8 @@
+{
+  "schema_version": "1",
+  "scope": "execution-unit:link-management-server",
+  "actor": "design",
+  "team": "emumet-main",
+  "claimed_at": "2026-12-14T18:00:34.2579986+00:00",
+  "base_commit": "73238b1ce8b3965929c610353095626fca4e6678"
+}
