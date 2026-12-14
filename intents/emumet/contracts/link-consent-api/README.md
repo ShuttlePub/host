@@ -17,6 +17,13 @@ Emumet の実装 (U1) と frontends の BFF (U2) は、[examples/](examples/) �
 - 不透明な値 (`profile_id`、`same_client_link_id`、`selection_token`、`resume_token`、`submission_id`、`redirect_to`、challenge) は、例では記号の値を使う。実際の GET の応答を例と比べるときは、これらの値を正規化してから比べる。
 - 判定の順序 (確定前): subject → 権限 (組織の role。403 `not_permitted`) → 利用可否 (422 `profile_unavailable`) → 比較値 (`selection_token`) の照合 (409)。
 
+## 同意の経路の分離 (link 用の challenge)
+
+- **link 用の challenge**: Hydra から取得した consent request の、**信頼済みの要求 scope** (Hydra の応答の `requested_scope`。FE や要求の入力ではない) に `emumet:*` が 1 つでも含まれるもの。
+- link 用の challenge は、**自動 accept しない** (GET で accept を送らない)。link の同意は、この契約の POST (選択か再開) だけで受理する。
+- 既存の汎用の同意 POST (`/oauth2/consent`) の `accept: true` は、link 用の challenge では受け付けず、**400 `link_consent_required`** を返す (Hydra には何も送らない)。
+- **拒否** (`accept: false`) と、link 用でない通常の同意 (booskiff を含む) は、従来どおり。変更しない。
+
 ## GET (consent request の取得)
 
 | 結果 | 内容 |
@@ -118,7 +125,7 @@ refresh token を出すには、**client の登録に `refresh_token` の grant 
 ## 確定の中身 (D111・D103)
 
 確定は 1 回の DB コミットで、link の作成か再利用 (同意時の snapshot の上書きを含む)、`grant_id` の切り替え、コレクションの移動、非公開の設定、監査 1 件 (`link_consented`)、固定した選択と `mode` と accept の内容、提出の記録を一緒に書く。
-通らなければ業務の変更は書かず、Hydra にも送らない。確定した後は戻さない。
+確定前の照合 (比較値・権限・利用可否) が通らなければ業務の変更は書かず、Hydra にも送らない (ただし、発行条件を満たさない要求は、業務の変更なしに Hydra へ reject だけを送る。上の「発行条件」)。確定した後は戻さない。
 
 - 非公開の設定 (`receive_private`) の保存値: client が c2 (`emumet:receive.inbox.private`) を要求していなければオフ。`skip` では保存値のまま。`new` と `required` では `include_private`。
   トークンの scope は設定で変えず、要求どおりに付与する。

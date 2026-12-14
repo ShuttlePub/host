@@ -85,9 +85,13 @@ A consent is committed in one database commit, which is the point of no return: 
 `grant_id` (2.4) is switched, the collection holder is moved, the settings are stored and one audit row is written
 together. Only after the commit does the service accept the consent at the authorization server, with the content it
 stored. After the commit nothing is rolled back, even if the authorization server is unreachable (D111). A retry of a
-committed consent accepts the stored content again at the authorization server and returns the client to its
-redirect; it does not repeat the business change (D105). The consent-screen API that carries this is specified in
-`link-consent-api` (host repository, `intents/emumet/contracts/link-consent-api/`) and is not part of this contract.
+committed consent never repeats the business change (D105). If the service has not yet stored a redirect for the consent
+(state `committed`), the retry accepts the stored content again at the authorization server and returns the client to
+the redirect of that answer; if it has stored one (state `verified`), the retry returns the stored answer and does not call
+the authorization server. The consent-screen API that carries this is specified in
+`link-consent-api` (host repository, `intents/emumet/contracts/link-consent-api/`) and is not part of this contract. A consent
+request whose trusted requested scopes include any `emumet:*` scope is a link consent: it is never accepted automatically and never
+through the generic consent accept (`link-consent-api`).
 
 The tokens of one consent come with a refresh token only if all three hold (verified against Hydra v2.3.0, V0-H7):
 the client's registration allows the `refresh_token` grant type, the request of this consent contains `offline_access`,
@@ -99,7 +103,9 @@ still let an administrative accept add an audience that was not requested.
 
 Provisionally (until Stellar opens registration) the operator registers each client with the Hydra admin API:
 fixed scope (including `offline_access`), `skip_consent=false`, grant types `authorization_code` and `refresh_token`
-only, and `metadata.origin`. The client's `metadata.origin` is the source of the origin. Open registration, its abuse
+only, `metadata.origin` and, optionally, `metadata.connect_url` (the service's entry point for starting a link; D106). The client's
+`metadata.origin` is the source of the origin. `connect_url` is copied to the link only if it is an HTTPS URL of the registered origin
+and is otherwise stored as null. Open registration, its abuse
 controls and the end-state correspondence table belong to Stellar and are not part of this contract.
 
 The former allow-list for relay destinations (`POST_RELAY_ALLOWED_ORIGINS`) is no longer a permission to register a
@@ -149,9 +155,12 @@ links are not affected by a re-consent: their `grant_id` and their authorization
 and signing continue. The commit that switches `grant_id` happens before the new pair can be obtained, because the pair
 is issued only after the commit has been followed by the accept at the authorization server.
 
-Revocation at the authorization server remains, best effort, only for an unlink: when the last active link of a
-`(grant_subject, client)` pair is unlinked, where `grant_subject` is the subject stored in that link row for the consent
-that granted it (because Hydra revocation cannot be scoped to a link); all
+Revocation at the authorization server remains, best effort, only for an unlink (D114): when an unlink takes the number of active
+links of a `(grant_subject, client)` pair from one to zero, where `grant_subject` is the subject stored in that link row for the consent
+that granted it (because Hydra revocation cannot be scoped to a link). Only that unlink revokes: an unlink that leaves another
+active link of the pair, or an unlink of an already unlinked row, does not, and parallel unlinks of the last links of a pair revoke once
+in total. A grant created after that unlink (a re-link of the same pair) is never revoked by it. The call is made after the
+commit, outside the business transaction, and a failure does not undo the unlink; all
 other stops come from the per-request database check. While Hydra is down a valid access token keeps working and
 refresh fails. No replay protection beyond the bearer token and TLS is added: no signature on the call, no date
 window, no rejection of repeated requests (Q6b). This is different from section 4.5, which rejects the same inbox
