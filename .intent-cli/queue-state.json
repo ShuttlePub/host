@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-06T12:42:14.2276459+00:00",
+  "updated_at": "2026-12-14T18:09:30.1519371+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2169,6 +2169,50 @@
         "implementation": ".intent-cli/issues/signing-api/implementation.md",
         "review_context": ".intent-cli/issues/signing-api/review-context.md",
         "yaml": ".intent-cli/issues/signing-api/packet.yaml"
+      },
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "link-consent-server",
+      "title": "link-consent-server: Emumet \u306E\u9023\u643A\u540C\u610F API (GET\u30FBPOST) \u3068 link \u306E\u57FA\u76E4 (\u8A31\u53EF\u306E\u5217\u30FBgrant_id\u30FB\u78BA\u5B9A\u306E\u65B9\u5F0F\u30FB\u975E\u516C\u958B\u306E\u914D\u9001\u30FB\u30D5\u30ED\u30FC B \u306E\u5171\u6709\u57FA\u76E4) \u3092\u5B9F\u88C5\u3059\u308B",
+      "state": "queued",
+      "dependencies": [],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/link-consent-server/implementation.md",
+        "review_context": ".intent-cli/issues/link-consent-server/review-context.md",
+        "yaml": ".intent-cli/issues/link-consent-server/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/Emumet",
+        "number": 132,
+        "url": "https://github.com/ShuttlePub/Emumet/issues/132"
+      },
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "link-consent-web",
+      "title": "link-consent-web: \u9023\u643A\u540C\u610F\u306E BFF \u3068\u753B\u9762 (Profile \u306E\u9078\u629E\u30FB\u78BA\u8A8D\u30FB\u7D50\u679C)\u3001emumet-web \u306E return_to\u3001mock \u3068 visual \u3092\u5B9F\u88C5\u3059\u308B",
+      "state": "queued",
+      "dependencies": [],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/link-consent-web/implementation.md",
+        "review_context": ".intent-cli/issues/link-consent-web/review-context.md",
+        "yaml": ".intent-cli/issues/link-consent-web/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/shuttlepub-frontends",
+        "number": 58,
+        "url": "https://github.com/ShuttlePub/shuttlepub-frontends/issues/58"
       },
       "worker_role": "builder",
       "review_role": "reviewer",

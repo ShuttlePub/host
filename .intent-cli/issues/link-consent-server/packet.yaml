@@ -1,0 +1,85 @@
+implementation_issue_packet:
+  issue_title: "link-consent-server: Emumet の連携同意 API (GET・POST) と link の基盤 (許可の列・grant_id・確定の方式・非公開の配送・フロー B の共有基盤) を実装する"
+  issue_kind: feature
+  source_execution_unit: link-consent-server
+  domain: emumet
+  target_repo: ShuttlePub/Emumet
+  target_path: "kernel/, application/, driver/, server/, migrations/, docs/, openapi.json, .github/workflows/"
+  target_part: "link を OAuth の同意フローでだけ作るための Emumet 側: 同意 API (GET・POST /oauth2/consent/link)、profile_links の列 (client_id・origin・connect_url・表示名・公式の印・private_requested・4 つの許可・grant_*) と旧 trust_mode の移行、grant_id の claim と確定での切り替え、確定の方式 (1 回の DB コミット)、受付後の配送での非公開 (audience_private)、フロー B と共有する基盤 (監査の表・非公開の変更の port・組織の権限の helper・problem+json の helper・同意で link を作る試験の helper)、POST /links の削除と E2E の置き換え"
+  dependencies: []
+  technical_baseline:
+    - "契約・決定の基準は host commit 9dec69d (origin/main)。正本は host の intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md (D102〜D111)、intents/emumet/contracts/link-consent-api/ (README.md と examples/E1〜E10.json)、intents/emumet/evidence/2026-12-15-hydra-consent-checks.md (Hydra v2.3.0 の実機観測)。この issue 本文は範囲と完了条件を示し、通信の細部は契約が正 (食い違いは契約が正。契約に誤りや曖昧さがあれば直さず親に戻す)。"
+    - "調査基準は Emumet origin/main 439f7470990afbb79f286824fd59bb2b413a943a。子は実装開始時の Emumet main の 40 桁 SHA を PR に記録する。"
+    - "基準版の profile_links (migrations/20261122000200_home_links.sql) は trust_mode (CHECK で 3 のみ)・state (active/unlinked)・unlink_reason (値の CHECK なし。書く値は owner と account_deactivated だけ)・generation を持ち、client_id・4 つの許可・grant_*・snapshot の列がない。Profile ごとの active 1 つの部分 unique は trust_mode = 3 に掛かる (同ファイル 21 行付近)。"
+    - "基準版は POST /api/v1/profiles/{nanoid}/links (register_link) で link を作る。post-relay の E2E は準備にこれを使う (server/tests/e2e_post_relay/world.rs:111,130、lifecycle.rs:180)。所有者の移管は driver/src/database/postgres/home_link.rs の transfer_owner (:245-258付近)。"
+    - "基準版の同意の API は server/src/route/oauth2/consent.rs の GET・POST /oauth2/consent (汎用。link 用の経路はない)。Hydra の失効の呼び出し、problem+json の共通 helper は未実装。"
+    - "post_relay_bodies には公開・非公開を表す列がなく、dead letter もこの行を参照する (migrations/20261122000300_post_relay_storage.sql:52-60,94-100 付近)。配送の生存判定は driver/src/database/postgres/post_relay.rs の Job::live。"
+    - "organization_membership の find (driver/src/database/postgres/organization_membership.rs) はロックを取らず、update_role・update_status・delete と直列にならない。"
+    - "DB を使う試験は DATABASE_URL 不在で skip される。専用の job で skip 0 件を検査しない限り CI で走らない (既存例 .github/workflows/home-links.yml)。"
+    - "署名 API (signing-api、Emumet #131 の後続) とは別の単位。grant_id の照合 (401) は signing-api が行い、この単位は grant_id を link の行と accept の claim に載せるところまで。signing-api は未公開で、この単位を先に進める。"
+  intent_references:
+    - "D102〜D111 (連携同意フロー A: Profile の選び方、許可と S1、確認を省略する条件、エラーの分類と確定済みの続け方、snapshot、通知なし、D71 の訂正、導線 A・B・C、失効の意味、確定の方式)"
+    - "D112〜D116 (連携管理フロー B。この単位は B の共有基盤を用意するだけで、B の API は作らない)"
+    - "D82・D83・D91 (署名 API の決定。link は同意でだけ作る、client_id と origin の保存、grant の扱い) と D71・D56 (許可の名前、信頼モードの置き換え)"
+    - "link-consent-api 契約 (examples E1〜E10) と Hydra v2.3.0 の実機観測の記録"
+    - "backlog の link-consent-flow の分割 (U1〜U4) と、フロー B の link-management-server (U5)"
+  intent_reference_paths:
+    - "intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md"
+    - "intents/shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md"
+    - "intents/emumet/contracts/link-consent-api/README.md"
+    - "intents/emumet/evidence/2026-12-15-hydra-consent-checks.md"
+    - "intents/shuttlepub/decisions/2026-11-29-emumet-signing-api.md"
+    - "intents/shuttlepub/decisions/2026-11-22-shared-inbox-and-link-permissions.md"
+    - "intents/shuttlepub/contracts/emumet-signing-api/spec.md"
+    - "intents/emumet/packets/backlog.md"
+  acceptance_criteria:
+    - "LC-01 migration (D103・D106・D107): profile_links に client_id、origin、connect_url、client_name、client_official、private_requested、4 つの許可 (署名・受け取り・非公開 perm_receive_private・コレクション perm_collection) とその CHECK、grant_id・grant_seq・grant_subject・grant_consent_id を足し、部分 unique を 2 つ (同じ Profile の同じ client の active は 1 つ。同じ Profile の active でコレクションを持つものは 1 つ) にする。trust_mode と trust_mode = 3 の部分 unique を廃止する。既存の trust_mode = 3 の行は (解除済みを含めて消さず) 署名・受け取り・コレクションを true、perm_receive_private = false、private_requested = false で移す。同じ migration で、その link の移行前から未送信の非公開・未分類の本文を取り消す。unlink_reason に owner・account_deactivated・operator の CHECK を足す (operator は予約だけで、書く経路は作らない)。監査の表 (種別の CHECK は link_consented・link_unlinked・link_private_changed。列は link・Profile・行為者・行為者の role (個人の Profile は null)・変更前後の値・時刻)、link_consent_attempts、link_consent_submissions、link_consent_challenges、post_relay_bodies.audience_private を足す。移行の前に、既存の行が新しい CHECK を満たすこと、trust_mode = 3 の行数 (active・解除済み)、client_id のない active 行の数、audience_private の分類ごとの件数 (移行の前後) を数えて PR に書く。client_id のない旧 active 行は origin が同じでも同じ client とみなさない (署名は 503 のまま)。空の DB と、移行前のスキーマ (旧行入り) の両方で migration を試験する。"
+    - "LC-02 契約の例との一致: 契約 link-consent-api (README.md と examples/E1〜E10.json) を、host の基準 commit から同じ内容・同じ階層で Emumet の docs/contracts/link-consent-api/ に写し (手で編集しない。PR に基準 commit と host の checkout との diff -r の結果を示す)、E1〜E10 の GET・POST・最終の許可が写しの例と一致することを試験で示す。実際の GET の応答を、ID を正規化して例と比べる。GET の応答の形は契約のとおり (groups の中に profiles。トップレベルの profiles は持たない)。mode は必須の 3 許可だけを見る 1 つの関数で決める (非公開の設定は使わない)。"
+    - "LC-03 同意の経路と付与 (D105 の 5、契約の「同意の経路の分離」「発行条件」): link 用の challenge (Hydra の信頼済みの要求 scope に emumet:* を含むもの) は GET で自動 accept せず、汎用の POST /oauth2/consent の accept: true は 400 link_consent_required (Hydra に何も送らない)。拒否と link 用でない通常の同意 (booskiff を含む) は変えない。付与はサーバーが Hydra で確かめた subject・client・要求 scope・要求 audience・現在の組織の権限・link に保存した許可から決め、FE から受け取るのは Profile・比較値・include_private だけ。署名用の audience が要求されていなければ付け足さず 400 invalid_request、必須の 3 許可が要求されていなければ 400 invalid_scope。refresh の発行条件 (client の登録に refresh_token の grant type、今回の要求に offline_access、accept での offline_access の付与) を登録と今回の要求の両方で確かめ、満たさない要求は GET では選択を出さず、POST でも確定の前に 400 invalid_scope で reject し、link・grant (再同意なら旧 grant)・コレクション・監査を変えない (E9)。非公開のオンとオフで付与される scope は同じ。負例: c2 を要求していないのに include_private=true、E6 で true、Member が送る、一覧の後に降格、link 用の challenge に汎用の accept、skip 付きの link 用 challenge、audience を要求していない、登録上は refresh を許すが今回の要求が発行条件を満たさない (新規と再同意。GET も POST も reject)、通常の同意の回帰。C の負例として、未知の challenge と GET を通っていない challenge では return_origin が null。"
+    - "LC-04 grant_id の切り替え (D110): 確定のコミットで link の grant_id を新しい値に切り替え、accept で session.access_token に {link_id, profile_actor, grant_id} を付ける (refresh で得た access にも同じ grant_id が付く)。非公開の設定はトークンに入れず、scope の c2 は設定の値で変えず要求どおりに付与する。切り替え (確定のコミット) は新しい対を得られる時点より前。再同意で Hydra の (subject, client) 単位の失効を呼ばない (Hydra への失効の呼び出し記録が 0 件)。兄弟 Profile の link と、組織で前回別の管理者が付与した他の link の refresh が成功する。古い refresh の交換が成功しても、得た access の grant_id は古い値のまま (署名での 401 は signing-api と U4 の担当)。consent 単位の Hydra 失効は使わない (D110: V0 で不可と確認済み)。"
+    - "LC-05 確定・再送・再開 (D105・D111、契約の「応答を決める順序 (R1)」「accept の続け方」): 業務の変更 (link の作成か再利用と snapshot の上書き、grant_id の切り替え、コレクションの移動、非公開の設定、監査 1 件) は challenge ごとに 1 回の DB コミットでだけ確定し、accept はコミットの後に保存した内容だけで行う。確定後は戻さない。状態は 行なし→committed→verified の 3 つだけで、verified は保存済みの {redirect_to, mode} を返す (Hydra を呼ばず、上書きしない)。committed の再送・再開・確定直後は、Hydra の状態を判別せず常に保存した内容で accept をやり直す (200 なら redirect_to を空のときに 1 回だけ保存して verified、401 request_unauthorized なら 410 consent_restart_required、それ以外は 5xx で committed のまま。410 はこのときだけ)。同じ提出と同じ challenge の accept は同時に 1 つだけ (取れなければ 409 consent_in_progress)。確定前の判定結果 (409 collection_moved・selection_stale、403、422 profile_unavailable) は提出 ID ごとに記録し、同じ提出の再送には判定し直さず記録した結果を返す (challenge がその後に別の提出で確定していても同じ)。異本文は 422 submission_mismatch。未記録の提出で確定済みなら 409 consent_committed {profile_name, include_private, resume_token}。resume_token は subject が一致するときの GET の link_consent_committed と POST の 409 だけが発行し、再開の POST は {consent_challenge, resume_token} だけを受ける。subject が一致しなければどの経路でも 403 not_permitted で確定内容・resume_token・verifier を渡さない。collection_moved は保持者が実際に別の client の link に移ったとき (X→Y、none→Y) だけ、other(X)→none などその他の比較の不一致は selection_stale。故障注入の試験 (実 Hydra v2.3.0 でも): 確定の前、コミット後で accept の前、accept の応答喪失、accept 成功後で保存の前、保存後で応答の前、同じ提出の並行した二重送信、遅れて届く失敗応答、確定後の別サービスの移動 (後続の移動として成功)、降格。どの場合も移動・grant の切り替え・監査は challenge ごとに 1 回で、verified と redirect_to は上書きされず、別の提出では何も変わらず、accept の内容は保存した内容と同じ。E10 の (a)〜(f) を通す。accept の間の接続の占有時間 (Hydra の timeout) を測り、短い値を設定して PR に記録する。"
+    - "LC-06 確認を省略する条件と非公開の保存 (D103・D104): 同じ client の active link が必須の 3 許可を全部持てば skip、欠けていれば required、link がなければ new。非公開の設定は判定に使わない。非公開の保存値: client が c2 を要求していなければオフ、skip では保存値のまま (FE の値は無視し、オフをオンにしない)、new と required では本人の選択。private_initial は new でオン、required で保存値、skip で null。コレクションが他の client (client_id のない旧 link を含む) の link にあれば移す (旧 link は再利用しない)。mode は確定時に保存し、成功の応答 {redirect_to, mode} で返す。"
+    - "LC-07 組織の権限 (D102・D107、C-14): 同意できるのは Owner と Admin だけ (一覧と確定のコミットの両方)。根拠にした active membership を、照合からコミットまで update_role・update_status・delete と直列にする (方法は実装に任せ、保証する性質で試験する)。Member は selectable=false (reason=org_role)、確定では 403 not_permitted。試験用の停止点 (本番ビルドに入れない) で、照合とコミットの間に別の接続から降格・状態の変更・除籍を同時に実行し、「変更が先に確定したのに付与が後でコミットされる」が繰り返しても 0 件 (変更が先なら not_permitted で何も書かない) を示す。"
+    - "LC-08 受付後の配送での非公開 (D103、S1): to と cc に Public がない Activity は、perm_receive_private が true の link にだけ転送する (コレクションを持っていてもオフなら転送しない。オンの link がどこにもなければどこにも届かず、保存もしない)。relay.rs の受付時に分類して audience_private に保存し、転送先の非公開がオフで本文が非公開なら relay の受付をしない (受信の処理は続ける)。移行時は既存の本文 (再試行中・隔離中を含む) を envelope の activity.raw_body (base64) を復号した to と cc で分類し、解析できない行は null (未分類) のままにする。送ってよい条件 (audience_private = false、または link が perm_receive_private を持つ。未分類は非公開として扱う) を Job::live に入れ、自動の配送・自動の再試行・手動の再送 (Redeliver) のすべてに効かせる。試験: 非公開がオフの連携にはコレクション保持の有無によらず転送されない。移行前に受け付けた非公開の本文 (再試行中・隔離中) がオフ後に自動でも手動でも送られない。オンで受け付けた後にオフにすると送られない。公開の本文は送られる。"
+    - "LC-09 フロー B と共有する基盤 (D106・D107・D113・D115): (1) 非公開の変更の port (kernel の trait と driver の実装。同意に依存しない 1 つ。呼び出し側の transaction の中で、配送と同じロック順 (Account gate → Profile gate → link の ID の昇順) でロックを取った後に呼ぶ。オフにするときは同じ transaction でその link の未送信の非公開・未分類の本文を取り消す。private_requested = false の link のオンは拒否の結果を返す。トークン・grant_id・Hydra は変えず、相手にも通知しない)。(2) 組織の権限の helper (同意に限らない。呼び出し側の transaction の中で active な membership を読み直して role を返し、そのロックをコミットまで持つ。Member と非メンバーは管理できない)。(3) 監査の表と同意の監査 (link_consented を確定と同じ transaction で 1 件。再送・拒否では増やさない)。(4) code 付きの problem+json の helper。(5) 同意で link を作る試験の helper (LC-11)。(6) 同意時の snapshot: 確定のたびに (skip を含む)、Hydra で確かめた client の現在の値で connect_url・client_name・client_official・private_requested を上書きする (client が削除されても link の値は残る。旧行は connect_url と client_name が null、client_official と private_requested が false)。connect_url は https で、登録済みの origin と同じ origin のときだけ保存し、それ以外 (別 origin・http・欠落) は null。port と helper は同意を通らない呼び出しでも試験する (port: オフで取り消し、private_requested = false のオンは拒否して何も変えない。helper: 降格と直列)。"
+    - "LC-10 旧 link の移行の試験 (D103): trust_mode = 3 の行 (active と解除済み) と、移行前から未送信の非公開・未分類・公開の本文を入れて移行し、3 許可が true、非公開と private_requested が false、非公開・未分類の本文は自動でも手動でも送られず、公開の本文は送られることを示す。実環境の旧 link の件数が 0 でも試験を省かない。"
+    - "LC-11 POST /links の削除と E2E の置き換え: world.rs:111,130 と lifecycle.rs:180 の register_link を、同意で link を作る helper (E2E の Hydra で home ごとに metadata.origin 付きの client を登録 → Kratos セッションで認可フロー → Emumet の /oauth2/consent を GET → /oauth2/consent/link に POST) に置き換える。POST_RELAY_ALLOWED_ORIGINS はそのまま。転送先は perm_collection で選ぶ。POST /api/v1/profiles/{nanoid}/links を削除し、openapi.json と docs/home-links.md を更新する。実 Hydra v2.3.0 での統合試験。既存の配送と権限の回帰 (post-relay の E2E、home-links.yml) を skip 0 件で通す。"
+    - "LC-12 フロー B との境界 (C-08): DELETE の意味は変えず (解除済みへの 204 も今のまま)、PATCH は足さない。一覧 GET の応答は trust_mode を除く変更だけにする (frontends に trust_mode と /links の参照はない)。解除の実装、一覧の拡張、operator の書き込み、Hydra の失効 (解除時) は作らない (U5 など)。"
+
+# G461: optional packet-time intent-maintenance metadata.
+intent_placement:
+  primary_intent: intents/emumet/features/shuttlepub-link/overview.md
+  supporting_intents:
+    - intents/emumet/features/post-relay/overview.md
+    - intents/emumet/features/org-accounts/overview.md
+  new_intent_needed: false
+  placement_rationale: "link の作り方 (同意フロー) は shuttlepub-link の intent の範囲で、決定 D102〜D116 と契約 link-consent-api が host に記録済み。配送の非公開は post-relay、組織の権限は org-accounts に関わる。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: true
+    target_paths:
+      - "docs/home-links.md"
+      - "docs/contracts/link-consent-api/"
+      - "openapi.json"
+    summary: "POST /links の削除、許可の列・grant_id・同意 API・非公開の配送の説明を docs/home-links.md に反映し、契約 link-consent-api を写しとして docs/contracts/ に置く (手で編集しない)。"
+closeout_learning:
+  expected: "Hydra の accept の timeout の実測値と設定、旧 link の件数と移行の結果、確定の直列化と accept の排他の実装方式、組織の membership の直列化の方式、audience_private の移行の分類件数。"
+  write_back_required: true
+  write_back_targets:
+    - "intents/emumet/packets/backlog.md"
+    - "intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md"
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []
