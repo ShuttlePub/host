@@ -436,6 +436,76 @@
         }
       ]
     },
+    "f": {
+      "title": "表示のとき保持者なし (none) → 照合のとき別の client Y の link が保持: 実際に別の client の link へ移った場合なので collection_moved (A2 の規則)",
+      "steps": [
+        {
+          "n": 1,
+          "do": "GET",
+          "expect": {
+            "status": 200,
+            "type": "show_link_consent",
+            "profile": {
+              "mode": "new",
+              "collection": {
+                "holder": "none"
+              }
+            }
+          }
+        },
+        {
+          "n": 2,
+          "do": "a link of another client Y takes the collection",
+          "expect": {}
+        },
+        {
+          "n": 3,
+          "do": "POST sub_f1",
+          "body": {
+            "consent_challenge": "ch_E10",
+            "submission_id": "sub_f1",
+            "profile_id": "p_E10",
+            "selection_token": "st_E10_sub_f1",
+            "include_private": true
+          },
+          "expect": {
+            "status": 409,
+            "problem": {
+              "code": "collection_moved",
+              "profile_name": "Alice"
+            },
+            "effects": {
+              "business_commits": 0,
+              "hydra_accept_puts": 0
+            },
+            "note": "確定も accept もない。challenge は消費されない"
+          }
+        },
+        {
+          "n": 4,
+          "do": "resend sub_f1",
+          "body": {
+            "consent_challenge": "ch_E10",
+            "submission_id": "sub_f1",
+            "profile_id": "p_E10",
+            "selection_token": "st_E10_sub_f1",
+            "include_private": true
+          },
+          "expect": {
+            "status": 409,
+            "problem": {
+              "code": "collection_moved",
+              "profile_name": "Alice"
+            },
+            "effects": {
+              "business_commits": 0,
+              "hydra_accept_puts": 0
+            },
+            "note": "記録した結果をそのまま返す。判定し直さない"
+          }
+        }
+      ]
+    },
     "e": {
       "title": "負例 other(X) -> none (A2)",
       "steps": [

@@ -61,7 +61,7 @@ Emumet の実装 (U1) と frontends の BFF (U2) は、[examples/](examples/) �
 | 結果 | 条件 |
 |---|---|
 | 200 `{redirect_to, mode}` | `verified` (初回・再送・再開のすべて)。`mode` は確定時に保存した値 |
-| 409 `collection_moved {profile_name}` | 確定前の照合で、権限・利用可否の判定の後、保持者が実際に**別の client の link** に移っていたときだけ (例: 表示のとき X が保持し、照合のとき別の client Y の link が保持) |
+| 409 `collection_moved {profile_name}` | 確定前の照合で、権限・利用可否の判定の後、保持者が実際に**別の client の link** に移っていたときだけ (例: 表示のとき X が保持し、照合のとき別の client Y の link が保持。表示のとき保持者なし (`none`) で、照合のとき別の client Y の link が保持していた場合も同じ。E10 の (f)) |
 | 409 `selection_stale` | 確定前の照合で、上以外の比較の不一致 (保持者がいなくなった `other(X) → none` を含む) |
 | 403 `not_permitted` / 422 `profile_unavailable` | 権限を失った (Member・非メンバー・降格) / Profile が使えない。subject の不一致も 403 |
 | 400 `invalid_scope` / `invalid_request` | 発行条件を満たさない要求 (下) |
@@ -74,7 +74,7 @@ Emumet の実装 (U1) と frontends の BFF (U2) は、[examples/](examples/) �
 
 - 確定前の判定 (409 の 2 つ、403、422 `profile_unavailable`) は Hydra に何も送らず、challenge を消費せず、業務の変更も書かない。同じ challenge を GET し直せる。
 - 「別のサービスと連携されました」の知らせは `collection_moved` のときだけ。
-- **規定していないこと**: 表示のときに保持者がいなかった (`none`) のに、照合のときに別の client の link が保持していた場合の分類は、計画の文言からは決まらない。この契約では決めず、例にも置かない (U1 の着手前に確認する)。
+- 分類の規則: 実際に別の client の link へ移った場合 (X → Y、`none` → Y) だけが `collection_moved`。それ以外の比較の不一致 (`other(X) → none`、同じ client の link の変化など) は `selection_stale`。
 - **`return_origin`** は、その challenge の `link_consent_challenges` か `link_consent_attempts` に記録した client の登録 origin だけを返す。ブラウザが送った値は使わない。記録がなければ (未知の challenge、GET を通っていない challenge) null。
 
 ### 応答を決める順序 (R1)
@@ -138,7 +138,7 @@ refresh token を出すには、**client の登録に `refresh_token` の grant 
 | `E7.json` | 組織で自分は Member。選べない (`org_role`)。403 `not_permitted`。一覧の後の降格も 403 |
 | `E8.json` | client_id のない旧 link が保持。旧 link から移し、旧 link は再利用しない |
 | `E9.json` | 発行条件の負例 (登録は refresh を許すが、今回の要求に `offline_access` がない)。新規・再同意・audience の未要求 |
-| `E10.json` | 提出・再送・再開・確定後の障害 (a〜e)。(a) 確定前の競合、(b) 409 の応答喪失と R1、(c) 確定後の再試行 (停止中は 5xx、復旧後は 200 か 410)、(d) 再開 (`resume_token`。`new` と `skip`。別 subject は 403)、(e) `other(X) → none` は `selection_stale` |
+| `E10.json` | 提出・再送・再開・確定後の障害 (a〜f)。(a) 確定前の競合、(b) 409 の応答喪失と R1、(c) 確定後の再試行 (停止中は 5xx、復旧後は 200 か 410)、(d) 再開 (`resume_token`。`new` と `skip`。別 subject は 403)、(e) `other(X) → none` は `selection_stale`、(f) `none` → 別の client Y が保持は `collection_moved` |
 
 各例の読み方: `premise` は GET の前の状態、`get` は GET の応答、`post` はそれに基づいて作る POST、`success` は成功のときの結果 (`committed` は確定の中身)、`stale` は比較値が古いときの結果。
 E10 の `effects` は累積で、`business_commits` は業務変更のコミット回数、`hydra_accept_puts` は Hydra への accept の送信回数 (失敗を含む)。
