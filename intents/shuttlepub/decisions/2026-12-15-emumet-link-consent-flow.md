@@ -58,7 +58,9 @@ D105 (欠番): H-b で、エラーの分類と、確定済みの同意の続け�
   **非公開の設定がオンの link にだけ**転送する。コレクションを持っていても、オフなら転送しない。オンの link がどこにもなければ、どこにも届かない。
   転送しないものは保存しない。
 - **非公開の設定の正本は link の行**。同意のときに保存し、フロー B で変えられる (トークンも `grant_id` も変えず、相手にも通知しない)。
-  トークンの scope は正本ではない。**scope の c2 は設定の値で変えず、client が要求したとおりに付与する**。署名 API と転送の振り分けは scope を見ず、link の行だけを見る。
+  トークンの scope は許可の正本ではない。**scope の c2 は設定の値で変えず、client が要求したとおりに付与する**。許可の正本は link の行で、署名 API も転送の振り分けも、許可の有無は link の行で決める。
+  ただし署名 API は、署名の要求で JWT の `scp` に `emumet:sign` があることも引き続き必須として検証する (署名 API の契約、spec 2.4・3.1)。
+  これは link の行の許可とは別の検証で、どちらかが欠ければ署名は拒否される。非公開の設定は署名の検証に使わない。ダイレクトの転送の振り分けは scope を見ず、link の行だけを見る。
   - 同意のときに保存する値: client が c2 を要求していなければオフ。`skip` では保存値のまま (入力があっても無視し、オフをオンにしない)。`new` と `required` では本人の選択。
   - フロー B で変えられるのは、**直近の同意で c2 が要求された link** のオンとオフだけ。要求されていない link は常にオフで、オンにしようとするとサーバーが拒否する。
 - **受付の後の配送でも効かせる**: 転送先の link の非公開の設定がオフで、本文が非公開なら、転送の対象にしない。
@@ -77,9 +79,9 @@ D105 (欠番): H-b で、エラーの分類と、確定済みの同意の続け�
 - **コレクションの移動**: 欠けているのがコレクションで、他の client の link が持っているときは、確認に「そこから移す」ことを示す。
   誰も持っていなければ通常の必須の許可として付け直す。client_id のない旧い link が保持している場合も、旧 link から移す (旧 link は再利用しない)。
 - **保持者の解除**: コレクションを持つ link が解除されても、他の link へ自動では移さない。outbox は空になる (D108 を参照。解除の扱い自体はフロー B)。
-- **非公開の選択**: client が c2 を要求したときだけ、非公開を受け取るかの選択肢を、受け取りの許可の付近に出す。client が要求しなければ出さない。
-  初期値は、`new` ではオン、`required` では保存値。`skip` では確認を出さないので選択肢もなく、保存値のまま。
-  選択肢を出すときは、ここでの「非公開」が、ダイレクトとフォロワー限定の投稿を指すことを本人に説明する。
+- **非公開の選択**: client が c2 を要求したときだけ、非公開を受け取るかの選択を本人に求める。client が要求しなければ求めない。
+  初期値は、`new` ではオン、`required` では保存値。`skip` では確認を出さないので選択も求めず、保存値のまま。
+  選択を求めるときは、ここでの「非公開」が、ダイレクトとフォロワー限定の投稿を指すことを本人に説明する。
 
 ### D106 client の metadata と、link への snapshot
 
@@ -89,7 +91,7 @@ D105 (欠番): H-b で、エラーの分類と、確定済みの同意の続け�
   `connect_url`、client の表示名、公式の印、今回の要求に c2 があったか (`private_requested`)。client が後で削除されても、link の値は残る。
   旧 link は `connect_url` と表示名が null、公式の印と `private_requested` が false。
 - 連携の一覧 (フロー B) は、この snapshot だけを使い、Hydra を呼ばない。
-- `connect_url` は、検査に通らないとき null にする (別のサイトへ本人を誘導させないため)。検査の条件は契約 (H-b) で確定する。
+- `connect_url` は、**登録済みの origin と同じ origin の HTTPS のときだけ**保存し、欠落・不適合なら null にする (別のサイトへ本人を誘導させないため)。検査の細部 (URL の正規化など) は契約 (H-b) で確定する。
 - 同意で保存する `client_id` と origin は、[D83](2026-11-29-emumet-signing-api.md) の追記 (Q22) のとおり。
 
 ### D107 他の管理者には通知しない
@@ -148,7 +150,11 @@ D105 (欠番): H-b で、エラーの分類と、確定済みの同意の続け�
 - **決定 3 (競合)**: 確定の前の競合 (保持者が別の client に移った、権限を失った、Profile が使えない、比較値の不一致) は、
   Hydra に何も送らず、challenge を消費せず、その操作の応答で扱う。`collection_moved` だけが、専用の知らせと一覧の取り直しと未選択に戻す動きを伴う。
   それ以外の比較の不一致 (`selection_stale`) と障害は、その知らせを出さない。再試行で新しい challenge を取り直して、業務の変更をやり直すことはしない。
-- 同じ提出の再送は同じ結果を返し、選び直しは新しい提出になる。確定済みの challenge は、同じ subject の再開 (`resume_token`) でだけ続けられる。
+- 同じ提出の再送は同じ結果を返し、選び直しは新しい提出になる。確定済みの challenge は、次の 2 つの経路でだけ続けられる。
+  - **確定した提出の再送**: 同じ提出 ID と同じ本文で送り直す (BFF やブラウザの再送、再試行)。
+  - **同じ subject の再開** (`resume_token`): 確定した提出を持たない画面 (別タブ・再読み込みや、別の選択で確定済みを知らされた画面) から続ける。
+  どちらも確定時の選択と `mode` を保存した内容で accept を続けるだけで、業務の変更は繰り返しない。
+  確定済みの challenge への、未記録の別の提出は、何も変えず、新しい選択ではなく確定済みを知らせる応答になる (再開の情報を増やすだけ)。
   通信の細部は契約 (`intents/emumet/contracts/link-consent-api/`、H-b で新設) が担う。
 
 ## 今回の決定に含めないもの
@@ -173,6 +179,6 @@ D105 (欠番): H-b で、エラーの分類と、確定済みの同意の続け�
   ([ADR 0002](../../emumet/decisions/0002-account-address-on-emumet-domain.md)、[ADR 0003](../../emumet/decisions/0003-delegated-signing.md)、
   [service-concept](../product/service-concept.md))。
 - **org-accounts の (3)**: Member は連携を見るだけ (D107)。[org-accounts](../../emumet/features/org-accounts/overview.md) に追記した。
-- **その他の訂正参照**: [shuttlepub-link の requirements・overview](../../emumet/features/shuttlepub-link/requirements.md)、
+- **その他の訂正参照**: [shuttlepub-link の requirements](../../emumet/features/shuttlepub-link/requirements.md)、[shuttlepub-link の overview](../../emumet/features/shuttlepub-link/overview.md)、
   [clarifications の C2・C3](../../emumet/clarifications/open.md)、[backlog の `link-consent-flow`](../../emumet/packets/backlog.md)、
   [ratcap oauth2-consent の D5](../../ratcap/features/oauth2-consent/decisions.md) (mock では link の同意の fixture を描画する。D10 は変えない)。

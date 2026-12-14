@@ -375,7 +375,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
   - `link-consent-signing-e2e` (U4、shuttlepub-frontends。U3 の環境を使う): 同意から署名までの通し。依存: `signing-api` (#131 と `key-lifecycle-k2` の後)、U1、U2、U3。
   - **通しの完了 (L-5)**: U1 だけが通っても、通しで完了とは数えない。Q23 の「通し試験は `link-consent-flow` の完了条件」は、**U4 の完了条件**に読み替える
     (`signing-api` の単体の完了がテスト用 JWT でよい点は変えない)。
-  - **順序**: H-a → V0 → H-b・H5 → U1 ‖ U2 → U3。U4 は `signing-api`、U1、U2、U3 の後。U1 と U2 の並行の公開は、WIP の上限を超える承認済みの例外 (`--allow-wip-cap-override`)。
+  - **順序**: (H-a ‖ V0) → H-b → H5 → U1 ‖ U2 → U3。U4 は `signing-api`、U1、U2、U3 の後。U1 と U2 の並行の公開は、WIP の上限を超える承認済みの例外 (`--allow-wip-cap-override`)。
   - フロー B (連携の管理) は別の記録 ([shuttlepub の D112〜D116](../../shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md)。下の `link-management-server`、`link-management-web`)。U1 の共有基盤を使うので、その単位は U1 のマージ後。
 
 ### `link-management-server` (U5)

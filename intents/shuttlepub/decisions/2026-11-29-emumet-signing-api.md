@@ -99,9 +99,10 @@ D72・D74 とその草案の該当箇所には、`→ 2026-11-29 の訂正を参
 
 決定: [2026-12-15-emumet-link-consent-flow.md](2026-12-15-emumet-link-consent-flow.md) (D102-D111)。この節は D81、D82、D83 への訂正参照で、signing-api.json の記録にはない。上の表と本文は消さず、食い違う行には「→ 2026-12-15 の訂正を参照」を入れた。
 
-- **D81** (署名の許可の根拠): 「有効なホーム link (trust_mode 3)」を、署名の許可 (`emumet:sign`) を持つ active な link に読み替える。署名の許可を決めるのは link の行で、トークンの scope ではない ([D103](2026-12-15-emumet-link-consent-flow.md))。
+- **D81** (署名の許可の根拠): 「有効なホーム link (trust_mode 3)」を、署名の許可 (`emumet:sign`) を持つ active な link に読み替える。署名の許可を決めるのは link の行で、トークンの scope ではない。ただし署名 API は、JWT の `scp` に `emumet:sign` があることも引き続き必須として検証する (spec 2.4・3.1)。link の行の許可と `scp` の検証は別で、どちらかが欠ければ署名は拒否される ([D103](2026-12-15-emumet-link-consent-flow.md))。
 - **D82** (認証): トークンの claim に `grant_id` を足し、署名 API は link の行の現在の値と照合する (不一致・欠落は 401)。
-  同じ (Profile, client) の active な link は 1 つで、再同意はその link を再利用して `grant_id` を切り替える。「同意 1 回につき link 1 つとトークン 1 組」は、新しい link のときだけ。
+  同じ (Profile, client) の active な link は 1 つで、再同意はその link を再利用して `grant_id` を切り替える。「同意 1 回につき link 1 つとトークン 1 組」のうち、link を新設するか再利用するかはこのとおり変わるが、
+  トークンは同意ごとに発行する。再同意でも `grant_id` を更新し、成功後の認可コードの交換で新しい access・refresh の対を得る (古い対は署名で 401)。
   「最後の active link を解除したときだけ best-effort で revoke」は解除の規則として維持し、subject は link の `grant_subject`。再同意では (subject, client) の一括失効をしない ([D110](2026-12-15-emumet-link-consent-flow.md))。
 - **D83** (client の登録と link の作り方): 同意でだけ作ること、`metadata.origin` が正本、remember=false は維持。
   - 「最初は `trust_mode=3` の束」は、許可の列と非公開の設定に改めた ([D103](2026-12-15-emumet-link-consent-flow.md))。
