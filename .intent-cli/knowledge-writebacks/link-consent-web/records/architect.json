@@ -1,0 +1,11 @@
+{
+  "artifact_kind": "knowledge-writeback-record",
+  "execution_unit": "link-consent-web",
+  "role": "architect",
+  "host_commit": "74bfaad29fe8bd5b26f4a10b902efaf92634ea57",
+  "recorded_at": "2026-12-14T22:19:27.5856772+00:00",
+  "targets": [
+    "intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md"
+  ],
+  "note": null
+}
