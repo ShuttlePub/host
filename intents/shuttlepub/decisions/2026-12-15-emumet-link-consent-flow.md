@@ -231,3 +231,24 @@ D82・D83 が決めた「link は OAuth の同意フローでのみ作る」を�
 - **その他の訂正参照**: [shuttlepub-link の requirements](../../emumet/features/shuttlepub-link/requirements.md)、[shuttlepub-link の overview](../../emumet/features/shuttlepub-link/overview.md)、
   [clarifications の C2・C3](../../emumet/clarifications/open.md)、[backlog の `link-consent-flow`](../../emumet/packets/backlog.md)、
   [ratcap oauth2-consent の D5](../../ratcap/features/oauth2-consent/decisions.md) (mock では link の同意の fixture を描画する。D10 は変えない)。
+
+## 実装からの追記 (link-consent-web、frontends PR #60)
+
+出どころ: 単位 `link-consent-web` (issue #58、PR #60 squash `00b0caa`)。下は PR #60 の差分と説明、および契約 `intents/emumet/contracts/link-consent-api/` にある事実だけを書く。D102〜D111 は変えない。
+
+### return_to の検査 (D102 の細部)
+
+- 戻り先は同意の URL だけを許す。検査の正規表現は `^/oauth2/consent\?consent_challenge=[A-Za-z0-9_=-]+$` で、`packages/auth-core` の `CONSENT_RETURN_TO_PATTERN` と emumet-web の `ReturnTo.purs` が同じ式を持つ。PR の説明では「V0-H9 の実測が出るまでの暫定」とされている。
+- challenge の長さには固定値を置かない。Hydra の実測は 1,388〜1,416 文字で、上限は未検証。
+- challenge に `=` を含むときは、内側の同意の URL を生のまま検査に通してから、外側の `return_to` の値だけをエンコードする。検査は緩めない。検査に通らない challenge では `return_to` を付けない。
+- 未ログインの作成導線: ログインを挟むときは、ログイン後の戻り先を作成画面 (`/accounts/new?return_to=…`) にし、作成が成功したあとにだけ同意へ戻る。ログイン後の戻り先を `/` に固定しない。
+- 同意の URL でない値、別の origin、文字種に反する値は受け付けない。
+
+### 契約の例の写し (D102・D105 の参照先)
+
+- 置き場所: `packages/auth-bun/contract/link-consent-api/examples/E1.json` 〜 `E10.json` (frontends)。host の `intents/emumet/contracts/link-consent-api/examples/` の逐語の写しで、10 件とも blob が host と一致する。
+- 契約の例 E6 の POST は `skip` でも `include_private: true` を含む。契約の README のとおり、サーバーは `skip` でこの値を無視し保存値のまま扱う (D103)。BFF は `skip` のとき `include_private` を送らない。
+
+### モックとの照合の差異
+
+- モックとの照合で出た差異は、画面の表記や状態の見え方など UI 仕様にあたるため、この文書には書かない。記録は frontends の PR #60 の説明と visual の撮影結果に残す。
