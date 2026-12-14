@@ -9,7 +9,7 @@ ShuttlePub が Profile として配送するための署名 API `POST /internal/
 ## Why
 
 - ShuttlePub は Profile の秘密鍵を持たず、配送のたびに Emumet へ署名を頼む (ADR 0003、D74)。基準版の Emumet にその API はない。
-- 契約の正本は完成している (基準 host commit `70fd808`)。記録から決まらない点は `spec.md` 11 章の O-01〜O-15 に未決として分けてある。
+- 契約の正本は完成している (基準 host commit `4654d8e`)。記録から決まらない点は `spec.md` 11 章の O-01〜O-15 に未決として分けてある。
 - 着手は `event-store-revision-integrity` (Emumet #131) と `key-lifecycle-k2` の merge 後 (D89、Q19)。前者が認可状態の共通の読み手を、後者が鍵モデル・署名経路・`PreparedSigner`・署名不可の契約を作る。この単位は使うだけで再実装しない。`dependencies` に 2 件を列挙し、公開もその 2 件が main に入ってから。
 - `link-consent-flow` とは依存関係がなく並行 (Q23)。この単位はテスト用 JWT で単体完了とし、本物の同意から署名までの通し試験は `link-consent-flow` の完了条件。
 
@@ -18,7 +18,7 @@ ShuttlePub が Profile として配送するための署名 API `POST /internal/
 1. **着手条件と計測の証跡 (SA-01)**: 実装開始時の main の SHA、先行単位の成果 (K2 の鍵選択を認可の DB 照合と同じ接続で呼べること) の確認、Q20 の計測の合意 (3 回) のうち実施済みのマイクロベンチと revision 整合性単位の p99 比較の証跡の引用。
 2. **契約の写しと適合試験 (SA-02)**: `spec.md` と `fixtures/` を `docs/contracts/emumet-signing-api/` に同じ内容で並べて取り込み (manifest なし)、Emumet の実装が fixtures の cases を実際に通ること。
 3. **認証 (SA-03)**: 署名専用の JWT 検証 (`iss`・`aud`・`scp`・`ext.link_id`・`ext.profile_actor`)。既存の本人用の認証層とは別。
-4. **認可 (SA-04)**: link 行の毎回の照合、保存済み `client_id` との一致、ホーム link、状態の表、Delete・Undo の例外、共通の読み手による fail closed、署名 API 側の性質テスト (projection と差分の判定が全件再構成の判定と一致する。Q16b・Q20 項目 12)。
+4. **認可 (SA-04)**: link 行の毎回の照合、保存済み `client_id` との一致、`ext.grant_id` と保存済み `grant_id` の照合、署名の許可 (`permissions.sign`)、状態の表、Delete・Undo の例外、共通の読み手による fail closed、署名 API 側の性質テスト (projection と差分の判定が全件再構成の判定と一致する。Q16b・Q20 項目 12)。
 5. **要求・Activity・inbox (SA-05)**、**署名と応答 (SA-06)**、**problem と再試行の分類 (SA-07)**。
 6. **共有バケット (SA-08)**、**台帳・marker・監査 (SA-09)**、**鍵の契約 (SA-10)**。
 7. **旧経路の削除と記述の訂正 (SA-11)**、**負荷試験 (計測の合意の 3 回目) と暫定値の確定 (SA-12)**、**運用文書 (SA-13)**。

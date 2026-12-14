@@ -9,7 +9,7 @@ Review whether the implementation delivers the signing API `POST /internal/emume
 | AC | 正本の項目 | 合格を示す証跡 |
 |---|---|---|
 | SA-01 着手条件と計測の証跡 | D89、Q19、Q20 (計測の合意 3 回) | PR に main の 40 桁 SHA、#131 と K2 が main にあること、共通の読み手と K2 の署名経路が使えること、K2 の鍵選択を認可の DB 照合と同じ接続で呼べること。足りなければ停止して親へ。① 実施済みのマイクロベンチと ② revision 整合性単位の p99 比較の証跡の引用 (新たな事前計測は必須でない。K2 後の再測定は推奨・記録にない) |
-| SA-02 契約の写しと適合試験 | Q3、Q20 項目 5〜8、Q26-16、P1、Q4 (保留) | `docs/contracts/emumet-signing-api/` の `spec.md`・`fixtures/` が host の基準 commit と `diff -r` で同一 (PR 本文)、写しの単体で `run.sh` と `--mutations` が失敗 0、manifest・checksum なし。実装を実際に通す適合試験のcheck 単位で、対象にした check と対象外にした check (sender・dispatch・schedule・文書内の contract) を case の ID と件数で別々に (problem-body は trigger_case を実装に通して status・code・type URI 等を検証し、title/detail の文言と sender.action は求めない。O-06 を固定しない)。fixture の状態の写し方は (a) 実 DB INSERT の試験と (b) 固定 fixture を通す試験用の状態注入に分け (推奨・記録にない。fixture の ID と trust_mode が本番の表の制約に入らないため。写しの改変・制約の緩和なし)、(b) だけの case を列挙。DB を使う case は skip 0。モック適合の成功と読み替えない (Q23)。置き場・モック側の担当は interview 記録の外の割当 |
+| SA-02 契約の写しと適合試験 | Q3、Q20 項目 5〜8、Q26-16、P1、Q4 (保留) | `docs/contracts/emumet-signing-api/` の `spec.md`・`fixtures/` が host の基準 commit と `diff -r` で同一 (PR 本文)、写しの単体で `run.sh` と `--mutations` が失敗 0、manifest・checksum なし。実装を実際に通す適合試験のcheck 単位で、対象にした check と対象外にした check (sender・dispatch・schedule・文書内の contract) を case の ID と件数で別々に (problem-body は trigger_case を実装に通して status・code・type URI 等を検証し、title/detail の文言と sender.action は求めない。O-06 を固定しない)。fixture の状態の写し方は (a) 実 DB INSERT の試験と (b) 固定 fixture を通す試験用の状態注入に分け (推奨・記録にない。fixture の ID (と、U1 の CHECK に入らない許可の値) が本番の表の制約に入らないため。写しの改変・制約の緩和なし)、(b) だけの case を列挙。DB を使う case は skip 0。モック適合の成功と読み替えない (Q23)。置き場・モック側の担当は interview 記録の外の割当 |
 | SA-03 認証 | Q6a、Q7、Q9、Q26-7 | `iss` の完全一致 (末尾 `/` 含む)・`aud` (単一/配列)・`scp` の完全一致 (部分一致は拒否)・`ext` の必須・`exp`・JWKS の署名。fixtures/jwt/ の各 token の verdict。401 の `WWW-Authenticate`。Hydra が止まっていても有効な token で署名できる。ext/scp 不正は署名せず 4xx (code は O-11 で未決)。試験用 JWKS が本番の信頼設定に入らない |
 | SA-04 認可の状態と fail closed | Q1、Q9、Q16b、Q16c、Q21、Q22、Q25、Q26-6・9・14 | spec 3.2 の表の全行 (active・unlinked・Deactivated・停止/BAN × 通常 / Delete・Undo)、保存済み `client_id` の不一致 → 403 `origin_mismatch`、保存情報の欠損 → 503、共通の読み手が確定できない → 503 と `Retry-After` で署名 0 件 (403 と区別)、unlink 直後の次の要求で拒否 (キャッシュなし)、名前空間の外と actor 自体の Delete → 422。本番の署名経路に全件再構成を新設しない。署名 API 側の性質テスト (生成した履歴で projection と差分の判定が全件再構成の判定と一致、不足なら 503 で署名 0 件。全件再構成は試験にだけ置く。先行単位の性質テストの再実行で代用しない)。O-03・O-14・O-15 は固定しない |
 | SA-05 要求・本文・Activity・inbox | Q12b、Q13、Q13b、Q14、Q26-1・5・8〜12 | body bytes の扱い (再シリアライズなし)、内側 1,048,576 / 外側 8,388,608 の ちょうど可・+1 不可 (gzip は受信と展開後)、7 type の最小形、`local-id` 文法、inbox 文法 (末尾ドット・`:443`・空 path・末尾 `?`・query はそのまま)、domain block (Delete・Undo は免除)、重複 → 422、上限超過 → 422。O-01・O-05・O-07・O-09・O-10・O-12・O-13 は固定しない |
@@ -31,7 +31,7 @@ Review whether the implementation delivers the signing API `POST /internal/emume
 - DC-05 先行単位の成果 (共通の読み手、K2 の鍵モデル・署名経路) を再実装しない。足りなければ停止して親へ。
 - DC-06 interview 記録の外の割当 (lane の質問 question-9dcd58f9048177e3bf29b162ea6ce626-0〜3 への回答。後続で記録化予定): `client_id` 列の追加と保存は `link-consent-flow`、契約の写しの置き場は `docs/contracts/emumet-signing-api/`、モック側の適合試験は ShuttlePub の別単位、ドメイン移転・一括移行は含めない。これらは Q 番号の決定ではない。
 - DC-07 子は host と他 repo を編集しない。契約の正本は host、子は写しと適合試験。契約に誤りを見つけたら直さず親に戻す。
-- DC-08 調査基準は Emumet `439f747`。実装開始時の 40 桁 SHA を PR に記録する。契約の基準は host commit `70fd808`。
+- DC-08 調査基準は Emumet `439f747`。実装開始時の 40 桁 SHA を PR に記録する。契約の基準は host commit `4654d8e` (H-b の改訂。spec 11 章は open item なし)。
 - DC-09 台帳の書き込みを非同期にしない。台帳・marker の失敗は 503 `signing_unavailable` で署名 0 件。
 - 「K2 後の署名経路での署名 1 件の処理時間の再測定」「fixture の状態の写し方の (a)(b) の分け」「性質テストの履歴の生成の仕方」「通報参照の例外が決まるまで期限切れの削除を有効にしない」「署名ベクトルの比べ方を子が選ぶ」は、記録にない推奨。
 
@@ -44,7 +44,7 @@ Review whether the implementation delivers the signing API `POST /internal/emume
 Flag findings if the implementation:
 
 - 認可のための全件再構成を署名経路に新設する、共通の読み手が確定できないのに署名を返す (または 403 にする)、unlink の即時の反映を損なうキャッシュを置く。
-- 通常の type をホーム link 以外・非 active の link で署名する、Delete・Undo を spec 3.2 の条件と違う状態で署名する (または拒否する)、名前空間の外の Delete・Undo や actor 自体の Delete を署名する。
+- 通常の type を署名の許可を持たない link・非 active の link で署名する、古い grant の token (ext.grant_id が link 行と違う) を署名する、Delete・Undo を spec 3.2 の条件と違う状態で署名する (または拒否する)、名前空間の外の Delete・Undo や actor 自体の Delete を署名する。
 - JWT の `iss` の部分一致・`aud` の共用・`scp` の部分一致を許す、`sub` を actor の代わりに使う、origin を JWT の claim や HTTP の `Origin`・inbox の host で判定する、Hydra へ要求のたびに問い合わせる。
 - 本文を再シリアライズして Digest を計算する、内側・外側の上限を spec と違う値にする、gzip の受信と展開後の両方に上限を適用しない。
 - `#main-key` を決め打ちする、署名ごとに KDF を回す、retired・revoked の鍵で署名する、署名の対象に spec の 4 行以外を含める、`headers` に `Host` を入れる。
@@ -54,7 +54,7 @@ Flag findings if the implementation:
 - 先行単位 (共通の読み手、K2 の鍵・署名経路) を署名 API の側で再実装する、`client_id` 列の本番 migration をこの単位で足す、ドメイン移転・一括移行・object プロキシ・API 全体の RFC 9457 化・承認付き引用に広げる。
 - 契約の写しを手で編集する、host の基準 commit と異なる内容を取り込む、manifest・checksum・snapshot ファイルを作る、テスト用の秘密鍵や JWT の秘密鍵を repo に置く、試験用 JWKS を本番の信頼設定に入れる。
 - テスト用 JWT や fixtures の成功を、同意フローの通し試験・ShuttlePub モックの適合・連合 E2E の成功として報告する、DB 試験の skip を合格に数える、適合試験の対象外にした case を skip と数える。
-- 性質テストを署名 API 側に置かない、先行単位の性質テストの再実行で代用する、全件再構成を本番の署名経路に入れる。fixture の写しを改変して状態を通す、本番の表の制約 (ID 長、trust_mode) を緩める。problem-body を title/detail の完全一致や sender.action で比べる。
+- 性質テストを署名 API 側に置かない、先行単位の性質テストの再実行で代用する、全件再構成を本番の署名経路に入れる。fixture の写しを改変して状態を通す、本番の表の制約 (ID 長、許可の CHECK) を緩める。problem-body を title/detail の完全一致や sender.action で比べる。
 - 負荷試験の SLO 未達に対して、親に戻さずに逃げ道 (バッチの上限、台帳の書き込み方式) を選ぶ。台帳の非同期化を選ぶ。
 
 ## Facet context
