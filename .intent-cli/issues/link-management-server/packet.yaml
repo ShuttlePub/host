@@ -1,0 +1,77 @@
+implementation_issue_packet:
+  issue_title: "link-management-server: Emumet の連携管理 API (一覧の拡張・非公開の切り替え PATCH・解除の意味の変更・解除時の Hydra の失効) を実装する"
+  issue_kind: feature
+  source_execution_unit: link-management-server
+  domain: emumet
+  target_repo: ShuttlePub/Emumet
+  target_path: "kernel/, application/, driver/, server/, docs/, openapi.json, .github/workflows/"
+  target_part: "Profile の連携 (link) の確認・非公開の切り替え・解除のサーバー側: 一覧 GET の拡張 (閲覧者の権限と組織での role、コレクションの保持者、許可と snapshot、再連携の可否)、非公開を切り替える PATCH の新設、DELETE の意味の変更 (解除済みは 409)、組織の Owner/Admin の権限、監査、一覧に出す行を決める 1 つの関数、解除時の Hydra の best effort の失効 (最後の 1 本を 0 本にした解除だけ)"
+  dependencies:
+    - link-consent-server
+  technical_baseline:
+    - "決定の基準は host commit 9dec69d (origin/main)。正本は host の intents/shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md (D112〜D116) と、フロー A の intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md (D102〜D111。特に D103・D106・D107)。フロー B の API の形はこの issue 本文が示し、実装後の正本は Emumet の openapi.json と docs/home-links.md。決定と本文が食い違えば決定が正 (誤りや曖昧さは直さず親に戻す)。"
+    - "着手は link-consent-server (U1、Emumet #132) のマージ後。U1 が用意する列 (client_id・origin・connect_url・client_name・client_official・private_requested・4 つの許可・grant_subject などの grant_*)、同意時の snapshot、監査の表 (link_unlinked・link_private_changed の種別を含む)、非公開の変更の port、組織の権限の helper、problem+json の helper、同意で link を作る試験の helper を使う。この単位は migration を持たない (U1 に入らなかった要求があれば、その分だけ持つ。その場合は親に戻して確認する)。"
+    - "調査基準は Emumet origin/main 439f7470990afbb79f286824fd59bb2b413a943a (U1 より前)。子は実装開始時の main (U1 のマージ後) の 40 桁 SHA を PR に記録し、下の観察を U1 の結果と照らして確かめる。"
+    - "基準版の link API は server/src/route/profile_link.rs: GET は解除済みの行も返し、DELETE は既に解除済みでも 204 を返す (冪等)。POST は U1 が削除する。解除は driver/src/database/postgres/home_link.rs で、unlink_reason は owner か account_deactivated だけ。未送信の取り消しは同じ transaction の cancel_link_generation。"
+    - "基準版の権限は application/src/service/home_link.rs の authorize が組織の一致だけを見て role を見ない。role は server/src/api/organization_context.rs の middleware が transaction の外で解決する。停止・BAN 中も GET と DELETE は使える (docs/home-links.md)。"
+    - "Hydra の失効、problem+json は基準版では未実装 (U1 が problem+json の helper を用意する)。署名 API の契約 spec 2.5 は「(subject, client) の最後の active link を unlink したら best effort で失効」と定め、D114 が subject を link の同意の付与者 grant_subject と定めた。"
+    - "frontends の apps・packages に trust_mode と /links の参照はない (DELETE の意味の変更と 409 を呼び出し側が前提にしていない)。producer の pin は Emumet 7843ccb で、更新は link-management-web が行う。"
+    - "U1・signing-api と同じファイル (kernel/src/home_link.rs、driver/.../home_link.rs、application/src/service/home_link.rs、server/src/{route,api,schema}/profile_link.rs、profile_link_tests.rs、openapi.json、docs/home-links.md、Hydra の管理 port) を触る。この単位は U1 のマージ後に着手し、signing-api と同時に進む場合は後からマージする方が rebase する。U1 の migration と関数を並行して直さない。"
+  intent_references:
+    - "D112〜D116 (連携管理フロー B: 管理の入口と再連携、非公開の切り替え、解除の意味、管理の権限、一覧に出す行と停止の行)"
+    - "D102〜D111 (フロー A。link の列・snapshot・監査・port・helper の出どころ)。D82・D91 (解除後も Delete と Undo は署名する)・D71 の (8)"
+    - "署名 API の契約 spec 2.3・2.5 (一覧と解除は owner API、解除時の best effort の失効)"
+    - "backlog の link-management-server (U5) と link-management-web (U6)、運営向け link 切断 (候補)、object-proxy の完了条件の候補"
+  intent_reference_paths:
+    - "intents/shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md"
+    - "intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md"
+    - "intents/shuttlepub/decisions/2026-11-29-emumet-signing-api.md"
+    - "intents/shuttlepub/contracts/emumet-signing-api/spec.md"
+    - "intents/emumet/clarifications/open.md"
+    - "intents/emumet/packets/backlog.md"
+  acceptance_criteria:
+    - "LM-01 API の形 (D112〜D116): (a) GET /api/v1/profiles/{profile_nanoid}/links を拡張する。200 {viewer: {can_manage, org_role (個人の Profile は null。owner・admin・member)}, collection: null か {link_id, origin}, items: [{id, status (active・stopped・unlinked)、unlink_reason (null・owner・operator・account_deactivated)、client_id (null 可)、service_name (null 可)、official、origin、connect_url (null 可)、linked_at、unlinked_at、permissions {sign, receive, receive_private, collection}、private_requested、relink_available、generation、actor}]}。status は operator → stopped、owner と account_deactivated → unlinked。service_name と official は同意時の snapshot (旧行は null と false)。一覧で Hydra を呼ばない。エラーは 401、403 not_permitted、404 not_found、503 temporarily_unavailable (problem+json で code を付ける)。(b) PATCH /api/v1/profiles/{profile_nanoid}/links/{link_id} (新設)。本文は {receive_private: bool} だけ (未知のフィールドは 400)。200 + 1 行 (同じ値なら何も書かず 200)、400 invalid_request、403 not_permitted (所有者でない・Member・メンバーでない)、404 not_found、409 link_already_unlinked (stopped か unlinked)、422 private_not_requested (オンにしようとしたが private_requested が false か receive がない)、503 temporarily_unavailable。(c) DELETE を同じ形に変える: 204 (この要求で解除した)、409 link_already_unlinked (既に解除済み。以前の「解除済みへの 204」から変更)、403・404、503 (失敗したのに 204 は返さない)。openapi.json を再生成し、docs/home-links.md を更新する。"
+    - "LM-02 権限 (D115): 個人の Profile は所有者だけが変更・解除できる。組織の Profile は active なメンバーが閲覧でき、変更と解除は Owner と Admin だけ (Admin は Owner が作った link も扱える。通知はせず監査だけ)。role は PATCH と DELETE の transaction の中で membership を読み直して判定する (U1 の helper。降格・状態の変更・除籍と直列)。Member・非メンバー・所有者でない人の PATCH と DELETE は 403 で、書き込み・監査・取り消しが 0 件。viewer.can_manage と org_role が正しい。Profile の停止・所有者の BAN だけを理由に一覧・PATCH・DELETE を拒まない。画面側 (U6) の BFF は X-Organization-Id を送らない (組織コンテキストの切り替えは後続のフロー)。組織 Profile の閲覧と Owner/Admin の判定が、そのヘッダなしで Profile と membership から行えることを確かめ、行えなければ決めずに親に戻す。権限の組み合わせ試験: 個人の所有者・他人・組織の Owner・Admin・Member・非メンバー × GET・PATCH・DELETE。"
+    - "LM-03 role の競合: 照合とコミットの間に試験用の停止点 (本番ビルドに含めない) を置き、別の接続で降格・状態の変更・除籍を実行する。結果は「変更がコミットまで確定しない」か「403 で何も書かない」のどちらかだけで、変更が先に確定したのに操作が後でコミットされることが繰り返しても 0 件。"
+    - "LM-04 解除 (D114): active から解除済みへの遷移は 1 回だけ。active な行の DELETE は 204 で generation が +1 され、未送信が取り消される (既存の動き)。もう一度送ると 409 で何も変わらない。並行して 2 回送ると 204 と 409 が 1 回ずつ。operator と account_deactivated の行への DELETE と PATCH は 409。保持者を解除しても他の link にコレクションは付かず、一覧の collection は null になる (outbox は空)。link 行・client_id・origin は残し、解除後の Delete と Undo の署名 (D91) を変えない。保持者 X を解除して誰も引き継がないと、X が保持していることを前提に進んでいた進行中の同意の POST (U1) は selection_stale になる (U1 の契約どおり。この単位で同意の側を変えない)。解除で監査 link_unlinked を 1 件 (行為者・role・前後値)。"
+    - "LM-05 非公開の切り替え (D113): PATCH はトークン・grant_id・Hydra を変えず、相手に通知しない。U1 の port を使い、オフにしたときは同じ transaction でその link 宛ての未送信の非公開・未分類の本文を取り消し、オンに戻しても復活させない。オフ後はコレクションを持つ link でも持たない link でも非公開は受け付けられず、送られない。公開の本文は送られる。private_requested が false か receive がない link のオンは 422 で何も変わらない。オフに同じ値を送ると 200 で何も書かない (監査も増やさない)。監査 link_private_changed を変更のときだけ 1 件。同意で作った link (c2 のオン・オフ) を PATCH で変えても grant_id は変わらず Hydra の呼び出しは 0 件。relay の試験は U1 の helper を使う。"
+    - "LM-06 Hydra の失効 (D114、B3): 解除でその (grant_subject, client_id) の active な link が 1 本から 0 本になったときだけ、コミットの後に、業務の transaction の外で、best effort で Hydra に失効を依頼する (subject は操作した管理者ではなく link の grant_subject)。最後の 1 本でなければ 0 回、解除済みの旧行の解除でも 0 回。同じ組の link が別の Profile に 2 本あり、両方を並行して解除しても、失効の呼び出しは合わせて 1 回。解除と、同じ組の再連携 (新しい付与) が重なっても、後から作られた付与は失効させない: 「解除のコミット → 同じ組の再連携のコミット → 失効の処理」の順に割り込ませる (試験用の停止点。本番ビルドに含めない) 試験と、逆の順序の試験の両方で、後から作られた付与の refresh が成功する。判定と順序付けを SQL やロックでどう実現するか、consent 単位の Hydra の失効 (D110: V0 で不可と確認済み) を使うかどうかは実装が決める (同意側の協力が要る方式になる場合は親に戻して U1 の担当と調整する)。Hydra が失敗しても 204 を返し、ログが残る。失効は画面に出さない。受け入れ済みの帰結: 最後の link を解除して失効させると、解除済みの link の Delete と Undo を署名できるのは発行済み access token の期限 (dev 設定で 1 時間) までに限られる。"
+    - "LM-07 一覧に出す行と再連携 (D112・D116): 連携中と停止の行は常に出す。解除済みの行 (owner と account_deactivated) は object プロキシが 404 になるまで出す (object-proxy が実装されるまで無期限)。どの行を出すかは 1 つの関数で決め、object-proxy の単位が後で更新する。stopped の行は一覧に残り、操作はできない (PATCH・DELETE は 409)。operator は予約された値の読み取りだけで、書き込む経路は作らない。relink_available はサーバーが計算し、出すのは解除済みの行で、その Profile の連携を管理できる人が見ていて、同じ Profile に同じ client の active link がないときだけ (client_id が null の行は origin で比べる。自動解除の行も同じ規則)。試験: 同じ client が active、Member、停止の行、自動解除の行、client_id が null の判定表。解除済みの行にも許可 (非公開を含む) を返す。停止中・BAN 中も GET・PATCH・DELETE が通る。"
+    - "LM-08 回帰: home-links.yml と post-relay の E2E を skip 0 件で通す。「解除済みへの DELETE も 204」を前提にしていた試験は 409 に直す。DB を使う新しい試験は専用の job で skip 0 件を検査する。"
+    - "LM-09 境界 (C-08): 画面、BFF、producer の pin の更新は link-management-web。同意の API と列・migration・配送の非公開 (audience_private) は U1 の成果物で、この単位は使うだけ。operator を書き込む処理、object-proxy 本体、署名 API 本体、API 全体の problem+json 化 (api-error-problem-json) は作らない。"
+
+# G461: optional packet-time intent-maintenance metadata.
+intent_placement:
+  primary_intent: intents/emumet/features/shuttlepub-link/overview.md
+  supporting_intents:
+    - intents/emumet/features/org-accounts/overview.md
+  new_intent_needed: false
+  placement_rationale: "連携の確認・解除・非公開の切り替えは shuttlepub-link の範囲で、決定 D112〜D116 が host に記録済み。組織の権限は org-accounts と同じ規則 (D107・D115)。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: true
+    target_paths:
+      - "docs/home-links.md"
+      - "openapi.json"
+    summary: "一覧の拡張、PATCH、DELETE の 409、権限、失効、一覧に出す行の規則を docs/home-links.md と openapi.json に反映する (「解除済みへの DELETE は 204」の記述を訂正する)。"
+closeout_learning:
+  expected: "失効の判定と順序付けの実装方式 (SQL・ロック)、U1 の基盤で足りなかった点、解除済み行の関数を object-proxy の単位が更新するときの注意。"
+  write_back_required: true
+  write_back_targets:
+    - "intents/shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md"
+    - "intents/emumet/packets/backlog.md"
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []
