@@ -344,6 +344,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
   deletion marker (`object_id / profile_id / link_id / deleted_at`) は、`signing-api` が署名した Delete について、署名の前に記録する (期限なし)。削除済み object の URL には Tombstone または 410 を返す (ADR 0003)。
 - **依存**: marker の書き込みは `signing-api`。この単位の詳細 (範囲・完了条件) は、grill では決めていない。
 - **完了条件**: 未定。
+- **完了条件の候補 (2026-12-15、[shuttlepub の D116](../../shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md))**: 404 になった link を連携の一覧から外す (一覧に出す行を決める関数を更新する)。
 
 ### `link-consent-flow`
 
@@ -375,7 +376,40 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
   - **通しの完了 (L-5)**: U1 だけが通っても、通しで完了とは数えない。Q23 の「通し試験は `link-consent-flow` の完了条件」は、**U4 の完了条件**に読み替える
     (`signing-api` の単体の完了がテスト用 JWT でよい点は変えない)。
   - **順序**: H-a → V0 → H-b・H5 → U1 ‖ U2 → U3。U4 は `signing-api`、U1、U2、U3 の後。U1 と U2 の並行の公開は、WIP の上限を超える承認済みの例外 (`--allow-wip-cap-override`)。
-  - フロー B (連携の管理) は別の記録 (H-B)。U1 の共有基盤を使うので、その単位は U1 のマージ後。
+  - フロー B (連携の管理) は別の記録 ([shuttlepub の D112〜D116](../../shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md)。下の `link-management-server`、`link-management-web`)。U1 の共有基盤を使うので、その単位は U1 のマージ後。
+
+### `link-management-server` (U5)
+
+- **状態**: 候補 (未着手)。**`link-consent-server` (U1) のマージ後に着手する**。
+- **出どころ**: 連携管理フロー (フロー B)。決定: [shuttlepub の D112〜D116](../../shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md)。
+- **範囲** (Emumet): link 管理のサーバー側。
+  - 一覧 GET の拡張 (閲覧者の権限と組織での role、コレクションの保持者、各行の許可と snapshot、再連携の可否。一覧で Hydra を呼ばない)、
+    非公開を切り替える PATCH (新設。D113)、DELETE の意味の変更 (解除済みは 409。D114)。
+  - 権限 (組織は Owner/Admin、Member は閲覧のみ、停止・BAN 中も操作可。D115)、監査の記録、一覧に出す行を決める 1 つの関数 (D116)、
+    解除時の Hydra の失効 (最後の 1 本を 0 本にした解除だけ。並行や再連携と重なっても、後の付与を巻き込まない。D114)、openapi と `docs/home-links.md` の更新。
+  - `unlink_reason='operator'` は読み取りと表示だけ (書き込む経路は下の「運営向け link 切断」)。
+- **依存**: `link-consent-server` (U1) のマージ、D112〜D116。署名 API 本体 (#131)・K2 には依存しない。
+  U1、`signing-api` と同じファイル (link の kernel・driver・service・route・schema、`openapi.json`) を触るので、後からマージする方が rebase する。
+- **完了条件**: packet 化のときに決める (権限の組み合わせ、組織の role の競合、解除の並行、非公開の取り消しと配送、失効の順序付き試験、一覧の状態、既存の回帰を skip 0 件で通す)。
+
+### `link-management-web` (U6)
+
+- **状態**: 候補 (未着手)。**`link-management-server` (U5) と `link-consent-web` (U2) のマージ後に公開する** (同じファイルを触るため。mock でのローカル準備は U2 のマージ後から)。
+- **出どころ**: 連携管理フロー (フロー B)。決定: [shuttlepub の D112〜D116](../../shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md)。
+- **範囲** (shuttlepub-frontends): Profile 詳細の連携の管理 (一覧、連携先の詳細、解除の確認)。BFF の GraphQL (一覧・非公開の切り替え・解除) と、
+  Emumet のエラーを `extensions.code` に写すこと、状態を持つ mock と mock 専用の scenario、visual の登録と照合、producer の pin の更新。
+  画面の文言とモックは host に置かない。組織コンテキストの切り替えの導線は作らない (D115)。`Route.purs` に管理画面用の URL を足さない。
+- **依存**: `link-management-server` (U5) のマージ (pin)、`link-consent-web` (U2) のマージ、D112〜D116。
+- **完了条件**: packet 化のときに決める (結果ごとの表示、取り直し、visual の登録と状態×結果×幅の照合、操作の照合)。
+
+### 運営向け link 切断 (仮)
+
+- **状態**: 候補 (未着手。詳細は未決)。
+- **出どころ**: [shuttlepub の D116](../../shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md)。
+- **範囲 (記録にある範囲)**: 運営による切断 (`unlink_reason='operator'` を書くこと)、client の削除と object の 404 化をあわせて行うこと。
+  `link-consent-server` が値を予約し、`link-management-server`・`link-management-web` が読み取りと表示だけを実装する。書き込む経路はこの候補が作る。
+- **依存**: 記録にない。`object-proxy` (即時遮断の実装) との前後関係も未決。
+- **完了条件**: 未定。
 
 ### `api-error-problem-json`
 

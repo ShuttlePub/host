@@ -89,6 +89,12 @@
 
 ## Recently Resolved
 
+- 2026-12-15 — 解除済みの link を連携の一覧にいつまで出すか (表示期限)
+  - Decision: (2026-12-15 の連携管理フローの計画と審査で確定。[shuttlepub の D116](../../shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md)) 解除済みの行 (本人の解除、アカウントの無効化による自動解除) は、その link の object プロキシが 404 になるまで出す。`object-proxy` が実装されるまでは無期限。出す行は 1 つの関数で決め、`object-proxy` の単位が後で更新する。
+
+- 2026-12-15 — 運営による切断 (`unlink_reason='operator'`) の表示
+  - Decision: (2026-12-15 の連携管理フローの計画と審査で確定。[shuttlepub の D116](../../shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md)) 一覧に残し、操作はできない。値は予約だけで、書き込む経路はフロー A・B のどちらの範囲でもなく、後続の運営向けの単位 (backlog の「運営向け link 切断」) が作る。2026-08-25 の遮断ルール (運営切断は即時遮断) の表示側はこの決定に従う。
+
 - 2026-08-25T14:11:06Z — unlink 後の旧 namespace (`/objects/<link-id>/...`) のプロキシ継続条件・遮断ルール
   - Decision: (operator 確定 2026-08-25) **A で確定**: ユーザー主体 unlink → read-only プロキシ無期限継続 (upstream 応答する限り。7日連続到達不能で 502 化 → 30日後に 404)。 運営切断(abuse/規約違反) → 即時遮断(全 object 404)。 削除済み object は unlink 理由に関わらず Tombstone/410 を upstream より優先 (現行 requirements 通り)。link 管理に unlink reason の記録を追加する。
 

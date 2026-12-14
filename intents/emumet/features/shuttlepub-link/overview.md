@@ -74,3 +74,5 @@ StellarAccount イベント定義(host, client_id, access_token, refresh_token)�
 - **D71 (8) との関係**: 「止めるのは署名と転送だけ」と「解除後に消した投稿は Delete は送らない (解除後は署名を使えないため)」のうち、後半の理由は D91 で変わった。
   解除後も Delete と Undo の署名は可能になった。送るかどうかを決めるのは ShuttlePub で、送信の義務は新設しない (D71 の該当箇所に注記を入れた)。「Tombstone を返すだけで Delete は送らない」は、もう一律の送信禁止ではない。
 - **relink の手順** (上の Scope の 1〜5): この grill では扱っていない。未決のまま (手順 1 の「旧 capability を失効」は、上の unlink の挙動に合わせて直す必要がある。直し方は未決)。
+  (→ 2026-12-15 に解決: [shuttlepub の D112](../../../shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md)。再連携は各サービスから始める同意フロー ([D102〜](../../../shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md)) で行い、
+  Emumet は相手の `connect_url` (なければトップ) を開くだけにする。解除と失効の意味は [D114](../../../shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md) と D110 に従う。)
