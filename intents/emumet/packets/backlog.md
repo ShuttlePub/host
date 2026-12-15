@@ -348,7 +348,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 
 ### `link-consent-flow`
 
-- **状態**: 候補 (未着手)
+- **状態**: 進行中 (U1・U2 完了、U5/U6/U3/U4 未完了)。U1: Emumet PR #134 (squash `71c54c3`、closeout host `122991d`)。U2: shuttlepub-frontends PR #60 (squash `00b0caa`、issue #58、closeout host `f6cc589`)。
 - **出どころ**: Q10、Q11、Q7、Q9 (D82・D83)。
 - **範囲**: link は同意フロー (authorization code) でのみ作る。`POST /api/v1/profiles/{nanoid}/links` を削除し、`GET` と `DELETE` は残す。承認時に同じ transaction で link を作り、claim (`link_id`、Profile の actor URL、scope) を付ける。
   origin は client の `metadata.origin` から決め、同意画面で Profile を選ぶ。link の同意は remember=false。最初は `trust_mode=3` の束を付与する。すでに active なホームを持つ Profile は、選択できないか、エラー。
@@ -372,6 +372,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
     `POST /api/v1/profiles/{nanoid}/links` の削除。依存: H-b、V0 (Hydra の実機確認)。`signing-api` (#131) より先に進める。
     - **状態 (U1)**: 完了。Emumet PR #134 (squash `71c54c3`、issue #132、closeout host `122991d`)。フロー B (`link-management-server`) の着手条件 (U1 のマージ後) を満たす。
   - `link-consent-web` (U2、shuttlepub-frontends): 同意の BFF と画面、emumet-web の `return_to`、mock と visual。依存: H-b の契約の例。U1 とは並行で公開してよい。
+    - **状態 (U2)**: 完了。shuttlepub-frontends PR #60 (squash `00b0caa`、issue #58、closeout host `f6cc589`)。
   - `link-consent-real-e2e` (U3、shuttlepub-frontends): 本物の BFF・Emumet・Hydra・Kratos を通した往復、競合と障害、Profile を作って戻る動き。依存: U1、U2。
   - `link-consent-signing-e2e` (U4、shuttlepub-frontends。U3 の環境を使う): 同意から署名までの通し。依存: `signing-api` (#131 と `key-lifecycle-k2` の後)、U1、U2、U3。
   - **通しの完了 (L-5)**: U1 だけが通っても、通しで完了とは数えない。Q23 の「通し試験は `link-consent-flow` の完了条件」は、**U4 の完了条件**に読み替える
