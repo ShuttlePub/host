@@ -370,6 +370,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
     `trust_mode` の廃止と旧 link の移行 (D103)、`grant_id` の claim と切り替え (D110)、確定の方式 (D111)、受付の後の配送での非公開 (D103)、
     フロー B と共有する基盤 (監査の表、非公開の変更の port、組織の権限の helper、problem+json の helper、同意で link を作る試験の helper)。
     `POST /api/v1/profiles/{nanoid}/links` の削除。依存: H-b、V0 (Hydra の実機確認)。`signing-api` (#131) より先に進める。
+    - **状態 (U1)**: 完了。Emumet PR #134 (squash `71c54c3`、issue #132、closeout host `122991d`)。フロー B (`link-management-server`) の着手条件 (U1 のマージ後) を満たす。
   - `link-consent-web` (U2、shuttlepub-frontends): 同意の BFF と画面、emumet-web の `return_to`、mock と visual。依存: H-b の契約の例。U1 とは並行で公開してよい。
   - `link-consent-real-e2e` (U3、shuttlepub-frontends): 本物の BFF・Emumet・Hydra・Kratos を通した往復、競合と障害、Profile を作って戻る動き。依存: U1、U2。
   - `link-consent-signing-e2e` (U4、shuttlepub-frontends。U3 の環境を使う): 同意から署名までの通し。依存: `signing-api` (#131 と `key-lifecycle-k2` の後)、U1、U2、U3。

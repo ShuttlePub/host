@@ -252,3 +252,37 @@ D82・D83 が決めた「link は OAuth の同意フローでのみ作る」を�
 ### モックとの照合の差異
 
 - モックとの照合で出た差異は、画面の表記や状態の見え方など UI 仕様にあたるため、この文書には書かない。記録は frontends の PR #60 の説明と visual の撮影結果に残す。
+
+## 実装からの追記 (link-consent-server、Emumet PR #134)
+
+出どころ: 単位 `link-consent-server` (U1、issue #132、PR #134 squash `71c54c3`、closeout host `122991d`)。下は PR #134 の差分と説明、および契約 `intents/emumet/contracts/link-consent-api/` (host `308cc17`) にある事実だけを書く。D102〜D111 は変えない。
+
+### 公開・非公開の判定 (D103 の読み方)
+
+- 判定は Activity 自身の `to`・`cc` だけで行う。Activity 自身の `to`・`cc` に Public が確認できた本文だけを公開 (`audience_private = false`) とする。埋め込みの object の宛先は見ない。
+- 宛先がない本文、埋め込みの object だけが Public の本文、その他の読める本文は非公開 (`audience_private = true`) とする。読めない本文 (解析不能、`raw_body` の欠落) は `NULL` とし、非公開として扱う。
+- 受付、移行 (SQL)、送信の許可、自動再試行、手動再送は同じ判定を使う。配送は「公開、または `perm_receive_private` を持つ link」のときだけ行う。
+
+### 同意 API の accept (D105・D111)
+
+- 410 `consent_restart_required` にするのは Hydra の `401 request_unauthorized` のときだけ。他の 401 は 5xx とする。
+- 同じ challenge の accept は、所有者トークン付きの lease で排他する。lease は 20 秒。失効した lease を別の処理が取ったあとは、古い保持者が保存も解放もできない。
+- accept の timeout は Emumet 側で 10 秒 (`ACCEPT_TIMEOUT`)。Hydra の I/O の間は DB 接続を保持しない。Hydra 自身の既定の timeout は未確認。
+- 実 Hydra v2.3.0 の E2E では、遅延プロキシ (14 秒) に対して 10.1 秒で 502 になり、再送で 200 になった。
+- V0 では観測していなかった応答喪失と遅延は、接続層のプロキシで模擬して確認した。Hydra 自身の内部の挙動を観測したものではない。結果: accept を Hydra が受理して応答だけ失われた場合 (verifier 未保存)、再送で実 Hydra が同じ accept に 200 を返した。確定後・accept 前、verifier 保存後・応答前にプロセスを落とした場合も、再起動後の再送は保存済みの内容と同じ応答になり、accept は増えなかった。D105 の規則は変えない。
+
+### 確定の直列化 (D102・D111)
+
+- 確定の照合から commit までは、組織の membership を `FOR SHARE` で直列化する。確定前に降格・status 変更・除籍が確定していれば `not_permitted` となり、link・監査・attempt は作られない。確認のあとに変更が始まった場合は、変更が待たされ、確定が先に成功し、変更はそのあとに適用される。
+- `collection_moved` は、表示時の保持者の client と現在の保持者の client が異なり、かつ別の client が保持しているときだけ。同じ client の別の link への変更は `selection_stale` とする。
+- 確定済みの照合は、attempt と submission を 1 つのスナップショットで読む。
+
+### E9 の GET の順序 (契約の README)
+
+- 順序は、Kratos whoami の identity ID と Hydra の subject の照合、発行条件 (E9) の判定、Hydra への reject の順。照合に失敗したときは 403 `not_permitted` とし、reject も `redirect_to` も返さない。
+- reject が Hydra で成功したときに限り、400 problem+json と Hydra の `redirect_to` を返す。reject が Hydra に届かない、または失敗したときは 5xx とし、`redirect_to` は返さない。
+
+### 移行 (D103)
+
+- 旧 `trust_mode=3` の行は、署名・受け取り・コレクションの 3 許可を残し、`perm_receive_private=false`、`private_requested=false` で移す。解除済みの行も埋める。移行の前から未送信の非公開・未分類の本文は取り消す。
+- 本番環境がないため、実環境の旧 link の件数と分類の件数は記録しない (lead 判断)。移行の前後比較は旧スキーマの試験 DB で assert している。試験 DB の旧 link は 3 件 (active 1、解除済み 2)。移行後は active の公開本文だけが残り、非公開と未分類の本文は取り消された。
