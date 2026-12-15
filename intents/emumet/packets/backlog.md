@@ -382,7 +382,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 
 ### `link-management-server` (U5)
 
-- **状態**: 候補 (未着手)。**`link-consent-server` (U1) のマージ後に着手する**。
+- **状態**: 完了。Emumet PR #135 (squash `7467e9a`、issue #133、closeout host `9118c6a`)。U6 (`link-management-web`) の U5 マージ依存を満たす。
 - **出どころ**: 連携管理フロー (フロー B)。決定: [shuttlepub の D112〜D116](../../shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md)。
 - **範囲** (Emumet): link 管理のサーバー側。
   - 一覧 GET の拡張 (閲覧者の権限と組織での role、コレクションの保持者、各行の許可と snapshot、再連携の可否。一覧で Hydra を呼ばない)、

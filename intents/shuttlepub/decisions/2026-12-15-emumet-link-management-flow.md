@@ -98,3 +98,20 @@
 - **D102〜D111 (フロー A)**: link の行の列、snapshot、監査の表、非公開の変更の port、組織の権限の helper を使う。D107 の通知なしと監査は同じ。
 - **backlog**: `link-management-server`、`link-management-web` を追加し、運営向けの切断を候補に、`object-proxy` の完了条件の候補に一覧からの除外を足した
   ([backlog](../../emumet/packets/backlog.md))。
+
+## 実装からの追記 (link-management-server、Emumet PR #135)
+
+出どころ: [Emumet PR #135](https://github.com/ShuttlePub/Emumet/pull/135) (U5、issue #133、squash `7467e9a`、closeout host `9118c6a`) の実装と R2 の検証。D112〜D116 の決定本文は変更しない。
+
+### 解除・失効・同意確定の直列化 (D114、CB-05)
+
+- Hydra v2.3.0 の管理 API では、個別の consent だけを失効させられない (D110／V0-H6)。U5 は操作した管理者ではなく `(grant_subject, client_id)` の組を使う。解除の transaction 内で組ごとの PostgreSQL advisory lock を取り、active link が 1 本から 0 本になる解除だけを失効候補とする。
+- 解除の commit 後、業務とは別の transaction で同じ組の lock を取り、active link がないことを再確認してから、lock を保持したまま Hydra に失効を依頼する。U1 の同意確定側にも、stale 判定の後、link を作成・更新する前に同じ lock を取る処理を追加した。先に再連携が commit していれば失効をスキップし、失効処理が先なら同意確定は lock の解放後になる。実 Hydra の試験 case45–47 で両順序における後発 grant の refresh を確認した。
+- 同意確定と解除の pair lock 待機の予算は 3.5 秒。待機側が `Timeout` になった場合は書き込まず、再試行可能な 503 `temporarily_unavailable` を返す (解除では `Retry-After: 1`)。`lm08` は本番と同じ transaction manager でこの経路を確認した。外側の 5 秒予算が先に切れる場合もあり、この場合の U5 解除は 500 で、すべての待機失敗が 503 になるわけではない。
+- 失効は best effort であり、失効処理の lock 待ちや Hydra 呼び出しが失敗してもログに残し、成立した解除の 204 は変えない。Emumet 側の Hydra クライアントの 10 秒 timeout 後も Hydra が処理を続けている場合、その処理は lock 解放後にも残り得る。R2 はこの残余を確認事項として区別しており、試験で Hydra 側の遅延処理終了まで保証したわけではない。
+
+### 管理 API と一覧 (D113〜D116)
+
+- 組織の所属は認証済み `AuthAccountId` に紐づく Account から引き、`sub` の一致だけでは権限を与えない。変更・解除では U1 の `FOR SHARE` を再利用して membership を transaction 内で確認する。`lm09` は別 issuer の同じ `sub` では GET・PATCH・DELETE を拒否し、正規 Admin の権限は維持することを確認した。
+- DELETE は実際に解除した要求だけ 204、解除済みや停止の行は書き込まず 409 `link_already_unlinked`。PATCH で非公開をオンにするには `private_requested` と受け取り許可が両方必要で、不足なら 422 `private_not_requested`。オフ時の未送信の非公開・未分類の取消には U1 の port を使う。
+- 一覧の表示対象は `kernel::link_management::is_listed` に集約した。現状は解除済みも含めて一覧に残り、`object-proxy` で 404 になった解除済みの行を外す際はこの関数を更新する。active と停止の行を残す D116 の扱いは変えない。
