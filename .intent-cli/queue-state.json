@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-14T22:11:15.5872805+00:00",
+  "updated_at": "2026-12-15T04:25:10.6365848+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2178,7 +2178,7 @@
     {
       "execution_unit": "link-consent-server",
       "title": "link-consent-server: Emumet \u306E\u9023\u643A\u540C\u610F API (GET\u30FBPOST) \u3068 link \u306E\u57FA\u76E4 (\u8A31\u53EF\u306E\u5217\u30FBgrant_id\u30FB\u78BA\u5B9A\u306E\u65B9\u5F0F\u30FB\u975E\u516C\u958B\u306E\u914D\u9001\u30FB\u30D5\u30ED\u30FC B \u306E\u5171\u6709\u57FA\u76E4) \u3092\u5B9F\u88C5\u3059\u308B",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [],
       "blocked_by": [],
       "clarification_return_path": "intents/emumet/clarifications/open.md",
@@ -2192,6 +2192,7 @@
         "number": 132,
         "url": "https://github.com/ShuttlePub/Emumet/issues/132"
       },
+      "linked_pr": "https://github.com/ShuttlePub/Emumet/pull/134",
       "worker_role": "builder",
       "review_role": "reviewer",
       "priority": "high",
