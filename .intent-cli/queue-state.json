@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-15T10:10:27.7964666+00:00",
+  "updated_at": "2026-12-15T10:24:23.7954244+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2265,6 +2265,28 @@
         "repo": "ShuttlePub/shuttlepub-frontends",
         "number": 59,
         "url": "https://github.com/ShuttlePub/shuttlepub-frontends/issues/59"
+      },
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "link-consent-real-e2e",
+      "title": "link-consent-real-e2e: \u672C\u7269\u306E BFF\u30FBEmumet\u30FBHydra\u30FBKratos \u3092\u901A\u3057\u305F\u9023\u643A\u540C\u610F\u306E\u5F80\u5FA9 (\u901A\u5E38\u30FB\u7AF6\u5408\u3068\u969C\u5BB3\u30FBProfile \u3092\u4F5C\u3063\u3066\u540C\u3058\u30BF\u30D6\u3067\u623B\u308B\u30FB\u5225\u30A2\u30AB\u30A6\u30F3\u30C8) \u306E\u8A66\u9A13\u3068\u3001E9 \u306E redirect_to \u306E\u4FEE\u6B63",
+      "state": "queued",
+      "dependencies": [],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/link-consent-real-e2e/implementation.md",
+        "review_context": ".intent-cli/issues/link-consent-real-e2e/review-context.md",
+        "yaml": ".intent-cli/issues/link-consent-real-e2e/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/shuttlepub-frontends",
+        "number": 62,
+        "url": "https://github.com/ShuttlePub/shuttlepub-frontends/issues/62"
       },
       "worker_role": "builder",
       "review_role": "reviewer",

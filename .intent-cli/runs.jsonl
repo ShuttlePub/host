@@ -388,3 +388,5 @@
 {"ts":"2026-12-15T04:25:10.6096183+00:00","execution_unit":"link-consent-server","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":134}
 {"ts":"2026-12-15T10:10:27.7808202+00:00","execution_unit":"link-management-server","event":"pr-merged","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":135}
 {"ts":"2026-12-15T10:10:27.7808202+00:00","execution_unit":"link-management-server","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":135}
+{"ts":"2026-12-15T10:23:48.2905188+00:00","execution_unit":"link-consent-real-e2e","event":"queue_seeded_from_packet","by":"automation queue-seed-from-packet (G363)","packet_ref":".intent-cli/issues/link-consent-real-e2e/"}
+{"ts":"2026-12-15T10:24:23.7954244+00:00","execution_unit":"link-consent-real-e2e","event":"issue-created","by":"issue-publish-flow","linked_issue":"ShuttlePub/shuttlepub-frontends#62","reason":"https://github.com/ShuttlePub/shuttlepub-frontends/issues/62"}

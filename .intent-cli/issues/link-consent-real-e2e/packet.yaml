@@ -1,0 +1,68 @@
+implementation_issue_packet:
+  issue_title: "link-consent-real-e2e: 本物の BFF・Emumet・Hydra・Kratos を通した連携同意の往復 (通常・競合と障害・Profile を作って同じタブで戻る・別アカウント) の試験と、E9 の redirect_to の修正"
+  issue_kind: feature
+  source_execution_unit: link-consent-real-e2e
+  domain: emumet
+  target_repo: ShuttlePub/shuttlepub-frontends
+  target_path: "packages/auth-bun/, apps/emumet-web/, 既存の実 E2E の基盤 (apps/shuttlepub-web/e2e/、apps/booskiff-web/e2e/real/ と同じ流儀。置き場所は PR に書く), .github/workflows/"
+  target_part: "本物の BFF・Emumet・Hydra v2.3.0・Kratos を通す連携同意の実 E2E (通常の同意、競合と障害の区別、Profile を作って同じタブで同意に戻る動き (V0-B)、別アカウントでログインするアイコンの往復) と、E9 の GET の 400 応答に redirect_to があれば BFF がそこへ遷移する契約どおりの修正 (packages/auth-bun/src/link-consent.ts)"
+  dependencies: []
+  technical_baseline:
+    - "契約・決定の基準は host commit 92b3884 (origin/main)。正本は host の intents/emumet/contracts/link-consent-api/ (README.md は 308cc17 以降。examples/E1〜E10.json) と intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md (D102〜D111 と実装からの追記)。この issue 本文は範囲と完了条件を示し、通信の細部は契約が正 (食い違いは契約が正。誤りや曖昧さは直さず親に戻す)。"
+    - "依存はすべてマージ済み: U1 link-consent-server (Emumet PR #134、squash 71c54c3)、U2 link-consent-web (shuttlepub-frontends PR #60、squash 00b0caa)、U5 link-management-server (Emumet PR #135、squash 7467e9a。同意の確定側の pair lock を含む)。調査基準は shuttlepub-frontends origin/main 00b0caa と Emumet origin/main 7467e9a。子は実装開始時の両 main の 40 桁 SHA を PR に記録し、下の観察が変わっていないか確かめる。"
+    - "基準版の BFF (packages/auth-bun/src/link-consent.ts の renderLinkGetResponse、150 行付近) は、GET が 400 または 403 のとき常に失敗画面を出す。契約の README (発行条件、E9) は、GET の 400 応答に redirect_to があれば BFF はそこへ遷移し (接続元へ OAuth エラーとして戻る)、無ければ失敗画面を出すとする。この食い違いは U2 の修正で、この単位に含める。"
+    - "既存の実 E2E の基盤: apps/shuttlepub-web/e2e/ (compose.yml が Hydra v2.3.0・Kratos v1.3.1・Postgres・実 Emumet のイメージ・BFF を起動。Emumet.Containerfile と e2e/emumet-revision で Emumet のリビジョンを固定。scripts/e2e-real.sh、Playwright)、apps/booskiff-web/e2e/real/ (Hydra・Kratos の設定と seed)。e2e/emumet-revision は ef82462 で、U1・U5 (71c54c3・7467e9a) を含まない。Emumet 側にも e2e/post-relay/compose.yml がある。.github/workflows/e2e.yml の実 E2E は、Emumet を取得するトークンが無いときは skip を明示する流儀。"
+    - "同意の API は BFF が Kratos のセッション cookie (ory_kratos_session) を Emumet へ転送し、Emumet が Kratos whoami の identity ID と Hydra の subject を照合する (契約の README)。V0 (host intents/emumet/evidence/2026-12-15-hydra-consent-checks.md) の Hydra 単体の実測: 未処理の challenge の再 GET は 200、生成後 約 30 分で 401 (実効 TTL)。同じタブの往復 (V0-B の B1・B2・B3・B5) は観測されておらず、この単位で観測する。"
+    - "画面の見た目・文言のモックは host に保存されない。この単位は新しい画面を作らず、既にある画面を本物の経路で動かして確かめる。"
+  intent_references:
+    - "D102 (Profile の選び方。同じタブで戻る部分と、U3 で確認する未観測の項目)"
+    - "D105・D111 (エラーの分類、確定済みの続け方、確定の方式、再開)。D109 (導線 A・B・C)。D110 (失効の意味)"
+    - "link-consent-api 契約 (E1〜E10。発行条件 E9 の GET の確定処理)"
+    - "backlog の link-consent-flow の分割 (U1〜U4。この単位は U3)"
+  intent_reference_paths:
+    - "intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md"
+    - "intents/emumet/contracts/link-consent-api/README.md"
+    - "intents/emumet/evidence/2026-12-15-hydra-consent-checks.md"
+    - "intents/emumet/packets/backlog.md"
+  acceptance_criteria:
+    - "RE-01 通常の同意 (実経路): 本物の BFF・Emumet・Hydra v2.3.0・Kratos を通して、接続元の client (metadata.origin 付きで登録した Hydra の client) の認可要求から、ログイン、Profile の選択、確認、同意、接続元への戻り (認可コードの交換でトークンを得る) まで通る。実際の GET の応答から BFF が作った POST で成功する。new (確認あり) と、同じ client の再同意で必須 3 許可が揃う skip (確認を出さない成功) の両方を通す。GET と POST の間に状態を変えると、契約の分類どおりになる (保持者が別の client に移ったら collection_moved、それ以外の比較の不一致は selection_stale)。"
+    - "RE-02 競合と障害の区別 (D105・D111、契約 E10 の (a)〜(d)): (a) 確定前の競合は、一覧の取り直し → 未選択 → collection_moved の帯 → 選び直して client がトークンの対を得る。selection_stale では帯を出さず Profile 選択に戻る。(b) 提出 A の 409 の応答喪失 → 保持者が戻る → A の再送はなお元の 409 で業務変更なし → 選び直した提出 B は成功 → B の確定後に A を再送しても元の 409 (試験用の中継で応答を捨てる)。(c) 確定後の障害は、確定の後に Hydra を止めて再試行の帯を出し (Hydra の停止は 5xx で、consent_restart_required にしない)、復旧後の再試行で成功する。(d) 確定済みの challenge を別のタブで開き、resume_token で成功する。確定の後に別のサービスがコレクションを移しても成功する (後続の移動)。どの場合も、移動と監査は 1 回だけ (Emumet の状態で確かめる)。"
+    - "RE-03 Profile を作って同じタブで同意に戻る (V0-B。D102): 同意の画面から emumet-web に移り (未ログインならログインを含む)、Profile を作成して、同じタブで同意に戻る。B1: 戻ったとき、同じ challenge の GET がまだ有効か (再 GET の可否)。B2: 寄り道の後も CSRF の cookie が残り、accept と認可コードの交換が成り立つか。作成した Profile が同意の一覧に出る。実効 TTL (challenge の期限) を実測して値を記録し、期限切れ (C) のときの案内 (接続元に戻る導線は return_origin があるときだけ、なければ Emumet のホームだけ) と、確定済みで受付期限切れのときの「接続元から同意をやり直す」の案内 (410 consent_restart_required のときだけ) が出るかを確かめる。期限切れの確かめに製品の TTL 設定は変えず、試験用の短い TTL の設定を使う場合は試験の設定だけで行い、その旨を PR に書く。"
+    - "RE-04 別のアカウント・拒否 (V0-B の B3・B5): 同意画面の「別のアカウントでログイン」のアイコンから、logout → ログインで別のアカウント → 別の subject の新しい challenge が出る往復を確かめる。U2 は「SPA ログインのときだけ同意に戻る」と報告している。実際にどの経路のログインで同意に戻り、どの経路で戻らないかを実測して PR に書く (実測が契約・決定と合わない場合は、直さず親に戻す)。別の subject のセッションで元の challenge の確定内容と resume_token が渡らないこと (403) を確かめる。拒否したら client に自動で戻る (B5)。"
+    - "RE-05 E9 の修正 (U2 の修正をこの PR に含める): GET の 400 応答 (発行条件を満たさない要求。登録は refresh を許すが今回の要求に offline_access がない、署名用 audience を要求していない) に Emumet が返した redirect_to があれば、BFF はそこへ遷移する (接続元へ OAuth エラーとして戻る)。redirect_to が無いとき、または検査に通らないときは失敗画面を出す。遷移先は Emumet が返した値だけで、ブラウザが送った値・BFF が作った値は使わない。403 は redirect_to の有無によらず失敗画面。packages/auth-bun/src/link-consent.ts の単体試験 (redirect_to あり・なし・検査に通らない値・403) と、実 E2E (接続元が error=invalid_scope などで戻る) の両方で確かめる。"
+    - "RE-06 実行できない部分: 既存の実 E2E の基盤を再利用し、新しい基盤は必要な差分だけにする。実行環境で動かせない部分 (例: コンテナのイメージのビルド、ブラウザ) が出たときは、代わりの手段を作らず、利用者の環境で実行できる手順 (コマンド、前提、期待する結果) を用意して PR に書き、未実行を合格に数えない。Emumet のリビジョンの固定 (e2e/emumet-revision) は、U1・U5 を含む commit (7467e9a 以降) に更新する。"
+    - "RE-07 境界: 署名 API との通し (link-consent-signing-e2e)、新しい画面、新しい機能は作らない。通常の show_consent と booskiff の挙動は変えない。契約・決定・Emumet の挙動に問題を見つけたら、直さず PR と親への報告に書く。"
+    - "RE-08 検証: bun test、tsc、spago のビルドと試験 (既存の回帰)、E9 の単体試験、実 E2E の結果 (実行したもの、実行できなかったもの、実測値)、CI がすべて pass。"
+
+# G461: optional packet-time intent-maintenance metadata.
+intent_placement:
+  primary_intent: intents/emumet/features/shuttlepub-link/overview.md
+  supporting_intents: []
+  new_intent_needed: false
+  placement_rationale: "連携同意フロー (D102〜D111) の frontends 側の実経路の確認。同じタブの往復の実測 (V0-B) は D102 の未観測の項目を閉じる。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: false
+    target_paths: []
+    summary: "実 E2E の実行手順は PR 本文と、置き場所の README に書く。"
+closeout_learning:
+  expected: "同じタブの往復 (V0-B) の実測 (再 GET の可否、実効 TTL、CSRF の cookie、別アカウントで戻る経路)、E9 の修正の結果、利用者の環境で実行する手順。D102 の未観測の項目を決め直す必要があるか。"
+  write_back_required: true
+  write_back_targets:
+    - "intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md"
+    - "intents/emumet/evidence/"
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []
