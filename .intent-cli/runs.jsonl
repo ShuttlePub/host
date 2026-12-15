@@ -386,3 +386,5 @@
 {"ts":"2026-12-14T22:11:15.5771081+00:00","execution_unit":"link-consent-web","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/shuttlepub-frontends","pr":60}
 {"ts":"2026-12-15T04:25:10.6096183+00:00","execution_unit":"link-consent-server","event":"pr-merged","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":134}
 {"ts":"2026-12-15T04:25:10.6096183+00:00","execution_unit":"link-consent-server","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":134}
+{"ts":"2026-12-15T10:10:27.7808202+00:00","execution_unit":"link-management-server","event":"pr-merged","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":135}
+{"ts":"2026-12-15T10:10:27.7808202+00:00","execution_unit":"link-management-server","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":135}

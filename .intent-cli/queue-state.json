@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-15T04:25:10.6365848+00:00",
+  "updated_at": "2026-12-15T10:10:27.7964666+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2224,7 +2224,7 @@
     {
       "execution_unit": "link-management-server",
       "title": "link-management-server: Emumet \u306E\u9023\u643A\u7BA1\u7406 API (\u4E00\u89A7\u306E\u62E1\u5F35\u30FB\u975E\u516C\u958B\u306E\u5207\u308A\u66FF\u3048 PATCH\u30FB\u89E3\u9664\u306E\u610F\u5473\u306E\u5909\u66F4\u30FB\u89E3\u9664\u6642\u306E Hydra \u306E\u5931\u52B9) \u3092\u5B9F\u88C5\u3059\u308B",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [
         "link-consent-server"
       ],
@@ -2240,6 +2240,7 @@
         "number": 133,
         "url": "https://github.com/ShuttlePub/Emumet/issues/133"
       },
+      "linked_pr": "https://github.com/ShuttlePub/Emumet/pull/135",
       "worker_role": "builder",
       "review_role": "reviewer",
       "priority": "high",
