@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:link-consent-server",
+  "actor": "orchestrator",
+  "team": "emumet-main",
+  "recorded_at": "2026-12-15T04:26:47.9204013+00:00",
+  "reason": "Verified squash merge of ShuttlePub/Emumet#134, issue #132 closed, and host closeout pushed as 122991d77d46a58a9826ea0f0d84e37562e3cbf9.",
+  "displaced_holder": "orchestrator",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2026-12-15T04:20:55.4986101+00:00",
+  "base_commit": "122991d77d46a58a9826ea0f0d84e37562e3cbf9"
+}
