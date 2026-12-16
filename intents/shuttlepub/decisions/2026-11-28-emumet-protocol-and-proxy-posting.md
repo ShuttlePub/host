@@ -1,4 +1,4 @@
-# 2026-11-28 Emumet Protocol・代理投稿の最小の流れ・Emumet のモック (D72-D76)
+# 2026-11-28 Emumet Protocol・代理投稿の最小の流れ・Emumet のモック (D72-D76, D117)
 
 2026-11-27〜28 に operator (ShuttlePub 本体の担当) と設計席の間で確定した決定。
 [2026-11-22-shared-inbox-and-link-permissions.md](2026-11-22-shared-inbox-and-link-permissions.md) (D71) の続きで、番号を引き継ぐ。
@@ -65,6 +65,24 @@ POST {emumet}/internal/unstable/emumet/sign
 - 宛先は配列。最小版は 1 件ずつ呼ぶが、まとめるときに形を変えない (D57)。
 - モックが確かめるのは、`actor` が `profile_actor` と一致することと、`id` が `link_id` の名前空間にあること (ADR 0003)。
 
+## 2026-12-16 の補足 (D117)
+
+(1) の単位 (`shuttlepub-foundation-refresh`、Issue #36) は、実装と品質ゲートまで進んだところで、レビュー用の
+プロバイダの利用上限に当たって止まっていた (2026-11-28)。その間に nitinol が 0.10.0 (2026-12-03) と
+0.11.0 (2026-12-15) を出した。operator の指示で、計画を次のように改める。
+
+| # | 決定 | 内容 | 状態 |
+|---|------|------|------|
+| D117 | (1) の対象を nitinol 0.11.0 に改め、niti を入れる | D76 (1) の「nitinol 0.9.0」を「0.11.0」に読み替える。0.9.0 のままレビューに通すと、すぐ書き換えるコードを審査することになるため。同じ単位に、出来事の形を固定する検査ツール `niti` (0.1.0) の導入を加え、0.11.0 に上げた直後に `.nitinol/lock/` を作る。niti は ShuttlePub の `flake.nix` の input (`github:HalsekiRaika/nitinol?dir=tools/niti`) から開発用の shell に入れる (`dev` の `18dfbfe`)。`niti lock check` は専用の script (`scripts/ci/schema-lock-check.sh`) に置き、CI が実行する `structural-checks.sh` には足さない。CI に niti がなく、足すと `dev` 向けの PR の CI が落ちるため。終了のときの `Shutdown` もこの単位に入れる。単位の順 (D76) は変えない | 確定 |
+
+0.10.0・0.11.0 で ShuttlePub に関わる変更:
+
+- 0.10.0: 失敗は `ctx.fail` で宣言する (`Receive::Error` は監督の方針に届かない)。`Shutdown` で System のプロセスを
+  すべて止めて待てる。offset を読めなかった Projector は、poll の間隔のあとに起こし直される。
+- 0.11.0: codec は content type を名乗る (`Format`)。保存する行は content type と revision を持ち、宣言と違う行は
+  復号の前に止まる。`EventType` は `&'static EventType`。`nitinol-sqlx` の migration 5 は行のある journal では
+  失敗する (ShuttlePub に残すべきデータはないので、開発用のデータベースは作り直す)。
+
 ## 今回の決定に含めないもの (未決)
 
 - **時間を置いた再試行**。Projector は出来事を順に処理するので、1 件の再試行を長く続けると後ろの配送が止まる。
@@ -72,6 +90,10 @@ POST {emumet}/internal/unstable/emumet/sign
 - **フォロワーへの配送**。宛先の一覧は Emumet が正本で、その API (D58) は未実装。
 - **link の ID の入手**。投稿の `id` に入れる `link-id` を、設定値で渡すか Emumet に問い合わせるか。(2) の単位で決める。(→ 2026-11-29 の訂正を参照: 問い合わせ API は作らず、OAuth のトークンの claim から知る。[D81・D82](2026-11-29-emumet-signing-api.md))
 - **Emumet Protocol の受信側の改訂** (D71)。宛先一覧の形、Shared Inbox のときの扱い、unstable の印の付け方。
+- **CI での niti**。CI に niti (nightly 2026-10-30 が要る) を入れて `schema-lock-check.sh` を実行させる。(1) には含めない。
+- **代理投稿の配送を Projector と saga のどちらで作るか**。`nitinol-saga` 0.9.0 は、インスタンスごとの状態と
+  期限 (deadline) を持てる。配送 1 件を saga の 1 インスタンスにできれば、上の「時間を置いた再試行」が解ける。
+  ただし saga の delivery host が運ぶのは集約への命令で、HTTP の送信をどこに置くかは未確認。(2) の設計の最初に調べる。
 - **Emumet 側の実装**。署名 API と、D71 の反映。Emumet の担当と調整する。
 
 ## 過去の決定との関係

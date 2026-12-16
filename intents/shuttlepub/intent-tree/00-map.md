@@ -119,7 +119,7 @@ unstable と明示する (D72)。受け口より前に、代理投稿 (利用者
 リポジトリに置く専用の crate でまねる (D75)。
 
 - 決定: [decisions/2026-11-28-emumet-protocol-and-proxy-posting.md](../decisions/2026-11-28-emumet-protocol-and-proxy-posting.md)
-- 実行単位の順 (D76): (1) `shuttlepub-foundation-refresh` (nitinol 0.9.0、idle timeout、テストの
+- 実行単位の順 (D76): (1) `shuttlepub-foundation-refresh` (nitinol 0.11.0 と niti の導入に改めた: D117、2026-12-16。idle timeout、テストの
   PostgreSQL の共有)、(2) 代理投稿 (リレー用の部分はここで外す)。その次が Emumet Protocol の受け口。
 
 ## Emumet の署名 API (D77-D91、2026-11-29)
