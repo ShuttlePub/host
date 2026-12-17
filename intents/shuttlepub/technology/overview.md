@@ -1,6 +1,6 @@
 # Technology Overview
 
-## 現状スタック (2026-11-23、`dev` = efb5bfc)
+## 現状スタック (2026-11-23、`dev` = efb5bfc。2026-12-17 の更新は下の PR #37 の節)
 
 `shuttlepub-producer-intake` (ShuttlePub/ShuttlePub PR #35、Issue #34) で、nitinol 0.8 による
 CQRS+ES と PostgreSQL への永続化を入れた (D17・D22・D49・D50)。`main` にはまだ入っていない。
@@ -65,6 +65,36 @@ D70 でリレーが初期の範囲から外れた。operator の判断 (2026-11-
   拒否テストの「Accept が届いていない」の確認は、配送を非同期にしたので意味を失った。
 - **シングルノードの前提**: 複数プロセスへの備えは入れていない。クラスタリングに必要なことは、
   ③ の受け口を動かしてから nitinol へ還元する。
+
+### nitinol 0.11.0 と niti を入れて分かったこと (closeout、PR #37、`dev` = 61f13dd、2026-12-17)
+
+`shuttlepub-foundation-refresh` (Issue #36、D117) の結果。上の節のうち、idle timeout とテストの
+PostgreSQL の記述は、この節が新しい。
+
+- **nitinol 0.11.0**: 保存する行に content type と revision が付く。出来事の revision はすべて 1。
+  0.11 の migration は行のある journal では失敗するので、開発用のデータベースは作り直す。
+- **Codec**: JSON の codec は `kernel::codec::JsonCodec` の 1 つだけ。保存用の写しの型はなくし、
+  ID は読み込むときに検証する。データ形式が違う箇所ができたときだけ、専用の codec を足す。
+- **niti**: `.nitinol/lock/` と `kernel/niti.toml` を置いた。検査は `scripts/ci/schema-lock-check.sh`
+  (手元で実行する。CI には入れていない。devShell の flake input で入る)。lock の `crates.json` で
+  jiff の版が `unknown` になる (nitinol が jiff 0.2 に依存し、木に jiff が 2 つあるため)。
+- **時刻**: 時刻の型は jiff 1.x。`kernel` が re-export し、`kernel` だけが直接依存する。時計の抽象は
+  置かない。「今」は使う場所で `Timestamp::now()` を読み、判定の関数へ引数で渡す。
+  `received_at` の JSON は RFC 3339 の文字列。
+- **idle timeout と終了**: 既定の idle timeout は 5 分。終了時に `Shutdown` を呼ぶ。
+- **テスト**: PostgreSQL は名前付きの共有コンテナ (`shuttlepub-test-postgres`) を使い、テストごとに
+  schema を分ける。`application` のテストは tokio の仮想時間で動かす。
+- **残した点**: `Date` ヘッダの読み取りが `httpdate` のときより緩い (jiff の `strtime::parse` が
+  小文字の曜日・月、1 桁の時分秒などを通す見込み。HTTP を通した確認はしていない)。operator の判断
+  (2026-12-17) で直さずに merge した。この検証は `POST /inbox` のもので、次の単位で外す予定。
+  jiff の feature は既定のまま (`std` と `serde` で足りる)。
+
+### 進め方で分かったこと (closeout、PR #37)
+
+- Issue の確認項目に番号を振り、テストとの対応を求めたため、テスト名・コメント・rustdoc に番号が
+  入った。実装リポジトリのコード規約 (リポジトリ内に定義のない外部の ID を書かない) に反する。
+  次の Issue から、確認項目は Gherkin の Scenario として言葉で書く。
+- 「PR の説明に書く」は TAKT の実装者にはできない。レポートに書かせ、指揮する側が PR へ写す。
 
 ### 進め方で分かったこと (closeout、PR #35)
 

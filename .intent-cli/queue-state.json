@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-15T10:24:23.7954244+00:00",
+  "updated_at": "2026-12-17T04:28:02.3000973+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2097,7 +2097,7 @@
     {
       "execution_unit": "shuttlepub-foundation-refresh",
       "title": "shuttlepub-foundation-refresh: nitinol 0.9.0 \u3078\u306E\u66F4\u65B0\u3001idle timeout \u306E\u8A2D\u5B9A\u3001\u30C6\u30B9\u30C8\u7528 PostgreSQL \u306E\u5171\u6709",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [],
       "blocked_by": [],
       "clarification_return_path": "intents/shuttlepub/clarifications/open.md",
