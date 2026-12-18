@@ -1,0 +1,12 @@
+{
+  "artifact_kind": "knowledge-writeback-record",
+  "execution_unit": "link-consent-real-e2e",
+  "role": "architect",
+  "host_commit": "93a879629a4099196ad5044a0a6a0c5aabbcfc2a",
+  "recorded_at": "2026-12-18T18:35:50.5836718+00:00",
+  "targets": [
+    "intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md",
+    "intents/emumet/evidence/2026-12-18-link-consent-real-e2e.md"
+  ],
+  "note": null
+}
