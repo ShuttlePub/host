@@ -25,7 +25,7 @@ Emumet 側の `signing-api` は queued で、本物はまだない (2026-12-18)�
 
 ### KJ法で得たまとまり
 
-責務を書き出して寄せた結果と、切り分けの根拠 (「何が変わったときに直すか」) は github-body.md の「まとまりと、切り分けの根拠」の表のとおり。5 つ: 契約の写し / 署名の依頼の言葉 (`kernel`) / 署名を頼む口 (`port`) / Emumet を呼ぶ実装 (`driver`) / Emumet をまねるもの (`emumet-mock`)。
+責務を書き出して寄せた結果と、切り分けの根拠 (「何が変わったときに直すか」) は github-body.md の「まとまりと、切り分けの根拠」の表のとおり。5 つ: 契約の写し / 署名の依頼の言葉 (`kernel`) / 署名を頼む口 (`port`) / Emumet を呼ぶ実装 (`driver`) / Emumet をまねるもの (`mocks/emumet`)。
 
 fixture を読む部品は「Emumet をまねるもの」に寄せた。契約の振る舞いを知っている側に 1 つだけ置き、`driver` のテストは dev-dependency で借りる。
 
@@ -39,7 +39,8 @@ D78 は「モックも同じ fixture を通る」とする。この単位では�
 
 ### 後半の単位への申し送り (nitinol-saga の調査、2026-12-18)
 
-- 配送は Projector ではなく `nitinol-saga` で作る。Projector は順に処理し、失敗すると後ろが止まり、時間を置く仕組みがない。
+- 配送を `nitinol-saga` で作るか、失敗を記録して先へ進む Projector で作るかは未決 (2026-12-18)。どちらでも、HTTP で送る部分は `port` の口にし、呼ぶ側だけを差し替えられるようにする。
+- 判断の材料: Projector は順に処理し、失敗すると後ろが止まり、時間を置く仕組みがない。契約 7.4 の再送の間隔 (30 秒から倍、上限 1 時間、72 時間で打ち切り) と、429・503 の `Retry-After` を守るには、時間を置いてやり直す仕組みが要る。
 - saga の `dispatch` が運ぶのは集約への命令だけ。HTTP の呼び出しは `Saga::handle` の deadline の枝に置く (観測した出来事の枝に置くと manager 全体を待たせる)。
 - deadline は saga 自身の stream に残り、再起動後も戻る。発火は at-least-once。
 - 配送 1 件 = saga 1 インスタンスにするには、`correlate` が出来事 1 件につき 1 インスタンスなので、投稿ごとの saga から配送の集約へ fan-out する 2 段か、投稿ごとの saga に宛先ごとの timer を持たせるかを選ぶ。

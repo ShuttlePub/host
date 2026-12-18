@@ -4,7 +4,7 @@ implementation_issue_packet:
   source_execution_unit: shuttlepub-signing-mock
   domain: shuttlepub
   target_repo: ShuttlePub/ShuttlePub
-  target_path: "Cargo.toml, Cargo.lock, emumet-mock/, kernel/, port/, driver/, scripts/ci/structural-checks.sh, docs/"
+  target_path: "Cargo.toml, Cargo.lock, mocks/emumet/, kernel/, port/, driver/, scripts/ci/structural-checks.sh, docs/"
   target_part: "Emumet の署名 API のモック、署名を頼む口 (port) と実装 (driver)。server、application、/api/v1 の契約、contracts/、.nitinol/lock/ は変更対象外"
   dependencies: []
   technical_baseline:
@@ -63,4 +63,4 @@ guide_reachability:
   routes:
     - guide_surface: guide workflow task implementation-loop
       role: implementation
-      target_surface: "ShuttlePub/ShuttlePub リポジトリ (emumet-mock/, kernel/, port/, driver/)"
+      target_surface: "ShuttlePub/ShuttlePub リポジトリ (mocks/emumet/, kernel/, port/, driver/)"

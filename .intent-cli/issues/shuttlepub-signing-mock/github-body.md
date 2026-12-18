@@ -33,13 +33,13 @@
 
 Repository: `ShuttlePub/ShuttlePub`
 
-- Target paths: `Cargo.toml`, `Cargo.lock`, `emumet-mock/`, `kernel/`, `port/`, `driver/`, `scripts/ci/structural-checks.sh`, `docs/`
+- Target paths: `Cargo.toml`, `Cargo.lock`, `mocks/emumet/`, `kernel/`, `port/`, `driver/`, `scripts/ci/structural-checks.sh`, `docs/`
 
 Target part: Emumet の署名 API のモック、署名を頼む口と実装。`server`、`application`、`/api/v1` の契約、`contracts/`、`.nitinol/lock/` は変更対象外
 
 ## In Scope
 
-- crate `shuttlepub-emumet-mock` (ディレクトリ `emumet-mock/`、lib と bin)
+- crate `shuttlepub-emumet-mock` (ディレクトリ `mocks/emumet/`、lib と bin)。`mocks/` は、外のサービスをまねる crate を置く場所で、workspace の member として足す
 - `kernel` の、署名の依頼と結果を表す型
 - `port` の、署名を頼む口
 - `driver` の、Emumet を呼ぶ実装
@@ -74,7 +74,7 @@ Target part: Emumet の署名 API のモック、署名を頼む口と実装。`
 | 署名の依頼の言葉 | `kernel` | 依頼、宛先ごとの結果、失敗と「送り手がすること」、送ってよいかの判定 | 送り手の義務 (契約 6.5、7 章) が変わったとき |
 | 署名を頼む口 | `port` | trait と `DependOn*` | 頼み方の形が変わったとき |
 | Emumet を呼ぶ実装 | `driver` | HTTP の呼び出し、応答の読み取り、status と `code` から言葉への対応 | 通信の形 (契約 4 章、6.4、7 章) が変わったとき |
-| Emumet をまねるもの | `emumet-mock` | 要求の読み取り、Activity の検査、宛先の検査、署名、応答と problem、actor 文書、設定、bin、fixture を読む部品 | Emumet の振る舞い (契約 4〜6 章) が変わったとき |
+| Emumet をまねるもの | `mocks/emumet` | 要求の読み取り、Activity の検査、宛先の検査、署名、応答と problem、actor 文書、設定、bin、fixture を読む部品 | Emumet の振る舞い (契約 4〜6 章) が変わったとき |
 
 fixture を読む部品 (ケースの読み込み、preset の合成、下の規則での選別) は、モックの crate の公開 module に 1 つだけ置く。`driver` のテストは、モックの crate を dev-dependency として使う。本番の 5 crate は、通常の依存としてモックに依存しない。
 
@@ -98,7 +98,7 @@ I/O を持たない。名前は目安で、既存の命名に合わせてよい�
 - 429 と 503 の `Retry-After` (1 以上の整数、秒) は、待つ時間の下限として結果に持たせる。
 - 分類は、HTTP を通さずに呼べる関数にする (fixture のケースを当てるため)。
 
-### Emumet をまねるもの (`emumet-mock`)
+### Emumet をまねるもの (`mocks/emumet`)
 
 - lib は、設定と鍵を受け取って axum の `Router` を返す。bin はそれを起動する。
 - 設定: Emumet の origin、`link_id`、Profile の actor の URL、鍵の ID、block している domain の並び、宛先の数の上限 (既定 20)。bin は環境変数から読み、すべてに既定値がある。鍵 (RSA-3072) は bin が起動時に作る。
@@ -239,7 +239,7 @@ Feature: 層の決まりを保つ
 
 - guide surface: `guide workflow task implementation-loop`
 - role: `implementation`
-- target surface: `ShuttlePub/ShuttlePub` リポジトリ (`emumet-mock/`、`kernel/`、`port/`、`driver/`)
+- target surface: `ShuttlePub/ShuttlePub` リポジトリ (`mocks/emumet/`、`kernel/`、`port/`、`driver/`)
 
 ## Base Branch Policy
 
