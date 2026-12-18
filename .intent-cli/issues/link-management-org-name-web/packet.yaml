@@ -1,0 +1,66 @@
+implementation_issue_packet:
+  issue_title: "link-management-org-name-web: 組織の Profile の連携の一覧と詳細に組織名を表示する (BFF・GraphQL・mock・visual・producer の pin)"
+  issue_kind: feature
+  source_execution_unit: link-management-org-name-web
+  domain: emumet
+  target_repo: ShuttlePub/shuttlepub-frontends
+  target_path: "apps/emumet-web/, apps/ui-catalog/"
+  target_part: "連携の一覧 API の viewer.org_name を取り込み、組織の Profile の連携の一覧 (b1) と詳細 (b3) に組織名を表示する (個人には出さない)。producer の pin の更新、BFF・GraphQL・PureScript の型と取得・SSR fixture・mock・visual の更新と、モック B v3 との照合表"
+  dependencies:
+    - link-management-web
+    - link-management-org-name-server
+  technical_baseline:
+    - "決定の基準は host commit b711078 (origin/main)。正本は host の intents/shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md の「モック B v3 との照合からの追記 (D112・D115 の補足)」と D112〜D116。画面の見た目のモック (モック B v3) は host に保存されない。親 (lane) が Worker に渡す artifact かパスで参照する (着手時に受け取る)。決定と本文が食い違えば決定が正 (誤りや曖昧さは直さず親に戻す)。"
+    - "着手 (公開) の順序: link-management-web (U6、frontends PR #61) と link-management-org-name-server (U7B、Emumet) がともにマージ済みであること (C-B6)。U6 の PR ブランチは編集しない。実装は U6 のマージ後の frontends main を基準にし、U7B の squash commit を producer の pin に使う。公開の時点で、lane が U6・U7B のマージを確かめてから `automation issue-publish` を行う。"
+    - "調査基準は U6 修正版 (PR #61 head 66a5afd)。行番号は U6 の最終版で読み替える。b1: View/AccountDetail.purs:173–185 から L.orgLine (View/Links.purs:286) を呼ぶ。現状は「🏢 + 役割チップ」。b3: View/Links.purs:505–508 の連携日欄。型: Links/Types.purs:83 の Viewer {canManage, orgRole}。GraphQL: bff/schema.graphql の ProfileLinkViewer {canManage, orgRole}。取得: Api/ProfileLinks.purs:143–168。SSR fixture: App/Fixtures.purs:142 (既定 viewer)・180 (links-org-member)。"
+    - "visual の組織の状態: links-org-admin・links-org-member (b1)、links-detail-org-admin・links-detail-member (b3) (apps/ui-catalog/visual/screens/cases.ts:129–138)。mock scenario: bff/emumet/profile-links-scenarios.ts の owner・org-admin・org-member。"
+    - "組織名には空白が入りうる (組織作成で AccountName の validate() が呼ばれないため。例「ShuttlePub Team」)。この検査の見直しは範囲外。"
+    - "U7B が返す viewer.org_name は、組織の Profile で組織 Account の name、個人で null (org_name が null ⇔ org_role が null)。同意 API の org_name・/api/v1/me/organizations の name と同じ値。"
+  intent_references:
+    - "D112 (サーバーが返す値だけで描き分ける)・D115・D116。決定 B の「モック B v3 との照合からの追記」"
+    - "backlog の link-management-org-name-web (U9)、link-management-org-name-server (U7B)、link-management-web (U6)"
+  intent_reference_paths:
+    - "intents/shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md"
+    - "intents/emumet/packets/backlog.md"
+  acceptance_criteria:
+    - "OW-1 pin: apps/emumet-web/openapi/producer.lock.json が U7B の squash commit を指し、codegen:check・openapi:verify が通る (cd apps/emumet-web && bun run openapi:sync -- --commit <U7B の 40 桁 SHA> --producer-dir <Emumet のパス>、bun run codegen、codegen:check・openapi:verify)。"
+    - "OW-2 BFF の単体試験: real の応答 {org_role:\"admin\", org_name:\"ShuttlePub Team\"} → GraphQL の viewer.orgName = \"ShuttlePub Team\"。{org_role:null, org_name:null} → null。{org_role:\"member\", org_name:null}・{org_role:\"admin\", org_name:\"\"}・{org_role:null, org_name:\"X\"}・org_name が文字列でない → 契約違反 (既存の invalid の扱い)。異常系の fixture は、can_manage など検査対象外の必須項目を正常値にする (別の必須項目の欠落で同じ例外が出て、空文字検査の欠落を見逃さないため)。mock: org-admin・org-member は「ShuttlePub Team」、owner は null。"
+    - "OW-3 画面 (LinksViewSpec と visual): b1: links-org-admin・links-org-member で、アカウント表記の下に「🏢 組織名 ＋役割」が出る (モック B v3 の b1 admin・member と一致。位置は U6 修正版の AccountDetail.purs の orgLine の呼び出し)。b3: links-detail-org-admin・links-detail-member で、連携日の横に「🏢 組織名」が出る (モック B v3 の b3 と、U6 修正版の Links.purs の連携日欄を並べて照合する)。個人 (links-multi・links-detail-holder など) には、組織名も組織アイコンも出ない。具体的な並び・位置はモック B v3 で決まり、この issue と PR の照合表に記録する (決定には書かない)。"
+    - "OW-4 visual の差分は、上の 4 状態の b1・b3 の箇所だけ (desktop・mobile で撮り直す)。照合表 (U6 の作り方に合わせる) で D3 が「差異なし」になり、D1・D2 の状態は変わらない。個人の状態は差分 0。照合表と比較画像は PR に添付し、host には置かない。"
+    - "OW-5 回帰: bun test、tsc (bunx tsc --noEmit)、spago build・spago test、bun run codegen:check、emumet-verify (SSR の hydration 確認)、visual (ui-catalog)、CI がすべて通る。"
+    - "OW-6 範囲: 変更したファイルが担当範囲 (apps/emumet-web/openapi/emumet.json・producer.lock.json、bff/emumet/generated/**、bff/emumet/profile-links*.ts、bff/schema.graphql、bff/profile-links-resolvers.ts と対応する bff の試験、src/Generated/**、src/App/Api/ProfileLinks.purs、src/App/Links/Types.purs、src/App/View/Links.purs、src/App/Fixtures.purs、test/Test/LinksSpec.purs・LinksViewSpec.purs、apps/ui-catalog/visual/screens/ の links 関係とその基準画像) に収まり、src/App/Links/Text.purs に新しい文言キーがない。View/AccountDetail.purs は orgLine の中身で足りるときは変更しない (配置が合わない場合だけ変更し、理由を PR に書く)。"
+    - "C-B4・C-B5: 新しい画面・文言キー・要素は足さない。例外は D3 の 2 か所 (b1 の組織名、b3 の連携日の横の「🏢＋組織名」)。D1・D2・J1〜J3 は変えない。範囲外で見つけたものは直さず PR 本文に書く。"
+
+# G461: optional packet-time intent-maintenance metadata.
+intent_placement:
+  primary_intent: intents/emumet/features/shuttlepub-link/overview.md
+  supporting_intents:
+    - intents/emumet/features/org-accounts/overview.md
+  new_intent_needed: false
+  placement_rationale: "連携の管理画面の組織名の表示は shuttlepub-link の範囲で、決定は決定 B の追記として host に記録済み。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: false
+    target_paths: []
+    summary: ""
+closeout_learning:
+  expected: "D3 の解消結果 (モック B v3 との照合で差異なし)、フロー B の受入の完了、照合資料 (照合表・比較画像) を載せた U9 の PR への参照。照合表・比較画像の本体は U9 の PR に残し、host には置かない。"
+  write_back_required: true
+  write_back_targets:
+    - "intents/shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md"
+    - "intents/emumet/packets/backlog.md"
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []
