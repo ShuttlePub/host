@@ -1,0 +1,8 @@
+{
+  "schema_version": "1",
+  "scope": "execution-unit:shuttlepub-signing-mock",
+  "actor": "design",
+  "team": "shuttlepub-core",
+  "claimed_at": "2026-12-18T04:16:55.522119+00:00",
+  "base_commit": "8a83a04443ab91184647e863eb0a149341cfd0d1"
+}
