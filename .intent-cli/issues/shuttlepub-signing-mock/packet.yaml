@@ -1,0 +1,66 @@
+implementation_issue_packet:
+  issue_title: "shuttlepub-signing-mock: Emumet の署名 API のモックと、署名を頼む口を作る"
+  issue_kind: feature
+  source_execution_unit: shuttlepub-signing-mock
+  domain: shuttlepub
+  target_repo: ShuttlePub/ShuttlePub
+  target_path: "Cargo.toml, Cargo.lock, emumet-mock/, kernel/, port/, driver/, scripts/ci/structural-checks.sh, docs/"
+  target_part: "Emumet の署名 API のモック、署名を頼む口 (port) と実装 (driver)。server、application、/api/v1 の契約、contracts/、.nitinol/lock/ は変更対象外"
+  dependencies: []
+  technical_baseline:
+    - "層は kernel / port / application / driver / server の 5 crate。port は抽象のみ、具象は driver (D16, D50)"
+    - "モックは専用の crate で、本番の 5 crate からは依存しない。cargo の feature にしない (D75)"
+    - "モックがまねるのは現行の署名 API の契約 (D78, D82, D84-D86)。認証などセキュリティに関わる部分は後から opt-in で入れる (D120)"
+    - "/api/v1 の契約 (openapi/shuttlepub.json) には差分を出さない (D19, D34)"
+    - "作業ブランチの基点と PR の base は dev"
+  intent_references:
+    - "intents/shuttlepub/decisions/2026-11-28-emumet-protocol-and-proxy-posting.md (D72-D76, D117-D120)"
+    - "intents/shuttlepub/decisions/2026-11-29-emumet-signing-api.md (D77-D91)"
+    - "intents/shuttlepub/contracts/emumet-signing-api/spec.md"
+  acceptance_criteria:
+    - "github-body.md の Gherkin の Scenario がすべて、テストか PR の説明に書いた実行結果で確かめられている"
+    - "fixture のケースは規則で選ばれ、ケースの一覧をコードに持たない。選ばれた件数が PR の説明にある"
+    - "port に具象の型がなく、kernel に I/O がない。本番の 5 crate の通常の依存にモックがないことを structural-checks.sh が検査する"
+    - "openapi/shuttlepub.json、contracts/、.nitinol/lock/、server/、application/ に差分がない。cargo の feature は増えていない"
+    - "docs/ に、モックの起動の仕方、設定、通している fixture の範囲と外したものが書いてある"
+    - "fmt / clippy -D warnings / test / build / git diff --check / structural-checks / schema-lock-check / openapi の再生成が、ローカルで通る。CI の結果は workflow の完了条件に含めない"
+
+# G461: packet-time intent-maintenance metadata.
+intent_placement:
+  primary_intent: intents/shuttlepub/intent-tree/00-map.md
+  supporting_intents:
+    - "intents/shuttlepub/decisions/2026-11-28-emumet-protocol-and-proxy-posting.md"
+    - "intents/shuttlepub/decisions/2026-11-29-emumet-signing-api.md"
+  new_intent_needed: false
+  placement_rationale: "D76 の (2) を D119 で 2 つに割った前半。新しい intent ノードは不要。"
+knowledge_updates:
+  intent_tree:
+    required: true
+    target_paths:
+      - "intents/shuttlepub/intent-tree/00-map.md"
+    summary: "shuttlepub-signing-mock の到達範囲 (モックの crate、署名を頼む口、通した fixture の範囲) を記録する。"
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: true
+    target_paths:
+      - "intents/shuttlepub/technology/overview.md"
+    summary: "モックの crate と署名を頼む口、fixture の通し方を反映する。"
+closeout_learning:
+  expected: "fixture を Rust から読む手間、契約の本文で読み取りにくかった箇所、モックの検査の規模を記録する。後半の単位 (配送) と、opt-in の認証を入れる単位の前提になる。"
+  write_back_required: true
+  write_back_targets:
+    - "intents/shuttlepub/technology/overview.md"
+    - "intents/shuttlepub/intent-tree/00-map.md"
+guide_reachability:
+  no_role_facing_surface: false
+  routes:
+    - guide_surface: guide workflow task implementation-loop
+      role: implementation
+      target_surface: "ShuttlePub/ShuttlePub リポジトリ (emumet-mock/, kernel/, port/, driver/)"
