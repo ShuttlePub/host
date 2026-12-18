@@ -1,0 +1,8 @@
+{
+  "schema_version": "1",
+  "scope": "execution-unit:link-management-org-name-server",
+  "actor": "orchestrator",
+  "team": "emumet-main",
+  "claimed_at": "2026-12-18T18:58:22.7595337+00:00",
+  "base_commit": "b711078fc52a7357cefd863f6ef1fb6c428de2a9"
+}
