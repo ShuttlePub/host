@@ -286,3 +286,19 @@ D82・D83 が決めた「link は OAuth の同意フローでのみ作る」を�
 
 - 旧 `trust_mode=3` の行は、署名・受け取り・コレクションの 3 許可を残し、`perm_receive_private=false`、`private_requested=false` で移す。解除済みの行も埋める。移行の前から未送信の非公開・未分類の本文は取り消す。
 - 本番環境がないため、実環境の旧 link の件数と分類の件数は記録しない (lead 判断)。移行の前後比較は旧スキーマの試験 DB で assert している。試験 DB の旧 link は 3 件 (active 1、解除済み 2)。移行後は active の公開本文だけが残り、非公開と未分類の本文は取り消された。
+
+## 実装からの追記 (link-consent-real-e2e、shuttlepub-frontends PR #63)
+
+出どころ: U3、issue #62、PR #63 (squash `35c356dce1b088667f117cf7963824fc0d4e88b7`、host closeout `3dca7cbe3b3ad7a1080d94bc1f63b670a54213ff`)。CI run [50352546191](https://github.com/ShuttlePub/shuttlepub-frontends/actions/runs/50352546191) の実測と PR の報告を記録する。D102〜D111 の決定本文は変更しない。測定の詳細と未確認範囲は [U3 evidence](../../emumet/evidence/2026-12-18-link-consent-real-e2e.md)。
+
+### 同じタブの往復と受付期限 (D102・D105)
+
+- Hydra v2.3.0・Emumet `7467e9a` の実 E2E で、処理前の同じ challenge を Emumet 経由で再 GET すると 200。Profile 作成のため `/accounts/new` へ移り、SPA ログイン後に同じタブで同じ consent URL に戻っても GET は 200。新しい Profile が一覧に現れ、同意が成功して token の対を得た。cookie の値そのものは記録していない。
+- `TTL_LOGIN_CONSENT_REQUEST=20s` の試験設定では、最後の GET 200 は開始から 19.167 秒、最初の 401 は 20.170 秒。5 分に設定した phase 1 の長い待ちは測っていない。確定前の期限後 POST は 410 `consent_expired`。
+- 確定 (`committed`) 後、accept が届かず TTL を越えて再試行した場合は 410 `consent_restart_required`。link は active、監査は 1 件、attempt は `committed` のまま残った。
+
+### 拒否・E9 と未完了の経路
+
+- 拒否の callback は `error=consent_denied` で戻り、link は作られない。E9 では `offline_access` がない場合は `invalid_scope`、署名用 audience がない場合は `invalid_request` で接続元へ戻る。BFF は 400 応答に含まれる `redirect_to` の場合だけ 302 する。
+- 「別のアカウントでログイン」の切替導線は未達で、後続 unit に引き継ぐ。別 subject で元の challenge を使うと 403 `not_permitted` になり、別 subject の内容は出ない。接続元から `prompt=login` で新しい challenge を始める経路では、新しい challenge とログイン中 subject の Profile が確認された。
+- 同じブラウザで同じ client の 2 つ目の認可を行った先行フローは、Hydra の CSRF 不一致により `request_forbidden` で失敗した (最初の CI 実行)。`selection_stale` の試験は別ブラウザで行われ、この PR では対処していない。
