@@ -122,6 +122,8 @@ unstable と明示する (D72)。受け口より前に、代理投稿 (利用者
 - 実行単位の順 (D76): (1) `shuttlepub-foundation-refresh` (nitinol 0.11.0 と niti の導入に改めた: D117、2026-12-16。idle timeout、テストの
   PostgreSQL の共有)、(2) 代理投稿 (リレー用の部分はここで外す)。その次が Emumet Protocol の受け口。
   (1) は 2026-12-17 に完了 (ShuttlePub/ShuttlePub PR #37、Issue #36)。結果は technology/overview.md。
+  (2) は 2 つの単位に割り、投稿の入口は `/api/v0` に置き、セキュリティに関わる部分は後から opt-in で入れる
+  (D118-D120、2026-12-18)。
 
 ## Emumet の署名 API (D77-D91、2026-11-29)
 

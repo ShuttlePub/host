@@ -78,6 +78,8 @@ PostgreSQL の記述は、この節が新しい。
 - **niti**: `.nitinol/lock/` と `kernel/niti.toml` を置いた。検査は `scripts/ci/schema-lock-check.sh`
   (手元で実行する。CI には入れていない。devShell の flake input で入る)。lock の `crates.json` で
   jiff の版が `unknown` になる (nitinol が jiff 0.2 に依存し、木に jiff が 2 つあるため)。
+  → 2026-12-18 (`dev` = 12aa81b): nitinol 0.12.0 (jiff 1 に依存) と niti 0.2.0 に上げて解消した。
+  `crates.json` は「crate 名 → 版ごとの宣言の一覧」の形になり、jiff は `1.1.1` と記録される。
 - **時刻**: 時刻の型は jiff 1.x。`kernel` が re-export し、`kernel` だけが直接依存する。時計の抽象は
   置かない。「今」は使う場所で `Timestamp::now()` を読み、判定の関数へ引数で渡す。
   `received_at` の JSON は RFC 3339 の文字列。

@@ -1,4 +1,4 @@
-# 2026-11-28 Emumet Protocol・代理投稿の最小の流れ・Emumet のモック (D72-D76, D117)
+# 2026-11-28 Emumet Protocol・代理投稿の最小の流れ・Emumet のモック (D72-D76, D117-D120)
 
 2026-11-27〜28 に operator (ShuttlePub 本体の担当) と設計席の間で確定した決定。
 [2026-11-22-shared-inbox-and-link-permissions.md](2026-11-22-shared-inbox-and-link-permissions.md) (D71) の続きで、番号を引き継ぐ。
@@ -82,6 +82,17 @@ POST {emumet}/internal/unstable/emumet/sign
 - 0.11.0: codec は content type を名乗る (`Format`)。保存する行は content type と revision を持ち、宣言と違う行は
   復号の前に止まる。`EventType` は `&'static EventType`。`nitinol-sqlx` の migration 5 は行のある journal では
   失敗する (ShuttlePub に残すべきデータはないので、開発用のデータベースは作り直す)。
+
+## 2026-12-18 の補足 (D118-D120)
+
+(2) の単位 (代理投稿) の設計を始めるにあたり、operator が次を決めた。Emumet 側の署名 API (`signing-api`) は
+この時点で queued で、本物はまだない。モックから始める方針 (D75) は変えない。
+
+| # | 決定 | 内容 | 状態 |
+|---|------|------|------|
+| D118 | 投稿の入口は `/api/v0` に置く | フロントエンドがまだなく、投稿の入口の形を予想できない。契約の `/api/v1` には足さず、不安定な API として `/api/v0` に置く。`/api/v0` は互換を保証しない。設計席の読み: `openapi/shuttlepub.json` (`/api/v1` の生成 OpenAPI) には載せず、差分を出さない (D19 を維持) | 確定 |
+| D119 | (2) を 2 つの単位に割る | 前半: モックの crate、代理署名の口 (`port`) と実装 (`driver`)、契約の fixture との適合。後半: 投稿の入口、投稿の集約、配送、リレー用の部分の削除。1 つの PR が大きいとレビューの指摘が収束しないため (PR #37 の経験)。D76 の「リレー用の部分は (2) で外す」は、後半で行う | 確定 |
+| D120 | セキュリティに関わる部分は後から opt-in で入れる | モックと ShuttlePub 側の呼び出しでは、認証 (JWT の検証、`grant_id`)、レート制限、台帳などセキュリティに関わる部分を今は扱わない。後から、起動時の設定で有効にできる形にしておく (cargo の feature にはしない: D75 と同じ理由)。既定はオフで、`link_id` と Profile の actor はモックの設定から取る。本物の Emumet を呼ぶときのトークンは設定から渡し、同意と refresh は後の単位。D78 の「モックも同じ fixture を通る」は、最初は認証に関わらないケース (Create の正例と、要求の形・宛先の基本の拒否) に限る。残りのケースは opt-in を入れる単位で通す | 確定 (D78 からの範囲の差は、署名 API の担当と共有する) |
 
 ## 今回の決定に含めないもの (未決)
 
