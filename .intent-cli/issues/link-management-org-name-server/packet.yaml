@@ -1,0 +1,68 @@
+implementation_issue_packet:
+  issue_title: "link-management-org-name-server: Emumet の連携一覧 API の viewer に組織名 (org_name) を足す"
+  issue_kind: feature
+  source_execution_unit: link-management-org-name-server
+  domain: emumet
+  target_repo: ShuttlePub/Emumet
+  target_path: "kernel/src/link_management.rs, driver/src/database/postgres/link_management.rs, driver/src/database/postgres/post_relay/tests/link_management.rs, server/src/schema/profile_link.rs, server/src/route/, openapi.json, docs/home-links.md"
+  target_part: "GET /api/v1/profiles/{profile_nanoid}/links の viewer に org_name (組織の Profile は組織 Account の name、個人の Profile は null。org_role と同じ transaction・同じ条件で読む) を足す。openapi.json と docs/home-links.md の更新。PATCH・DELETE・権限・エラーは変えない"
+  dependencies: []
+  technical_baseline:
+    - "決定の基準は host commit b711078 (origin/main)。正本は host の intents/shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md の「モック B v3 との照合からの追記 (D112・D115 の補足)」と D112〜D116。契約の正本は実装後の Emumet の openapi.json と docs/home-links.md (U5 と同じ)。決定と本文が食い違えば決定が正 (誤りや曖昧さは直さず親に戻す)。"
+    - "調査基準は Emumet origin/main 7467e9ab9c07c73e70f1421168f32c8472c7c0c6 (U5 link-management-server のマージ後)。子は実装開始時の main の 40 桁 SHA を PR に記録し、下の観察を照らして確かめる。"
+    - "一覧 API は viewer {can_manage, org_role} を返す。role は driver/src/database/postgres/link_management.rs の open の Organization 分岐で決まり、その時点で Account の gate・account_snapshot (event から復元した Account 集約)・membership の FOR SHARE を取得済み (30-37, 73-98, 150-170 行付近)。"
+    - "kernel::link_management::LinkViewer は derive(Debug, Clone, Copy, PartialEq, Eq) (75-82 行付近)。Option<String> を足すと Copy を付けられない。HTTP 表現は server/src/schema/profile_link.rs の ProfileLinkViewer {can_manage, org_role} (68-95 行付近。変換も同じファイル) と server/src/openapi.rs の登録。"
+    - "同意 API の組織グループの org_name は accounts.name (組織 Account の name)、/api/v1/me/organizations の OrganizationResponse.name も同じ Account の name (driver/.../link_consent.rs、server/src/schema/organization.rs)。"
+    - "組織作成では AccountName の空白禁止検査 (validate()) が呼ばれず、組織名に空白が入りうる (例「ShuttlePub Team」)。この検査の見直しはこの単位の範囲外。"
+    - "viewer を検査している既存の試験: driver の post_relay/tests/link_management.rs、server の route/profile_link_management_tests.rs・route/profile_link_tests.rs。"
+    - "U6 (link-management-web、frontends PR #61) とフロー A (U7A・U8・P0・D121・link-consent-api 契約の改訂) には依存しない。producer の pin の更新と画面は link-management-org-name-web (U9) が行う。"
+  intent_references:
+    - "D112 (サーバーが返す値だけで描き分ける)・D115 (管理の権限、org_role の条件)・D116。決定 B の「モック B v3 との照合からの追記」"
+    - "backlog の link-management-org-name-server (U7B) と link-management-org-name-web (U9)、link-management-server (U5)"
+  intent_reference_paths:
+    - "intents/shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md"
+    - "intents/emumet/packets/backlog.md"
+  acceptance_criteria:
+    - "ON-1 viewer の値: 個人 Profile の所有者が GET すると 200 で viewer {can_manage: true, org_role: null, org_name: null}。組織 Profile を Owner・Admin・Member が GET すると org_role は役割どおりで org_name は組織 Account の name。すべての行で「org_name が null ⇔ org_role が null」が成り立つ。org_name は org_role と同じ transaction・同じ gate で、すでに読んでいる account_snapshot から取り、クエリの追加・ロック順の変更をしない。"
+    - "ON-2 同意 API との一致: 空白を含む名前 (例 `Example Org`) の組織について、同じ subject で、同意 API の list_choices の組織グループ org_name と一覧の viewer.org_name が一致する (driver の DB 試験)。"
+    - "ON-3 既存の挙動の維持: 403 (非メンバー、別 issuer の同じ sub = lm09)、404、503、PATCH・DELETE の応答と書き込み回数は変わらない。既存の lm02〜lm09、HTTP の表、viewer を検査している既存の試験が、期待値に org_name を足すだけで通る。PATCH・DELETE の応答・権限判定・エラー・ロック順は変えない。"
+    - "ON-4 契約: openapi.json で ProfileLinkViewer.org_name が nullable string になり、CI の「Check openapi.json is up-to-date」で差分が出ない (cargo test -p server write_openapi_spec_to_file -- --ignored で再生成)。docs/home-links.md の「Link management (U5)」節 (表と Items) を更新する (表は 200 {viewer:{can_manage,org_role,org_name}, ...}、Items に「org_name は Profile を持つ組織 Account の name (同意 API の org_name と同じ値)。個人は null」を 1 文)。"
+    - "ON-5 回帰: Home links lifecycle DB など DB を使う job が skip 0 で通り、cargo fmt・clippy・cargo test --workspace も通る。"
+    - "ON-6 LinkViewer から Copy を外した状態で、警告なしでビルドできる (利用箇所の所有権はコンパイルで確かめ、既存の試験の比較は参照か clone に直す)。"
+    - "境界 (C-B7): 画面、BFF、producer の pin、フロー A、組織コンテキストの切り替え、組織名の検査規則の見直し、組織名を変える API は作らない。範囲外の問題は直さず PR 本文に書く。"
+
+# G461: optional packet-time intent-maintenance metadata.
+intent_placement:
+  primary_intent: intents/emumet/features/shuttlepub-link/overview.md
+  supporting_intents:
+    - intents/emumet/features/org-accounts/overview.md
+  new_intent_needed: false
+  placement_rationale: "連携の一覧の viewer の値の追加は shuttlepub-link の範囲で、決定は決定 B (D112・D115) の追記として host に記録済み。組織名は org-accounts の組織 Account の name。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: true
+    target_paths:
+      - "docs/home-links.md"
+      - "openapi.json"
+    summary: "一覧 API の viewer に org_name を足したことを docs/home-links.md (Link management (U5) 節) と openapi.json に反映する。"
+closeout_learning:
+  expected: "API (viewer.org_name) と Emumet の契約 (openapi.json・docs/home-links.md) の改訂が完了したこと、マージ SHA。フロー B の受入には link-management-org-name-web (U9) が残っていること。"
+  write_back_required: true
+  write_back_targets:
+    - "intents/shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md"
+    - "intents/emumet/packets/backlog.md"
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []

@@ -395,3 +395,5 @@
 {"ts":"2026-12-17T04:28:02.2799662+00:00","execution_unit":"shuttlepub-foundation-refresh","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/ShuttlePub","pr":37}
 {"ts":"2026-12-18T18:20:08.2838364+00:00","execution_unit":"link-consent-real-e2e","event":"pr-merged","by":"intent-cli closeout pr","repo":"ShuttlePub/shuttlepub-frontends","pr":63}
 {"ts":"2026-12-18T18:20:08.2838364+00:00","execution_unit":"link-consent-real-e2e","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/shuttlepub-frontends","pr":63}
+{"ts":"2026-12-18T19:03:30.4360755+00:00","execution_unit":"link-management-org-name-server","event":"queue_seeded_from_packet","by":"automation queue-seed-from-packet (G363)","packet_ref":".intent-cli/issues/link-management-org-name-server/"}
+{"ts":"2026-12-18T19:03:55.3052687+00:00","execution_unit":"link-management-org-name-server","event":"issue-created","by":"issue-publish-flow","linked_issue":"ShuttlePub/Emumet#136","reason":"https://github.com/ShuttlePub/Emumet/issues/136"}
