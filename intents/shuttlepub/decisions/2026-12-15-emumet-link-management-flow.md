@@ -115,3 +115,14 @@
 - 組織の所属は認証済み `AuthAccountId` に紐づく Account から引き、`sub` の一致だけでは権限を与えない。変更・解除では U1 の `FOR SHARE` を再利用して membership を transaction 内で確認する。`lm09` は別 issuer の同じ `sub` では GET・PATCH・DELETE を拒否し、正規 Admin の権限は維持することを確認した。
 - DELETE は実際に解除した要求だけ 204、解除済みや停止の行は書き込まず 409 `link_already_unlinked`。PATCH で非公開をオンにするには `private_requested` と受け取り許可が両方必要で、不足なら 422 `private_not_requested`。オフ時の未送信の非公開・未分類の取消には U1 の port を使う。
 - 一覧の表示対象は `kernel::link_management::is_listed` に集約した。現状は解除済みも含めて一覧に残り、`object-proxy` で 404 になった解除済みの行を外す際はこの関数を更新する。active と停止の行を残す D116 の扱いは変えない。
+
+## モック B v3 との照合からの追記 (D112・D115 の補足)
+
+出どころ: `link-management-web` (U6、[frontends PR #61](https://github.com/ShuttlePub/shuttlepub-frontends/pull/61)) のモック B v3 との照合で出た差異 D3 と、それに対するユーザー判断 (組織名の表示は実施する)。決定自体は変えず、番号は付けない。D112〜D116 は変更しない。
+
+- **API**: 連携の一覧 API (`GET /api/v1/profiles/{id}/links`) の `viewer` に `org_name` を足す。組織の Profile のときは組織名、個人の Profile のときは null。
+  値は Profile を持つ組織 Account の name で、同意 API の組織グループの `org_name` および `/api/v1/me/organizations` の `name` と同じ値。
+  `org_role` と同じ transaction・同じ条件で読み、null になる条件も `org_role` と同じ (`org_name` が null であることと `org_role` が null であることは一致する)。契約の正本は Emumet の `openapi.json` と `docs/home-links.md`。
+- **画面の判断**: 組織の Profile では連携の一覧と詳細に組織名を表示し、個人の Profile では表示しない。D112 の「サーバーが返す値だけで描き分ける」の値に組織名が加わる。
+  具体的な配置 (アイコン・組織名・役割の並び、連携日との位置関係) はこの決定に書かない。`link-management-org-name-web` の受入条件と、その PR の照合資料 (照合表・比較画像) に残す。
+- **単位**: `link-management-org-name-server` (Emumet) と `link-management-org-name-web` (shuttlepub-frontends)。後者は `link-management-web` (U6) と前者のマージ後に着手する。フロー B の受入は、後者の完了まで終わらない ([backlog](../../emumet/packets/backlog.md))。
