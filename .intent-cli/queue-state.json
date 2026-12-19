@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-18T19:03:55.3052687+00:00",
+  "updated_at": "2026-12-19T03:02:06.5242174+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2296,7 +2296,7 @@
     {
       "execution_unit": "link-management-org-name-server",
       "title": "link-management-org-name-server: Emumet \u306E\u9023\u643A\u4E00\u89A7 API \u306E viewer \u306B\u7D44\u7E54\u540D (org_name) \u3092\u8DB3\u3059",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [],
       "blocked_by": [],
       "clarification_return_path": "intents/emumet/clarifications/open.md",
