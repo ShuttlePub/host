@@ -87,6 +87,55 @@
   [../interview/2026-08-29-org-accounts-grill.md](../interview/2026-08-29-org-accounts-grill.md)
   (Q1-Q11、CLI セッション記録: ../interviews/org-accounts.json)
 
+## C7 (未決 2026-12-19): passkey でログインしたときに 2 段目を省く仕組み
+
+- 決定済み: passkey でログインしたときは 2 段目を省く ([フロー C の D128](../../shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md))。
+- 未決: 省く仕組み。案は 2 つ。
+  - (A) Kratos v1.3.1 のまま、アプリ側で `session.authentication_methods` から判定する。
+  - (B) Kratos を v26 系に上げて、`passkey.config.aal2: if_user_verified` を使う。
+- 事実: Kratos v1.3.1 の passkey のログインは、常に aal1 として記録する。
+- 状態: B が実現できるかを調査中。最終判断はユーザーが行う。
+
+## C8 (未決 2026-12-19): 「すべての端末をログアウト」の実装範囲と、C6 との関係
+
+- C6 との関係: C6 (Kratos の logout の実装方針) は、上の Recently Resolved (2026-12-19) で解決した。D131 の「その端末をログアウト」は、解決した正しい Kratos の logout を前提にする。
+- 未決: 「すべての端末をログアウト」(D131。D130 の取り消し後も同じ) の範囲。Kratos の全 session の失効か、Hydra の token と同意の失効まで含むか。
+- 解決済みの C6 は、この端末のログアウトと、切替の失効だけを扱う。全端末は扱っていない。
+
+## C9 (未決 2026-12-19): 本人確認の手段と、直前 15 分の確認記録
+
+- 決定済み: 重要な操作の前に本人確認を求め、直前 15 分以内に確認済みなら省く (D126)。D129〜D131 の設定変更と心当たりの操作も、本人確認の後に行う。
+- 未決: 本人確認の手段 (passkey の再認証、メールの一時コード、2 段目、旧 Q8 の Hydra `max_age` など)。確認済みの記録の置き場所 (`auth_time` を使うか、BFF の session か)。
+- 事実: `server/src/auth.rs` の `AuthClaims` は `auth_time` を取り込んでいない (K2 packet の調査)。
+
+## C10 (未決 2026-12-19): 登録前のメール確認の所在
+
+- 旧決定: [registration-protection-placement](../decisions/registration-protection-placement.md) (2026-11-10) は、Emumet 側で登録前にメールを確認し、パスワード登録を維持する (operator A)。
+- 新決定: パスワードを廃止する。新規登録は passkey かメールの一時コードで、まずメールを確認する (D127)。
+- 未決: 新方式で、登録前のメール確認を Emumet 側に置くか、Kratos の機能に任せるか。password の pre-persist hook を前提にした registration-readiness-gate の接続点を、どこまで作り直すか。
+
+## C11 (未決 2026-12-19): モデレーターの通報キューの置き場所
+
+- 決定済み: /admin は admin 以外 (moderator を含む) に 404 を返す (D125)。
+- 衝突: [moderation の決定](../features/moderation/decisions.md) (2026-09) は、モデレーターの未対応キューを Ratcap の /admin/reports に置いている。
+- 未決: モデレーターの通報キューを /admin の外に置くか、/admin の 404 の範囲を変えるか。
+
+## C12 (未決 2026-12-19): 緊急用 CLI の範囲
+
+- 決定済み: 緊急用の CLI は画面に出さず、ドキュメントにだけ書く (D125)。旧 Q7 の「CLI のサブコマンドは採らない」は、緊急用に限って改めた。
+- 未決: CLI でできる操作の範囲、2 段階認証と本人確認を CLI でどう扱うか、ドキュメントの場所。
+
+## C13 (未決 2026-12-19): 通知の宛先と送り先
+
+- 決定済み: 鍵操作の通知はメールと webhook で送る (D124)。
+- 未決: 通知の宛先 (旧 Q8 は「admin 全員」)、webhook の送り先の設定の場所、通知の内容。
+
+## C14 (未決 2026-12-19): 確定値を計測で決め直すか
+
+- 確定値 (2026-12-19 承認): 待つ上限 30 分、届かない宛先を打ち切ってから 2 分、旧鍵の約 1 日 (D122)、本人確認の 15 分 (D126)。
+- 未決: 旧 Q15 の計測 (2 分・30 分・7 日・24 時間・3 回) との関係。確定値を、計測で決め直す対象から外すか。
+- 承認に含まれていない暫定値: 401 の再送 3 回 (Q11)、同じ対象のローテーションの間隔 24 時間 (Q8)、instance 鍵の事前公開の待ち 15 分 (Q16)、相手鍵のキャッシュ TTL 7 日 (Q14)。
+
 ## Recently Resolved
 
 - 2026-12-19 — C6: 別のアカウントで続ける (D121) での Kratos の logout の実装方針

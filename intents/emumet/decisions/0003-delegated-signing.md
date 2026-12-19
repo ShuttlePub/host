@@ -191,3 +191,13 @@ shuttlepub domain の decisions/2026-11-21-emumet-p1-open-items.md (D61-D66) と
 - **鍵の状態と keyId** (Q2、Q3。D93): active / retired / revoked と revision。keyId は鍵ごとに `{actor}#key-{opaque}` で、再利用しない。
 - **鍵の公開形式** (Q4、Q16。D94): Profile actor は `publicKey` に active な RSA 鍵 1 本、retired などは `assertionMethod`。instance actor は `publicKey` の配列。
 - **ローテーション** (Q5、Q6、Q16。D95・D96): Profile 鍵はロック型、instance 鍵は事前公開型。
+
+## Amended 2026-12-19: 鍵の管理・管理者認証・認証刷新 (フロー C) の確定による追記
+
+[shuttlepub の decisions/2026-12-19-emumet-key-admin-auth-flow.md](../../shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md) (D122-D132) による追記。上の本文と、上の Amended 節は書き換えていない。食い違うときは、2026-12-19 の決定が優先する。
+
+- **一括ローテーションと旧鍵の保持** (D122): 旧鍵は約 1 日後に失効させる (Profile 鍵と instance 鍵)。
+- **すぐ失効** (D123): 「すぐ失効」を選んだときと、鍵を作り直したときは、旧鍵をすぐに失効させる。
+- **/admin と本人確認** (D125、D126): /admin の全画面で 2 段階認証を必須にする。admin でない人には 404 を返す。重要な操作の前の本人確認は、直前 15 分以内に確認済みなら省く。
+- **認証刷新** (D127、D128): パスワードを廃止する。新規登録とログインは passkey かメールの一時コードで行い、2 段目は認証アプリ (TOTP) かリカバリーコード。
+- **NIST** (D132): 製品上の 2 段階認証と、NIST の AAL は分けて書く。「メール＋TOTP」を NIST AAL2 と書かない。

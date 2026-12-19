@@ -57,3 +57,13 @@
 - **ADR 0003**: 「鍵運用モデル」(復号鍵のキャッシュ) の置き換えは、K2 の範囲に含まれる (D92)。
 - **`profile-actor-identity.md`**: key id が `{actor id}#main-key` である点は、最初の鍵だけが `#main-key` で、以降の鍵は `#key-{opaque}` (D93)。
 - **`profile-federation-in-place-reset.md`**: 起動時の `ensure_profile_signing_keys` (切り替え時の一回限りの生成の名残) は、自己修復に置き換える (D98、Q10)。
+
+## 2026-12-19 の訂正 (フロー C の確定。優先関係)
+
+[2026-12-19-emumet-key-admin-auth-flow.md](2026-12-19-emumet-key-admin-auth-flow.md) (D122-D132) が、この文書の次の記述を改める。上の本文は書き換えていない。食い違うときは、2026-12-19 の決定が優先する。
+
+- 「保持期間（暫定 7 日）」(Profile 鍵と instance 鍵、暫定値の節を含む): 約 1 日 (D122)。
+- D97 の「CLI は採らない」: 緊急用の CLI は、ドキュメントにだけ書く (D125)。「直前の再ログイン（暫定 5 分）」: 直前 15 分以内に確認済みなら本人確認を省く (D126)。「admin の MFA (AAL2)」: 製品要件の 2 段階認証として書く (D125、D132)。
+- D98 の「即時失効の専用経路は作らない」: 「すぐ失効」と、作り直したときの即時失効を加える (D123)。復旧の道具と自己修復は維持する。
+- D92 の K2 運営画面: /admin の全画面で 2 段階認証を必須にする (D125)。依存 (`auth-renewal-mfa` の後) は変えない。
+- [key-lifecycle.json](../../emumet/interviews/key-lifecycle.json) の Q5・Q7・Q8・Q9・Q15・Q16 の回答にも同じ優先関係が及ぶ。json は履歴として残し、書き換えない。

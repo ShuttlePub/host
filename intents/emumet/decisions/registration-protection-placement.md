@@ -1,6 +1,7 @@
 # Registration protection placement: 登録前メール所有確認・BOT検証・ゲートの所在
 
 - Status: Accepted（2026-11-10、**所在の設計判断**。E15c/E15d の実装・本番接続・D15 統合受け入れは未完了）
+- **訂正 (2026-12-19、[フロー C の D127](../../shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md))**: 下の「パスワード登録を維持」(operator A)、Kratos の password の pre-persist hook の配線、登録の `password` 前提は、パスワードの廃止により改めた。新規登録は passkey かメールの一時コードで、まずメールを確認する。登録前のメール確認を Emumet 側に置くかどうかは未決 (clarifications の C10)。本文は書き換えていない。
 - Deciders: operator。メール方式は `question-88b36432ff84f589f1388699c8f40fa3` の **A「Emumet 側で登録前メール確認（パスワード登録を維持）」**。親 Worker 指示 msg-866 で伝達。
 - 関連: E15b `registration-kratos-guard-contract` / [Emumet#64](https://github.com/ShuttlePub/Emumet/issues/64) / [PR #79](https://github.com/ShuttlePub/Emumet/pull/79)
 - 実証 head: `679364abf3f4625a3931acbf1e706e7f4b3766ab`。PR は未マージ。本 ADR は本番で保護済みという宣言ではない。

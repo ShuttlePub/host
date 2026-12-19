@@ -233,9 +233,11 @@ packet 起こしは `architecture-foundation` から。
 ### `auth-renewal-mfa`
 
 - **状態**: 候補 (未着手。packet・issue は未作成。記録のみ)
-- **内容**: 認証刷新: パスワードレスと 2FA (ユーザーの意向、key-lifecycle Q8 の補足)。少なくとも admin の MFA (AAL2) は、K2 の運営画面で行う鍵操作の前提 (key-lifecycle Q8)。
-  現状は、Kratos が password と code だけで、AAL・MFA・step-up は未実装 (`ory/kratos/kratos.yml:49-63`、`driver/src/kratos.rs:93-101`、`server/src/auth.rs:56-61`)。範囲と方式は、別途 grill で決める。
-- **出どころ**: grill session `key-lifecycle` の Q8 ([key-lifecycle.json](../interviews/key-lifecycle.json))。
+- **内容**: 認証刷新 (決定: [フロー C の D127〜D132](../../shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md))。パスワードを廃止し、新規登録とログインは passkey かメールの一時コードで行う (マジックリンクは使わない)。2 段目は認証アプリ (TOTP) かリカバリーコード。passkey でログインしたときは 2 段目を省く (仕組みは未決: clarifications の C7)。/admin の全画面で 2 段階認証を必須にする (K2 運営画面の前提)。
+  設定 (メールの変更、passkey、2 段目の変更) は本人確認の後にだけできる。ログイン通知、リカバリーコード、メール変更 (7 日間の取り消し)、心当たりがないときの操作を含む。本人確認の手段は未決 (C9)。
+  製品上の 2 段階認証と NIST の AAL は分けて書く。「メール＋TOTP」を NIST AAL2 と書かない (D132)。
+  現状は、Kratos が password と code だけで、AAL・MFA・step-up は未実装 (`ory/kratos/kratos.yml:49-63`、`driver/src/kratos.rs:93-101`、`server/src/auth.rs:56-61`)。
+- **出どころ**: grill session `key-lifecycle` の Q8 ([key-lifecycle.json](../interviews/key-lifecycle.json))、および 2026-12-19 のフロー C の確定 (D122〜D132)。旧記述の「admin の MFA (AAL2)」は、D125・D132 で読み替える。
 - **完了条件**: 未定。
 
 ### `profile-owner-key-rotation`
@@ -291,16 +293,16 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 
 - **状態**: 候補 (未着手)。詳細は grill session `key-lifecycle` ([key-lifecycle.json](../interviews/key-lifecycle.json)) の Q1〜Q15 で決めた (packet 化のときは該当する回答を読む)。
 - **出どころ**: signing-api の Q19、Q20b (D89)、key-lifecycle の Q1〜Q15。
-- **2 段に分ける** (key-lifecycle Q15): **K2 本体** (鍵の内部処理、相手への伝達、運営向けの管理 API、自動テスト・E2E・計測・インシデント対応の手順書) と、**K2 運営画面** (emumet-web の鍵管理画面と、admin の MFA (AAL2) の必須化)。K2 運営画面は、`auth-renewal-mfa` の完了後に行う。
+- **2 段に分ける** (key-lifecycle Q15): **K2 本体** (鍵の内部処理、相手への伝達、運営向けの管理 API、自動テスト・E2E・計測・インシデント対応の手順書) と、**K2 運営画面** (emumet-web の鍵管理画面と、/admin の全画面の 2 段階認証の必須化 (D125))。K2 運営画面は、`auth-renewal-mfa` の完了後に行う。
 - **範囲 (記録にある範囲)**: K2 (鍵の更新・失効) の範囲は、instance 鍵だけでなく **Profile 鍵の更新・失効**にも広げる。
   K2 で決まる鍵のモデルは、複数の鍵、scheme ごとの unique、鍵ごとの keyId、旧鍵の公開を重ねる期間、actor 文書での複数鍵の公開、Profile 鍵の `PreparedSigner` キャッシュ。
 - **背景 (Q19 の調査)**: Profile 鍵は DB で 1 Profile あたり active 1 本に制限されている (部分 unique index)。`key_id_uri` は Profile ごとの固定値。
   既存の `sign_as_profile` は毎回 KDF で復号しており、ADR 0003 の方針と矛盾する。
-- **決定の参照先**: 決定の索引は [2026-11-29-emumet-key-lifecycle.md](../../shuttlepub/decisions/2026-11-29-emumet-key-lifecycle.md) (D92〜D101)。`sign_as_profile` の置き換えの帰属は K2 (key-lifecycle Q1)。暗号実装 (aws-lc-rs) への移行の範囲と鍵長は、key-lifecycle の Q12・Q13。instance 鍵のローテーションは Q16 (post-relay の契約に、知らない keyId を受け取ったら instance actor 文書を取り直す、を加える)。
+- **決定の参照先**: 決定の索引は [2026-11-29-emumet-key-lifecycle.md](../../shuttlepub/decisions/2026-11-29-emumet-key-lifecycle.md) (D92〜D101)。2026-12-19 のフロー C の確定 ([2026-12-19-emumet-key-admin-auth-flow.md](../../shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md)、D122〜D132) が、保持期間 (約 1 日)、すぐ失効、本人確認 (直前 15 分)、/admin の 2 段階認証について、この索引の旧記述より優先する。`sign_as_profile` の置き換えの帰属は K2 (key-lifecycle Q1)。暗号実装 (aws-lc-rs) への移行の範囲と鍵長は、key-lifecycle の Q12・Q13。instance 鍵のローテーションは Q16 (post-relay の契約に、知らない keyId を受け取ったら instance actor 文書を取り直す、を加える)。
 - **未決**: Q16 の ShuttlePub 側の取り直しの実装を、どの単位に置くか (記録にない)。
   **解決: Q16b** ([key-lifecycle.json](../interviews/key-lifecycle.json)): ShuttlePub repo の別単位で扱う (下の `shuttlepub-instance-keyid-refetch` (仮))。この単位 (K2 本体) の完了条件は Emumet 側の挙動まで (事前公開の間は新しい鍵で署名しない、post-relay を止めない、retired から revoked への遷移、待ち時間と保持期間が設定値、契約の写しと整合)。15 分・7 日の決め直しは、K2 本体の完了に含めない (ShuttlePub の受け口ができた後に、その単位か連合 E2E で行う。本番公開の前に一度、両側がそろった状態で切り替えを確認する)。
 - **依存**: K2 本体は、なし (`event-store-revision-integrity` と並行してよい)。K2 運営画面は、`auth-renewal-mfa` の完了後。本番公開の宣言の前提条件 (D79 の 6) は、K2 本体と K2 運営画面の両方の完了と読む (key-lifecycle Q15)。署名 API は、K2 本体が完了すれば着手できる。
-- **完了条件**: key-lifecycle の Q15 を参照 (K2 本体: 自動テスト、E2E、計測、インシデント対応の手順書、運営向けの管理 API。K2 運営画面: 鍵管理画面と admin の MFA の必須化)。
+- **完了条件**: key-lifecycle の Q15 を参照 (K2 本体: 自動テスト、E2E、計測、インシデント対応の手順書、運営向けの管理 API。K2 運営画面: 鍵管理画面と /admin の 2 段階認証の必須化)。
 
 ### `signing-api`
 
