@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-19T03:02:06.5242174+00:00",
+  "updated_at": "2026-12-19T03:55:35.8802961+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2249,7 +2249,7 @@
     {
       "execution_unit": "link-management-web",
       "title": "link-management-web: Profile \u8A73\u7D30\u306E\u9023\u643A\u306E\u7BA1\u7406 (\u4E00\u89A7\u30FB\u9023\u643A\u5148\u306E\u8A73\u7D30\u30FB\u89E3\u9664\u306E\u78BA\u8A8D)\u3001BFF \u306E GraphQL\u3001\u72B6\u614B\u3092\u6301\u3064 mock\u3001visual \u3092\u5B9F\u88C5\u3059\u308B",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [
         "link-management-server",
         "link-consent-web"
