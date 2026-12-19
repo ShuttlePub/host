@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:link-management-org-name-web",
+  "actor": "orchestrator",
+  "team": "emumet-main",
+  "recorded_at": "2026-12-19T05:38:16.5503871+00:00",
+  "reason": "U9 PR #65 merged and host closeout recorded",
+  "displaced_holder": "orchestrator",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2026-12-18T18:58:30.3921584+00:00",
+  "base_commit": "aca2472a0cdbdb529a21030854633df52b139686"
+}
