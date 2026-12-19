@@ -11,7 +11,7 @@ U3 の実測で、別のアカウントでは元の challenge が 403 になっ�
 ## Scope
 
 - `packages/auth-bun` (consent・link-consent-view・link-consent-switch (新)・契約の写し・試験) と `apps/emumet-web` (`bff/auth-generation.ts`・`bff/logout.ts`・`index.ts` の共有の例外 (a)〜(e)・e2e)。
-- Kratos の logout の実装 (cookie を付けて成否を判定する) と、通常の `/auth/logout` を同じ実装に直すかどうかは、clarifications C6 の決定に従う。着手前に lane がユーザーに確認する。この packet は決め打ちしていない。
+- Kratos の logout (clarifications C6、ユーザーの決定: 1 つの正しい実装を、切替と通常の `/auth/logout` の両方で使う): `apps/emumet-web/bff/logout.ts` の `logoutKratos` が、`ory_kratos*` の cookie と flow が設定した CSRF の cookie を付けて Kratos の logout を行い、元の session cookie を付けた whoami の直接の 401 で失効を確かめる (C-A16。詳細と受入は github-body.md の B-L・LO)。E2E は `e2e/tests/logout.spec.ts` (新)。booskiff-web の同じ形の欠陥のおそれは範囲外 (PR と報告に書くだけ)。
 
 ## Out of scope
 

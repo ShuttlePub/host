@@ -87,18 +87,12 @@
   [../interview/2026-08-29-org-accounts-grill.md](../interview/2026-08-29-org-accounts-grill.md)
   (Q1-Q11、CLI セッション記録: ../interviews/org-accounts.json)
 
-## C6 (未決 2026-12-19): 別のアカウントで続ける (D121) での Kratos の logout の実装方針
-
-- 経緯: 事前実測 (P0-5、[evidence](../evidence/2026-12-19-switch-account-checks.md)) で、今の emumet-web の BFF の `/auth/logout` は、Kratos の logout の URL を cookie なしで叩くため、Kratos の session を失効させないと分かった
-  (応答は 200 のまま、直後の whoami も 200 で元のアカウント)。flow の取得と logout の URL の両方に cookie を付けると、303 で whoami は 401 になる (実測)。
-- D121 の「押した時点でログアウト」(ユーザーの決定) は、切替の後に whoami が 401 になることを前提にしている。
-- 選択肢 (lane がユーザーに確認して、U8 の前に決める):
-  1. 切替用 (Kratos の logout が成功しなければ何も変えない経路) だけ、cookie を付けて成否を判定する実装にする。通常の `/auth/logout` は現状のまま (既存の欠陥として別に報告)。
-  2. Kratos の logout を 1 つの正しい実装にして、切替と通常の `/auth/logout` の両方で使う (通常のログアウトの挙動が変わる)。
-  3. 計画を見直す。
-- 影響する範囲: U8 (`link-consent-switch-account-web`) の logout の実装と、その受入だけ。D121・契約・E11・U7A (Emumet) は影響しない。U8 の packet には、方針が未決であることを書く。
-
 ## Recently Resolved
+
+- 2026-12-19 — C6: 別のアカウントで続ける (D121) での Kratos の logout の実装方針
+  - Decision: (ユーザーの決定 2026-12-19、question-4d43a76055c76aa190fef601ecf12d9b-0「選択肢 2: 通常のログアウトもあわせて直す」) Kratos の logout を 1 つの正しい実装 (emumet-web の `bff/logout.ts` の `logoutKratos`) にして、切替 (失敗時は何も変えない) と通常の `/auth/logout` (best-effort。応答は変えない) の両方で使う。通常のログアウトの後は、同じ Kratos のログインを使う画面もログインし直しになる。
+  - 経緯: 事前実測 (P0-5、[evidence](../evidence/2026-12-19-switch-account-checks.md)) で、今の `/auth/logout` は Kratos の logout の URL を cookie なしで叩くため Kratos の session を失効させず (whoami は 9 回中 9 回 200)、flow の取得と logout の URL の両方に cookie を付けると 303 で whoami は 401 になる。D121 の「押した時点でログアウト」は切替の後に whoami が 401 になることを前提にする。
+  - 範囲: U8 (`link-consent-switch-account-web`) の logout の実装と受入だけ (U8 の packet に反映済み: C-A16、B-L・LO)。D121・契約・E11・U7A (Emumet) は影響しない。booskiff-web の `/auth/logout` に同じ形の欠陥のおそれがある (未実測、範囲外。U8 の PR と報告に書き、直すかは別にユーザーが判断する)。
 
 - 2026-12-15 — 解除済みの link を連携の一覧にいつまで出すか (表示期限)
   - Decision: (2026-12-15 の連携管理フローの計画と審査で確定。[shuttlepub の D116](../../shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md)) 解除済みの行 (本人の解除、アカウントの無効化による自動解除) は、その link の object プロキシが 404 になるまで出す。`object-proxy` が実装されるまでは無期限。出す行は 1 つの関数で決め、`object-proxy` の単位が後で更新する。

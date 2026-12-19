@@ -36,7 +36,7 @@
 - 実在の BFF の `/auth/logout` は 200 を返すが、Set-Cookie で消すのは `ratcap_session` だけ。直後の Kratos の whoami は 200 で A のまま (P0-5 と P0-4 の合計 9 回すべて)。`ory_kratos_session` の cookie は残り、Kratos admin の session は active。Hydra の `ory_hydra_session_dev` も残る。
 - 原因: BFF は Kratos の `logout/browser` で logout_url を取り、その URL を**サーバー側で cookie なしに**叩いている。cookie なしの logout_url は 303 で Kratos のエラーページ (`https://www.ory.sh/kratos/docs/fallback/error?id=…`) へ向かうだけで、session は失効しない。例外が出ないので `/auth/logout` は常に 200 になる。
 - 対照: flow の取得と logout_url の両方で、browser の cookie (session と Kratos が付けた csrf) を付けると、logout_url は 303 で、直後の whoami は 401、`ory_kratos_session` の cookie も消える。
-- 計画の `performLogout` は best-effort を「今の `/auth/logout` の挙動」としているため、そのままでは「押した後に whoami が 401」にならない。Kratos の logout の実装方針は決まっていない ([clarifications の C6](../clarifications/open.md))。これは H-A (D121・契約・E11) と U7A (Emumet) の内容には影響しない。影響するのは U8 の `logout.ts` と、その受入だけ。
+- 計画の `performLogout` は best-effort を「今の `/auth/logout` の挙動」としているため、そのままでは「押した後に whoami が 401」にならない。Kratos の logout の実装方針は、ユーザーが「選択肢 2: 通常のログアウトもあわせて直す」と決めた (question-4d43a76055c76aa190fef601ecf12d9b-0、[clarifications の C6](../clarifications/open.md))。これは H-A (D121・契約・E11) と U7A (Emumet) の内容には影響しない。影響するのは U8 の `logout.ts` と、その受入だけ。
 
 ## 限界
 
