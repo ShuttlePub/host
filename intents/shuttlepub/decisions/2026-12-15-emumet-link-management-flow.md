@@ -134,3 +134,7 @@
 ### 実装結果 (U6、2026-12-19)
 
 決定の範囲は変えず、U6 の実装結果を記録する。shuttlepub-frontends PR #61 (issue #59、head `ca470b5a632ceb538bcf5113a2ad73c600d47f48`) は squash `b8e296d6285641462f2f906b6c8adef06de265fc` でマージされた。画面・BFF・mock・visual と U5 の API に追従した producer pin 更新を含む。受入結果とレビュー・CI の証跡は [U6 の evidence](../../emumet/evidence/2026-12-19-link-management-web.md) に記録した。U6 は完了したが、U9 は未完了であり、確定制約 C-B9 によりフロー B 全体の受入はまだ完了していない。
+
+### 実装結果 (U9、2026-12-19)
+
+決定の範囲は変えず、U9 の実装結果を記録する。shuttlepub-frontends PR #65 (issue #64、head `e47b56519da947b4d6640f5cbe9d82f3f2ecedc8`) は squash `4efa0fd5d672ac70ed3dbc0dc66430c9a3ee1aff` でマージされた。最終レビュー R1 は合格、GitHub CI 7 件はすべて成功し、PR 本文の OW-1〜OW-6 の受入結果では差異 D3 がモック B v3 との照合で解消した。受入結果は [U9 の evidence](../../emumet/evidence/2026-12-19-link-management-org-name-web.md) に記録した。確定制約 C-B9 により、この U9 closeout をもってフロー B 全体の受入が完了した。

@@ -421,11 +421,11 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 
 ### `link-management-org-name-web` (U9)
 
-- **状態**: 候補 (packet は draft まで。未完了)。U6 は shuttlepub-frontends PR #61 (squash `b8e296d`)、U7B は Emumet PR #137 (squash `765d732`) で完了。
+- **状態**: 完了。shuttlepub-frontends PR #65 (issue #64、squash `4efa0fd5d672ac70ed3dbc0dc66430c9a3ee1aff`)。[実装・受入 evidence](../evidence/2026-12-19-link-management-org-name-web.md)。
 - **出どころ**: 同上 (差異 D3)。
 - **範囲** (shuttlepub-frontends): 組織の Profile の連携の一覧と詳細に組織名を表示する (個人には出さない)。producer の pin 更新、BFF・GraphQL・SSR fixture・mock・visual の更新と、モック B v3 との照合表。
 - **依存**: `link-management-web` (U6、frontends PR #61 で完了) と `link-management-org-name-server` (U7B、Emumet PR #137 で完了) のマージ (充足)。
-- **完了条件**: packet 化のときに決める。**フロー B の受入は、この単位の完了まで終わらない** (D3 が解消するまで)。
+- **完了結果**: OW-1〜OW-6 を受入。差異 D3 は解消し、確定制約 C-B9 によりこの U9 closeout 時点でフロー B 全体の受入が完了した。
 
 ### 運営向け link 切断 (仮)
 
