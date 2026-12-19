@@ -26,4 +26,5 @@
 
 - closeout commit `1ddb184651b4c6a245f94dbe16518f1cb35e1535`
 - claim release commit `4c093070a86e81719cbb028f6f025b3250c176e3`
-- write-back commit と receipt commit は後続の host commit として別記する。
+- write-back commit `70b21d27000fac4bbfbc56ce1381ba43479232e7`
+- receipt commit はこの evidence と `.intent-cli/knowledge-writebacks/link-consent-switch-account-web/records/` の記録を含む。
