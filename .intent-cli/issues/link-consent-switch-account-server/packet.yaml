@@ -1,0 +1,76 @@
+implementation_issue_packet:
+  issue_title: "link-consent-switch-account-server: Emumet の連携同意 API に別のアカウントで続ける (引換券の発行・引換・確定との排他) を足す"
+  issue_kind: feature
+  source_execution_unit: link-consent-switch-account-server
+  domain: emumet
+  target_repo: ShuttlePub/Emumet
+  target_path: "migrations/ (新しい 1 本), kernel/src/login_consent.rs, kernel/src/link_consent.rs, kernel/src/config.rs, driver/src/hydra.rs, driver/src/database/postgres/link_consent.rs, driver/src/database/postgres/post_relay/tests/consent.rs, application/src/service/link_consent.rs, server/src/api/oauth2.rs, server/src/handler.rs, server/src/route/oauth2/, server/src/schema/oauth2.rs, server/src/openapi.rs, server/tests/e2e_post_relay/link_consent.rs, server/tests/e2e_post_relay/ory.rs, openapi.json, docs/home-links.md, docs/contracts/link-consent-api/"
+  target_part: "POST /oauth2/consent/link/switch/{ticket,redeem} (OAuth2Api の facade 経由)、4 列の migration、同じ advisory lock の下の発行・再発行・引換・確定の直列化、同意の GET の G2 と選択 POST の 5′ と Prior::Abandoned (prior_of は 1 つの SQL)、再開の URL の導出 (derive_resume_url)、契約 link-consent-api (host の README と E1〜E11) の写し、順序付きの競合試験 DR-1〜10 (既存の DB ジョブのフィルタの対象に置く)、実 Hydra v2.3.0 の試験"
+  dependencies: []
+  technical_baseline:
+    - "決定の基準は host commit 808b5a3 (origin/main)。正本は host の intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md の D121 と、契約 intents/emumet/contracts/link-consent-api/ (README の「別のアカウントでの続け方 (D121)」と examples/E11.json)。決定・契約と本文が食い違えば決定・契約が正 (誤りや曖昧さは直さず親に戻す)。"
+    - "調査基準は Emumet origin/main 765d7320afe789ab9f4c153941108870f08205b8 (U7B のマージ後)。子は実装開始時の main の 40 桁 SHA を PR に記録し、下の観察を照らして確かめる。"
+    - "事前実測 (P0) は host の intents/emumet/evidence/2026-12-19-switch-account-checks.md。Hydra v2.3.0 は X の request_url を絶対 URL で返し (origin と path は公開 endpoint http://127.0.0.1:14444/oauth2/auth と一致、query は元の組)、prompt=login を付けて辿ると Y の subject は B、元の state と verifier で確定して sub は B になる。対照 (prompt なし) は A。"
+    - "同意の GET (application/src/service/link_consent.rs の 461〜556 行付近): find_attempt → Hydra → link 用かの判定 → subject の照合 → 発行条件 → record_challenge。record_challenge (driver の database/postgres/link_consent.rs の 428〜457 行付近) が upsert するのは client_id・origin・expires_at の 3 列だけで、expires_at から 1 日を過ぎた行は掃除される。"
+    - "選択 POST (同 service 610〜730 行付近): セッション → prior (R1 の 1〜5) → Hydra → subject → 発行条件 → commit。commit (driver 500〜529 行付近) は pg_try_advisory_xact_lock(hashtextextended('emumet/link-consent/'||digest,0)) が取れなければ Busy (409 consent_in_progress。service 718 行付近、route 138 行付近) で、ロックを取った後で prior_of を読み直す。拒否は submissions に記録され、attempts に入るのは committed と verified だけ。"
+    - "prior_of (driver 275〜334 行付近) は attempt と submission を 1 つの SQL で読む。記録される拒否には 422 profile_unavailable もある (driver 619〜628 行付近、route 125〜127 行付近)。"
+    - "session_subject は Option を返し、cookie がない・無効・Kratos の障害は区別できない (service/login_consent/login.rs 22〜45 行付近)。分離レベルは既定の READ COMMITTED。試験用の停止点 stop::arm/at (driver 1076〜1108 行付近、cfg(test)) は prior_between・before_membership・after_membership の 3 か所。"
+    - "WireConsentRequest (driver/src/hydra.rs 301〜310 行付近) に request_url がない。Emumet は HYDRA_ISSUER_URL を server/src/auth.rs 32〜36 行付近で読む (既定 http://localhost:4444) が、AppModule にはない (server/src/handler.rs 490 行付近は public_base_url だけ)。"
+    - "route は State<OAuth2Api> を受け、server/src/api/oauth2.rs の facade (44〜75 行付近) 経由で use case を呼ぶ。発行・引換のメソッドはまだない。"
+    - "DB の job (.github/workflows/home-links.yml 37〜43 行付近) は driver を cargo test -p driver post_relay::tests::consent (ログ home-link-consent-driver.log)、route を cargo test -p server --bin server link_consent (ログ home-link-consent-server.log) で実行し、artifact home-links-db に載せて、各ログに passed 1 件以上と ignored 0 を求める。既存の競合試験は driver/src/database/postgres/post_relay/tests/consent.rs (1790〜1915 行付近) で link_consent::stop::arm を使う。"
+    - "frontends の U8 (link-consent-switch-account-web) はこの単位のマージの後に着手する。BFF 側の Kratos の logout の実装方針は未決 (clarifications C6) だが、Emumet は Kratos の logout を行わないのでこの単位には影響しない。"
+  intent_references:
+    - "D121 (別のアカウントで続ける。D102・D111 の補足)、D111 (確定の方式と subject の一致)、D105 (確定済みの続け方)。契約 link-consent-api の「別のアカウントでの続け方 (D121)」と E11"
+    - "backlog の link-consent-flow (RE-04) と、U8 の link-consent-switch-account-web"
+  intent_reference_paths:
+    - "intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md"
+    - "intents/emumet/contracts/link-consent-api/README.md"
+    - "intents/emumet/contracts/link-consent-api/examples/E11.json"
+    - "intents/emumet/evidence/2026-12-19-switch-account-checks.md"
+    - "intents/emumet/packets/backlog.md"
+  acceptance_criteria:
+    - "SA-1 発行: A が未確定の X に発行 → 200。digest、約 30 分の期限、switch_subject = A、used は NULL、accept の PUT は 0 回。再発行すると前の券は X2 で 409 になる。"
+    - "SA-2 発行の負例: T1〜T8 を 1 行 1 ケース以上 (T1 は cookie なしと whoami 500、T2 は A で 422・B で 403、T3 は A で 410・B で 403、T7 は停止点)。引換済みの X への発行は used_at を変えない。URL の負例 (origin・path /x/oauth2/auth・scheme・userinfo・相対 URL・client_id の重複と不一致・request_url なし) は 422 でログアウト前に除外。行は変わらず PUT は 0 回。"
+    - "SA-3 引換: B が正しい券で引換 → 200。redirect_to は E11 の導出とパラメータの組で一致し、used_at が入る。prompt なし・consent・none・複数・fragment ありの 5 つで確かめる。"
+    - "SA-4 引換の負例 (消費しない): X1〜X8 を 1 行 1 ケース以上 (X2 は使用済み・期限切れ (SQL)・改変・別の challenge の券・確定済み。X3 は A と有効な券。X5 は別の client)。別の challenge の券を拒否した後でも X と X の券の組は 200。Hydra 5xx → 5xx で、復旧後は 200。X7 の後、ロックが外れてから再試行すると 200。commit 後に応答を捨てると、再試行は X2 で 409 (URL は出し直さない)。A の whoami 500 → 403 で消費せず、復旧後に A の GET は 200。"
+    - "SA-5 引換済みの X (K1): GET は A で 410、B・未認証で 403 (Hydra の GET は 0 回)。選択 POST は A の未記録の提出で 410、B で 403。引換の前に記録した拒否 (409 collection_moved・selection_stale、403、422 profile_unavailable) は同じ本文で送り直すと元の結果。同じ ID で本文違いは 422 submission_mismatch (profile_unavailable とは code で区別)。どれも attempt・link・監査・PUT は 0。"
+    - "DR-1〜DR-10 (順序付きの DB 試験。driver/src/database/postgres/post_relay/tests/consent.rs に置く): DR-1 引換が先、DR-2 確定が先 (after_membership で停止)、DR-3 再発行、DR-4 遅れて届く発行、DR-5 発行中 (switch_issue_locked)、DR-6 同時の引換 (switch_redeem_locked)、DR-7 遅れて届く GET (record_challenge は券の列に触れない)、DR-8 DB の時刻の期限、DR-9 同一スナップショット (prior_between で止め、拒否の記録と引換の後も Recorded(ProfileUnavailable)。本文違いは BodyMismatch、未記録は Abandoned)、DR-10 拒否の記録と引換が重なる (after_membership で止める。引換は Busy、拒否の記録後は 1 行を消費し、s1 同じ本文は 422 profile_unavailable、本文違いは 422 submission_mismatch、未記録の s2 は 410、B は 403)。"
+    - "SA-7 実 Hydra v2.3.0: A が PKCE・state・nonce 付きで C を認可して X → 発行 → Kratos を B に替えると X は 403 → 引換えて URL をたどると Y の subject は B で Profile は B のものだけ → 確定すると state は元のまま、元の verifier で交換でき sub は B、link は B に付き A は変わらない → 引換済みの X は A なら 410、B なら 403。対照 (別の jar): 元の request_url (prompt なし) を B でたどると subject は A。"
+    - "SA-8 回帰と契約と CI: E1〜E10 と U1 の試験が通る。openapi.json の再生成で差分が出ない。docs/contracts/link-consent-api/ は host の契約と diff -r で SOURCE.md 以外は一致。DB の job は skip 0、fmt と clippy が通る。ワークフローは変えず、PR の CI の artifact home-links-db の home-link-consent-driver.log と home-link-consent-server.log に、新しい試験名 (DR-1〜10 と、表 R の行 ID を含む route の試験) が ok で載り、ignored が 0 であること (PR 本文に抜粋を貼る)。"
+    - "境界 (C-A12): frontends の実装 (U8)、画面・文言・モック、Emumet が Kratos の logout を行うこと、id_token_hint・login_hint の扱い、E1〜E10・R1 の 1〜6・resume_token・通常の同意の変更、ワークフローの変更は作らない。範囲外の問題は直さず PR 本文に書く。"
+
+# G461: optional packet-time intent-maintenance metadata.
+intent_placement:
+  primary_intent: intents/emumet/features/shuttlepub-link/overview.md
+  supporting_intents: []
+  new_intent_needed: false
+  placement_rationale: "別のアカウントで続けるための API は shuttlepub-link の連携同意の範囲で、決定は D121 (shuttlepub の決定) として host に記録済み。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: true
+    target_paths:
+      - "docs/home-links.md"
+      - "docs/contracts/link-consent-api/"
+      - "openapi.json"
+    summary: "発行・引換・G2・5′・状態とロックを docs/home-links.md の Link consent (U1) 節と契約の写しに反映し、openapi.json を再生成する。"
+closeout_learning:
+  expected: "引換券の API と確定との排他の完了、マージ SHA、DR-1〜10 と実 Hydra の試験結果 (CI のログ)。U8 (link-consent-switch-account-web) が次に残ること。"
+  write_back_required: true
+  write_back_targets:
+    - "intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md"
+    - "intents/emumet/packets/backlog.md"
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []

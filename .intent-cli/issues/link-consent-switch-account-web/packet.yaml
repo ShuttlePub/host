@@ -1,0 +1,72 @@
+implementation_issue_packet:
+  issue_title: "link-consent-switch-account-web: 連携同意の「別のアカウントでログイン」で、押した時点でログアウトして別のアカウントで同意を続ける (BFF の切替・引換・認証世代)"
+  issue_kind: feature
+  source_execution_unit: link-consent-switch-account-web
+  domain: emumet
+  target_repo: ShuttlePub/shuttlepub-frontends
+  target_path: "packages/auth-bun/src/{consent.ts,link-consent-view.ts,link-consent-switch.ts,index.ts}, packages/auth-bun/{link-consent.test.ts,link-consent-switch.test.ts,contract/link-consent-api/}, apps/emumet-web/bff/{auth-generation.ts,logout.ts} とその *.test.ts, apps/emumet-web/index.ts (共有の例外 (a)〜(e) だけ), apps/emumet-web/e2e/{emumet-revision,run.sh,support/stack.ts,support/world.ts,tests/switch-account.spec.ts,tests/same-tab-and-accounts.spec.ts (RE-04 の describe だけ)}"
+  target_part: "同意画面の別のアカウントでログインを押した時点のログアウトと引換券の cookie (POST /oauth2/consent/switch)、403 のときの引換と URL の検査と失敗の扱い (最初の GET の障害を含む)、emumet-web の実モードの認証世代、SPA の oauth/start のいつもの prompt=login、契約の写し、bun の試験と実 E2E (switch-account.spec.ts)。画面・文言は変えない"
+  dependencies:
+    - "link-consent-switch-account-server"
+    - "link-management-web"
+  technical_baseline:
+    - "決定の基準は host commit 808b5a3 (origin/main) 以降。正本は host の intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md の D121 と、契約 intents/emumet/contracts/link-consent-api/ (README の「別のアカウントでの続け方 (D121)」の BFF の扱いと examples/E11.json)。決定・契約と本文が食い違えば決定・契約が正 (誤りや曖昧さは直さず親に戻す)。"
+    - "調査基準は frontends origin/main b8e296d6285641462f2f906b6c8adef06de265fc (U6 のマージ後)。子は実装開始時の main の 40 桁 SHA を PR に記録し、下の観察を照らして確かめる。この単位は U7A (link-consent-switch-account-server、Emumet#138) と U6 の両方がマージされた後の main で、packet の公開・着手・PR を行う。"
+    - "事前実測 (P0) は host の intents/emumet/evidence/2026-12-19-switch-account-checks.md。prompt なしの SPA の認可は Hydra のログインの記憶で A に戻り、prompt=login ならすべて B (採用 2: emumet-web の SPA の oauth/start にいつも prompt=login を付ける)。接続元の再認可 (引換が返す URL) もいつも prompt=login。"
+    - "Kratos の logout の実装方針は未決 (clarifications C6)。P0-5 の実測で、今の BFF の /auth/logout は Kratos の logout の URL を cookie なしで叩くため Kratos の session を失効させない (whoami は 200 のまま、ratcap_session だけが消える)。flow の取得と logout の URL の両方に cookie (session と csrf) を付けると 303 で whoami は 401 になる。着手前に lane がユーザーに確認して方針を決め、packet に追記する。この packet は方針を決め打ちしていない。"
+    - "アイコンは <a class=ibtn> (packages/auth-bun/src/link-consent-view.ts の 127〜129・557 行付近、.ibtn は 260 行付近、#lc-form は 647 行付近)。外の form を指すボタンの前例は RETRY_FORM_ID (510・515・648 行付近)。link の GET の 403 は既存の失敗画面、410 は期限切れの画面 (link-consent.ts 147〜160 行付近)。GET の通信失敗や扱いのない 5xx は汎用の 502 (consent.ts 143〜166 行付近、consent-common.ts 9〜28 行付近)。連携同意の失敗画面は renderResult の failed (link-consent-view.ts 702〜706 行付近)。"
+    - "apps/emumet-web/index.ts: /auth/login は 170〜265 行付近、/auth/oauth/start は 268〜300 行付近 (Kratos を確かめず prompt なし)、callback は 304〜406 行付近 (失敗は /login?error=…、state 不一致は invalid_state)、/auth/session は 410〜440 行付近、/auth/logout は 443〜507 行付近 (best effort)。U6 が触ったのは import の 1 行 (33 行の後) と /__mock/links/scenario の block だけ。"
+    - "session の読み手は getRealSession の 3 か所 (/auth/session、logout、adminSsrState) と GraphQL の adapter.getSession (bff/context.ts 36 行付近)。書き戻しは /auth/session と Yoga の onResponse (bff/server.ts 38〜45 行付近)。refreshWithHydra は session を展開して返し、unsealCookie<T> は型を検査しないので、足した項目は unseal でも refresh でも残る。PendingOAuth・AppSession は auth-core の共有の型 (types.ts 1〜25 行付近)。"
+    - "/auth/oauth/start に入る正規の経路は /auth/login 成功後の LoginSuccess だけ (Update.purs 211〜219 行付近、ReturnTo.purs 63〜65 行付近)。e2e の spaLogin も必ず kratosLogin の後 (e2e/support/world.ts 61〜62 行付近)。"
+    - "fault-proxy は bff (BFF → Emumet) と hydra (Emumet → Hydra admin) の経路で reset と drop-response が使える (e2e/fault-proxy.ts 1〜10 行付近)。psql は e2e/support/stack.ts 174 行付近。U3 の e2e では Emumet の HYDRA_ISSUER_URL が http://127.0.0.1:14444/、BFF の HYDRA_PUBLIC_URL が http://127.0.0.1:14444 (e2e/run.sh 99・123 行付近)。この環境では Playwright 同梱の chromium が使えず、PLAYWRIGHT_CHROMIUM_PATH に system の chromium を指定する (e2e/playwright.config.ts が対応)。"
+  intent_references:
+    - "D121 (別のアカウントで続ける。D102・D111 の補足)、D111 (subject の一致)、D109 (期限切れの行き先)。契約 link-consent-api の BFF の扱いと E11"
+    - "backlog の link-consent-flow (RE-04) と、前提の link-consent-switch-account-server、link-management-web"
+  intent_reference_paths:
+    - "intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md"
+    - "intents/emumet/contracts/link-consent-api/README.md"
+    - "intents/emumet/contracts/link-consent-api/examples/E11.json"
+    - "intents/emumet/evidence/2026-12-19-switch-account-checks.md"
+    - "intents/emumet/clarifications/open.md"
+    - "intents/emumet/packets/backlog.md"
+  acceptance_criteria:
+    - "SW-1 切替: SPA と Kratos が A のときに押す。URL が /login?return_to=X になり、/auth/session と whoami は 401。B でログインすると Y (Y≠X) に着き、Y の subject と一覧とアカウントの行は B。許可すると state は元のまま、元の verifier で交換でき、link は B に付く。/auth/session は B。Kratos だけが A のときから始めても同じ。SW-2 元に戻す: 押した後に A でログインすると X が A で表示され、確定すると元の state と verifier で token を得られる。券は未消費 (SQL)。SW-3 他のタブ: 押す前に開いていたタブを再読み込みするとログイン画面で、GraphQL は UNAUTHENTICATED。SW-4 見た目: visual の差分 0、文言のキーの増減 0、aria-label と title は不変、CONSENT_RETURN_TO_PATTERN・ReturnTo.purs・safeReturnTo に差分なし。"
+    - "SW-F1: bff 経路の発行を reset → ログアウトせず A のまま X に戻る。Set-Cookie なし。SW-F2 (bun): Kratos の logout が ok:false → cookie は 1 つも変わらない。SW-F3a-1 最初の GET の障害 (K2): bff 経路の GET /oauth2/consent の reset と hydra 経路の consent request GET の reset の 2 通り → どちらも既存の連携同意の失敗画面 (汎用の 502 ではない)、引換は呼ばれない、/auth/session は B、/oauth2/auth への遷移なし、cookie は残り券は未消費、規則を外して再読み込みすると Y に進む。SW-F3a-2 引換 API の障害: bff 経路の redeem を reset → 既存の失敗画面、/auth/session は B、遷移なし、cookie は残り券は未消費、再読み込みで Y に進む。SW-F3b: redeem を drop-response → 失敗画面、used_at は入り、再読み込みしても失敗画面のまま、cookie は消える。SW-F3c: SQL で期限切れ → 失敗画面、cookie は消える。SW-F4: B のログインの後 callback に error= → /login?error=…、/auth/session は 401、ログインし直すと / に着く。SW-F5: 押した後に何もしない → A は未ログインのまま、A でログインし直すと SW-2 と同じ。"
+    - "負例: SW-N1 cookie のないブラウザで B が X を開く → 失敗画面、引換は呼ばれない。SW-N2 cookie を改変 → 失敗画面と警告ログ。SW-N3 引換成功後に B が X を開く → 403 の失敗画面で引換は呼ばれず、A が開くと 410 の期限切れ画面。SW-N4 別の challenge Z で 403 → ref 不一致で呼ばれない。SW-N5 (bun) mock では 303 /login?return_to=X、booskiff にはこの route がない。SW-N6 (bun) 引換が 200 でも、origin 違い・path /x/oauth2/auth・prompt なしまたは login consent・fragment あり・userinfo ありは、失敗画面・cookie の削除・警告ログで 302 しない。"
+    - "旧セッションの復活 (それぞれ独立した context): SW-R1 古い callback の要求を、(a) B のログイン前、(b) B の callback の後に開く → (a) /login?error=invalid_state・交換なし・/auth/session は 401、(b) invalid_state・/auth/session は B のまま。SW-R2 作られた後の callback の応答を押した後に (a) B の callback の前、(b) その後に addCookies → /auth/session は 401、GraphQL は UNAUTHENTICATED (A は返らない)。SW-R3 押す前に保存した A の session を注入 → 401。SW-R4 対照: 別の context で A の session と世代を両方注入 → A が返る。"
+    - "bun の試験: B-G1 世代の不一致・欠落・重複 → 未認証・Set-Cookie なし。B-G2 handleSessionRequest の refresh (偽物) → Set-Cookie は ratcap_session だけで gen は変わらない。B-G3 createYogaHandler(withGeneration(createSessionAdapter(偽 Hydra))) の refresh → 同じ。B-G4 callback は世代なし・不一致で invalid_state (交換 0 回)、一致すれば gen が入り世代は書かない、/auth/login は世代を設定、logout と切替は世代・session・PendingOAuth を消す。B-S1〜S5 引換の結果の表の各行 (S5 は 403 で cookie を残す)。B-S6 切替の route の各分岐。B-S7 (K2) 有効な券の cookie と一致する ref があるとき GET の通信失敗と 5xx は連携同意の失敗画面になり cookie は残り引換は 0 回、cookie なし・ref 不一致・switchAccount なしは今のまま汎用の 502。"
+    - "SW-G 回帰と CI: bun test (auth-bun・emumet-web・booskiff)・tsc・spago test・visual が通る。U3 の既存の試験と kratosLogin → spaLogin の既存の spec が通る。実 E2E は skip 0 で report が証跡。契約の写しは diff -r で E1〜E11 が一致し、emumet-revision は U7A の squash commit。境界 (C-A12): 範囲外は直さず PR に書く。host に画面・モックは置かない。"
+
+# G461: optional packet-time intent-maintenance metadata.
+intent_placement:
+  primary_intent: intents/emumet/features/shuttlepub-link/overview.md
+  supporting_intents: []
+  new_intent_needed: false
+  placement_rationale: "別のアカウントで続ける BFF の挙動は shuttlepub-link の連携同意の範囲で、決定は D121 (shuttlepub の決定) として host に記録済み。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: false
+    target_paths: []
+    summary: ""
+closeout_learning:
+  expected: "BFF の切替・引換・認証世代の完了、マージ SHA、実 E2E の結果、Kratos の logout の決定 (clarifications C6) と実装。"
+  write_back_required: true
+  write_back_targets:
+    - "intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md"
+    - "intents/emumet/clarifications/open.md"
+    - "intents/emumet/packets/backlog.md"
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []
