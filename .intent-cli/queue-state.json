@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-19T04:55:22.7491288+00:00",
+  "updated_at": "2026-12-19T05:37:19.922685+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2318,7 +2318,7 @@
     {
       "execution_unit": "link-management-org-name-web",
       "title": "link-management-org-name-web: \u7D44\u7E54\u306E Profile \u306E\u9023\u643A\u306E\u4E00\u89A7\u3068\u8A73\u7D30\u306B\u7D44\u7E54\u540D\u3092\u8868\u793A\u3059\u308B (BFF\u30FBGraphQL\u30FBmock\u30FBvisual\u30FBproducer \u306E pin)",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [
         "link-management-web",
         "link-management-org-name-server"
