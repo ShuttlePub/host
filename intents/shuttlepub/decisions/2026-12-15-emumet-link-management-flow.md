@@ -126,3 +126,7 @@
 - **画面の判断**: 組織の Profile では連携の一覧と詳細に組織名を表示し、個人の Profile では表示しない。D112 の「サーバーが返す値だけで描き分ける」の値に組織名が加わる。
   具体的な配置 (アイコン・組織名・役割の並び、連携日との位置関係) はこの決定に書かない。`link-management-org-name-web` の受入条件と、その PR の照合資料 (照合表・比較画像) に残す。
 - **単位**: `link-management-org-name-server` (Emumet) と `link-management-org-name-web` (shuttlepub-frontends)。後者は `link-management-web` (U6) と前者のマージ後に着手する。フロー B の受入は、後者の完了まで終わらない ([backlog](../../emumet/packets/backlog.md))。
+
+### 実装結果 (U7B、2026-12-19)
+
+決定の範囲は変えず、U7B の実装結果を記録する。Emumet PR #137 (issue #136) は squash `765d7320afe789ab9f4c153941108870f08205b8` でマージされた。`viewer.org_name` と `openapi.json`・`docs/home-links.md` の契約更新を含み、受入結果は [U7B の evidence](../../emumet/evidence/2026-12-19-link-management-org-name-server.md) に記録した。U9 は未完了であり、フロー B の受入はまだ完了していない。
