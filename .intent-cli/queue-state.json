@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-19T03:55:35.8802961+00:00",
+  "updated_at": "2026-12-19T04:03:42.8972878+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2309,6 +2309,31 @@
         "repo": "ShuttlePub/Emumet",
         "number": 136,
         "url": "https://github.com/ShuttlePub/Emumet/issues/136"
+      },
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "link-management-org-name-web",
+      "title": "link-management-org-name-web: \u7D44\u7E54\u306E Profile \u306E\u9023\u643A\u306E\u4E00\u89A7\u3068\u8A73\u7D30\u306B\u7D44\u7E54\u540D\u3092\u8868\u793A\u3059\u308B (BFF\u30FBGraphQL\u30FBmock\u30FBvisual\u30FBproducer \u306E pin)",
+      "state": "queued",
+      "dependencies": [
+        "link-management-web",
+        "link-management-org-name-server"
+      ],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/link-management-org-name-web/implementation.md",
+        "review_context": ".intent-cli/issues/link-management-org-name-web/review-context.md",
+        "yaml": ".intent-cli/issues/link-management-org-name-web/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/shuttlepub-frontends",
+        "number": 64,
+        "url": "https://github.com/ShuttlePub/shuttlepub-frontends/issues/64"
       },
       "worker_role": "builder",
       "review_role": "reviewer",
