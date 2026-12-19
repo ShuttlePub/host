@@ -87,6 +87,17 @@
   [../interview/2026-08-29-org-accounts-grill.md](../interview/2026-08-29-org-accounts-grill.md)
   (Q1-Q11、CLI セッション記録: ../interviews/org-accounts.json)
 
+## C6 (未決 2026-12-19): 別のアカウントで続ける (D121) での Kratos の logout の実装方針
+
+- 経緯: 事前実測 (P0-5、[evidence](../evidence/2026-12-19-switch-account-checks.md)) で、今の emumet-web の BFF の `/auth/logout` は、Kratos の logout の URL を cookie なしで叩くため、Kratos の session を失効させないと分かった
+  (応答は 200 のまま、直後の whoami も 200 で元のアカウント)。flow の取得と logout の URL の両方に cookie を付けると、303 で whoami は 401 になる (実測)。
+- D121 の「押した時点でログアウト」(ユーザーの決定) は、切替の後に whoami が 401 になることを前提にしている。
+- 選択肢 (lane がユーザーに確認して、U8 の前に決める):
+  1. 切替用 (Kratos の logout が成功しなければ何も変えない経路) だけ、cookie を付けて成否を判定する実装にする。通常の `/auth/logout` は現状のまま (既存の欠陥として別に報告)。
+  2. Kratos の logout を 1 つの正しい実装にして、切替と通常の `/auth/logout` の両方で使う (通常のログアウトの挙動が変わる)。
+  3. 計画を見直す。
+- 影響する範囲: U8 (`link-consent-switch-account-web`) の logout の実装と、その受入だけ。D121・契約・E11・U7A (Emumet) は影響しない。U8 の packet には、方針が未決であることを書く。
+
 ## Recently Resolved
 
 - 2026-12-15 — 解除済みの link を連携の一覧にいつまで出すか (表示期限)
