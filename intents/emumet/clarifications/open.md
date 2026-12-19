@@ -114,11 +114,16 @@
 - 新決定: パスワードを廃止する。新規登録は passkey かメールの一時コードで、まずメールを確認する (D127)。
 - 未決: 新方式で、登録前のメール確認を Emumet 側に置くか、Kratos の機能に任せるか。password の pre-persist hook を前提にした registration-readiness-gate の接続点を、どこまで作り直すか。
 
-## C11 (未決 2026-12-19): モデレーターの通報キューの置き場所
+## C11 (解消済み 2026-12-19): モデレーターの通報キューの置き場所
 
-- 決定済み: /admin は admin 以外 (moderator を含む) に 404 を返す (D125)。
-- 衝突: [moderation の決定](../features/moderation/decisions.md) (2026-09) は、モデレーターの未対応キューを Ratcap の /admin/reports に置いている。
-- 未決: モデレーターの通報キューを /admin の外に置くか、/admin の 404 の範囲を変えるか。
+- 結論: moderator の通報キュー (未対応キューと詳細) は `/admin` の外に置く。
+  具体的なパスは moderation 側で後から決める (例: `/moderation/reports`)。
+  `/admin` は `/admin/reports` を含む全体を admin 以外には 404 にする (フロー C D125)。
+- 根拠: ユーザー回答 question-378e7c91a25fa3629bf3747da2e9334e-0
+  (lane question-2038b61d5ce39a85c3b06042cf467e8d-1)。
+  通報 API と `instance_moderate` による Admin/Moderator の認可は変更しない。
+- 決定記録: [moderation の決定](../features/moderation/decisions.md)、
+  [フロー C D125](../../shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md)
 
 ## C12 (未決 2026-12-19): 緊急用 CLI の範囲
 
@@ -138,6 +143,12 @@
 
 ## Recently Resolved
 
+- 2026-12-19 — C11: モデレーターの通報キューの置き場所
+  - Decision: (ユーザー回答 2026-12-19、question-378e7c91a25fa3629bf3747da2e9334e-0。
+    lane question-2038b61d5ce39a85c3b06042cf467e8d-1) moderator の通報キュー画面は
+    `/admin` の外に置き、具体的なパスは moderation 側で後から決める。
+    `/admin` は `/admin/reports` を含め、admin 以外 (moderator を含む) に 404 を返す
+    (フロー C D125)。通報 API の `instance_moderate` 認可は変更しない。
 - 2026-12-19 — C6: 別のアカウントで続ける (D121) での Kratos の logout の実装方針
   - Decision: (ユーザーの決定 2026-12-19、question-4d43a76055c76aa190fef601ecf12d9b-0「選択肢 2: 通常のログアウトもあわせて直す」) Kratos の logout を 1 つの正しい実装 (emumet-web の `bff/logout.ts` の `logoutKratos`) にして、切替 (失敗時は何も変えない) と通常の `/auth/logout` (best-effort。応答は変えない) の両方で使う。通常のログアウトの後は、同じ Kratos のログインを使う画面もログインし直しになる。
   - 経緯: 事前実測 (P0-5、[evidence](../evidence/2026-12-19-switch-account-checks.md)) で、今の `/auth/logout` は Kratos の logout の URL を cookie なしで叩くため Kratos の session を失効させず (whoami は 9 回中 9 回 200)、flow の取得と logout の URL の両方に cookie を付けると 303 で whoami は 401 になる。D121 の「押した時点でログアウト」は切替の後に whoami が 401 になることを前提にする。

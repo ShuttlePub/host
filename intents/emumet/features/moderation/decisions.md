@@ -60,6 +60,14 @@
   (/admin/reports キュー + 詳細 + 停止/BAN UI 移動)、通報作成はアカウント詳細の
   ボタンから、ナビに未対応件数バッジ (GraphQL 件数クエリ)。
   実装順序は Emumet 先行・マージ後に Ratcap publish。
+- **訂正 (2026-12-19)**: moderator の通報キュー (未対応キューと詳細) の画面は
+  `/admin` の外に置く。具体的なパスは moderation 側で後から決める
+  (例: `/moderation/reports`)。`/admin` は `/admin/reports` を含む全体を admin
+  以外には 404 にする ([ShuttlePub のフロー C D125](../../../shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md))。
+  根拠: ユーザー回答 question-378e7c91a25fa3629bf3747da2e9334e-0
+  (lane question-2038b61d5ce39a85c3b06042cf467e8d-1)。通報 API
+  (`GET /api/v1/admin/reports`、resolve、dismiss) と `instance_moderate`
+  による Admin/Moderator の認可は変更しない。
 
 ### D4 続報: warned resolution の追加 — 2026-09-03
 
