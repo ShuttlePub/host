@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:link-consent-switch-account-web",
+  "actor": "orchestrator",
+  "team": "emumet-main",
+  "recorded_at": "2026-12-19T11:32:19.8255306+00:00",
+  "reason": "U8 PR #67 merged at 209281b and host closeout recorded; releasing the U8 execution-unit claim.",
+  "displaced_holder": "orchestrator",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2026-12-19T04:55:54.7277186+00:00",
+  "base_commit": "7960e5d494ec004e023a9d67866eab7a19dd0518"
+}
