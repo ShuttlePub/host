@@ -1,4 +1,4 @@
-# 2026-12-15 Emumet の連携同意フロー (D102-D111)
+# 2026-12-15 Emumet の連携同意フロー (D102-D111、D121)
 
 2026-12-15 に確定した決定。[2026-11-29-emumet-signing-api.md](2026-11-29-emumet-signing-api.md) (D77-D91) の
 D82・D83 が決めた「link は OAuth の同意フローでのみ作る」を、実装に入れる形に具体化し、
@@ -9,7 +9,8 @@ D82・D83 が決めた「link は OAuth の同意フローでのみ作る」を�
 - **この文書は決定だけを記録する**。interview は記録しない。画面のモック・レイアウト・画面の文言も置かない
   (置き場所は実装の単位と frontends 側)。
 - **D105 は H-b で追加した** (V0 の Hydra 実機確認の後)。エラーの分類と、確定済みの同意の続け方。観測は [evidence](../../emumet/evidence/2026-12-15-hydra-consent-checks.md)。
-- フロー B (連携の確認・解除・非公開の切り替え・再連携) の決定は、別のファイルで D112 以降の番号を使う。
+- フロー B (連携の確認・解除・非公開の切り替え・再連携) の決定は、別のファイルで D112 以降の番号を使う (D112〜D120)。
+- **D121 は後から追加した** (RE-04「別のアカウントで続ける」。2026-12-19)。フロー A の補足なので、このファイルに置く。観測は [evidence](../../emumet/evidence/2026-12-19-switch-account-checks.md)。
 
 ## 用語
 
@@ -34,6 +35,7 @@ D82・D83 が決めた「link は OAuth の同意フローでのみ作る」を�
 | D109 | 同意の導線 A・B・C | 初期選択 (A)、Profile がないときの導線 (B)、期限切れの行き先 (C)。下の D109 | 確定 |
 | D110 | 「失効」の意味 | link の `grant_id` を切り替え、署名で拒否する。再同意では Hydra の一括失効をしない。下の D110 | 確定 (V0 で確認: consent 単位の Hydra 失効は不可、refresh 後も `grant_id` は保持) |
 | D111 | 確定の方式 (ユーザー決定 1〜3) | 確定点は 1 回の DB コミット。確定後は戻さない。回収できないときの案内。確定前の競合の扱い。下の D111 | 確定 |
+| D121 | 別のアカウントで続ける (D102・D111 の補足) | 押した時点でログアウトし、別のアカウントで同じ接続元の同意を始め直す。引換券 (1 回限り) で、元の challenge の subject とは別の subject を許す唯一の経路。下の D121 | 確定 (Kratos の logout の実装方針だけ未決。clarifications C6) |
 
 
 ### D102 Profile の選び方
@@ -208,6 +210,47 @@ D82・D83 が決めた「link は OAuth の同意フローでのみ作る」を�
   `resume_token` は、subject が一致するときにだけ発行する。
 - 通信の細部は契約 ([`intents/emumet/contracts/link-consent-api/`](../../emumet/contracts/link-consent-api/README.md)) が担う。
 
+### D121 別のアカウントで続ける (D102・D111 の補足)
+
+- 根拠: ユーザーの決定 (2026-12-19、question-3a7f86c784fdca3e70530ca7d72cb5d9-0、選択肢 1「押した時点でログアウト」)、U3 の実測 ([U3 evidence](../../emumet/evidence/2026-12-18-link-consent-real-e2e.md))、事前実測 P0 ([evidence](../../emumet/evidence/2026-12-19-switch-account-checks.md))。
+- 目的: 同意の途中で「別のアカウントでログイン」を選んだ利用者が、別の subject (B) で、同じ接続元の同じ要求 (state・PKCE・nonce は元のまま) の同意を続けられるようにする。
+  Hydra の consent request は subject に結び付くので、元の challenge X は B では続けられない (D111 の subject の一致は変えない)。B のための新しい challenge Y を、同じ認可要求から取り直す。
+
+**挙動**
+
+1. **押す**: 次の 2 つが揃ったときだけ、同じ応答でログアウトし (Kratos の session、token の失効、emumet-web の session・認証世代・認可の途中状態の削除)、引換券の cookie を設定して、ログインへ進む。ログイン後の戻り先は元の同意の URL。それ以外 (券の発行が 200 でない、Kratos の logout が成功しない) は cookie を変えず、今と同じ遷移。
+   - Emumet が引換券を発行した (200)。
+   - Kratos の logout が成功した。
+2. **B でログインする**: 既存の流れで X の同意の URL に戻る。X は B では 403。BFF が引換を頼むのは、GET が 403 で、券の cookie の `ref` が X と一致したときだけ。
+   Emumet は、B が A と違う有効なセッションで、券が有効で、X が未確定なら、券を消費し、Hydra から取り直した X の `request_url` の `prompt` を `login` だけにした URL を返す。BFF は検査してその URL に進む。接続元の同じ要求が B の challenge Y として続く。
+3. **A に戻る**: 引換より前なら、A で X をそのまま続けられる。A の照合に障害が起きても券は消費しない。
+4. **引換済みの X は終了状態**: A が開くと 410 (期限切れ)、B や未認証は 403。選択 POST は R1 に従う。確定と引換は、先に commit した方だけが成り立つ。押した時点より前の選択 POST をすべて無効にすることは保証しない。
+5. **失敗**: B でログインした後の X の最初の GET の通信失敗・5xx (券の cookie が有効で `ref` が一致するとき)、引換だけの失敗は、どちらも既存の連携同意の失敗画面で、B のまま。再読み込みで Y に進めるのは消費前の失敗だけ。callback の失敗は既存の `/login?error` の扱い。
+6. **旧セッションの復活を防ぐ**: 押す前に始まった A の OAuth の callback の要求も、作られた後に届く応答も、refresh の書き戻しも、A として認証されない。遅れた応答が B の session を上書きしたら、B はログインし直し。
+7. **例外**: 引換は、subject の一致を前提とする D111 の唯一の例外。返すのは URL だけで、Profile・確定内容・`resume_token` は返さない。
+8. 画面・文言・新しい画面は増やさない (承認済みのものを変えない)。
+
+**設計の要点** (正本は契約 [link-consent-api](../../emumet/contracts/link-consent-api/README.md) の「別のアカウントでの続け方 (D121)」と [E11](../../emumet/contracts/link-consent-api/examples/E11.json))
+
+- **状態**: challenge ごとに 未発行・発行済み・引換済み (終了)・確定済み (終了)。発行・再発行・引換・確定は、同じ challenge の同じ advisory lock を、同じ transaction の中で取る。取れなければ 409 `consent_in_progress` で、券は無効にしない。Kratos・Hydra・URL の導出はロックの外で済ませ、ロックを持つ間は DB だけを扱う。
+- **消費**: 条件付きの UPDATE が 1 行のときだけ。発行の upsert は引換済みを上書きしない。DB の時刻で期限を判定する。
+- **R1 との関係**: R1 の 1〜5 と新しい 5′ (引換済み) は、同じスナップショットで判定する。記録済みの拒否 (409・403・422 `profile_unavailable`) と確定済みが、引換済みに優先する。
+- **応答の優先順位**: 契約の表 R (発行 T1〜T9、引換 X1〜X9、GET の G2、選択 POST の 5′)。別の subject を許すのは、元と違う有効なセッションを引換 API 自身が確かめた引換だけ。
+- **URL の検査**: Emumet は `HYDRA_ISSUER_URL` の origin と path、BFF は `HYDRA_PUBLIC_URL` の origin と path で、`/oauth2/auth` と**完全に一致**することを確かめる。BFF はさらに `prompt` がちょうど `login` だけで、fragment と userinfo がないことを確かめる。除外できる範囲は契約のとおり (形・origin・path・scheme・`client_id` は発行のとき 422 でログアウト前に除外。2 つの設定の不一致は引換の後に分かるので、失敗画面で終わる)。
+- **設定の前提**: Emumet の `HYDRA_ISSUER_URL` と BFF の `HYDRA_PUBLIC_URL` が、同じ公開 endpoint を指すこと。
+- **DB**: `link_consent_challenges` に 4 列 (券の digest・期限・使用時刻・元の subject) を足す。GET の記録 (`record_challenge`) は券の列に触れない。
+
+**認証世代 (emumet-web の実モードだけ) で保証すること・しないこと**
+
+- 保証する: セッションに、`/auth/login` の成功でだけ発行する世代を持たせ、cookie の世代と一致したときだけ有効とする。callback は一致する世代を引き継ぐだけ。refresh・GraphQL は書かない。これで、押す前に始まった A の callback の要求・応答・refresh の書き戻しは A として認証されない。
+- 保証しない: 切替の前に始まった Kratos のログイン POST の応答が押した後に届く場合。押した時点より前の選択 POST をすべて無効にすること。二重に押して後の券が cookie に残らなかった場合 (409 で失敗画面になり、接続元からやり直す)。Emumet と BFF の Hydra の URL の設定の不一致 (配備の誤り)。確定と引換を別のブラウザで同時に行う場合 (片方だけが成り立つ)。
+
+**P0 の結論 (SPA の `prompt`)**: `prompt` なしでは Hydra のログインの記憶で SPA だけが A に戻る。`prompt=login` ならすべて B。**採用 2**: 実装 (U8) で、emumet-web の SPA の oauth/start にいつも `prompt=login` を付ける。接続元の再認可 (引換が返す URL) も、いつも `prompt=login`。
+
+**既知の制限 (L-2)**: `id_token_hint`・`login_hint` が付く認可要求は、`prompt=login` に替えても元の subject を指すおそれがある。今の client にはこれを使うものがない。使う client が出てきたら、改めて判断する。
+
+**未決**: Kratos の logout を、cookie を付けて成否を判定する実装にする範囲 (切替だけにするか、通常のログアウトも直すか)。P0-5 の実測で、今の BFF の `/auth/logout` は Kratos の session を失効させないと分かった。[clarifications の C6](../../emumet/clarifications/open.md)。D121 の挙動 (押した時点でログアウト) は変わらない。
+
 ## 今回の決定に含めないもの
 
 - 同じタブで Profile を作って戻る動きの実機観測 (V0-B): 未観測で、U3 で確認する (D102)。
@@ -300,5 +343,5 @@ D82・D83 が決めた「link は OAuth の同意フローでのみ作る」を�
 ### 拒否・E9 と未完了の経路
 
 - 拒否の callback は `error=consent_denied` で戻り、link は作られない。E9 では `offline_access` がない場合は `invalid_scope`、署名用 audience がない場合は `invalid_request` で接続元へ戻る。BFF は 400 応答に含まれる `redirect_to` の場合だけ 302 する。
-- 「別のアカウントでログイン」の切替導線は未達で、後続 unit に引き継ぐ。別 subject で元の challenge を使うと 403 `not_permitted` になり、別 subject の内容は出ない。接続元から `prompt=login` で新しい challenge を始める経路では、新しい challenge とログイン中 subject の Profile が確認された。
+- 「別のアカウントでログイン」の切替導線は未達で、後続 unit に引き継ぐ。別 subject で元の challenge を使うと 403 `not_permitted` になり、別 subject の内容は出ない。接続元から `prompt=login` で新しい challenge を始める経路では、新しい challenge とログイン中 subject の Profile が確認された。この導線は [D121](#d121-別のアカウントで続ける-d102d111-の補足) で決めた。
 - 同じブラウザで同じ client の 2 つ目の認可を行った先行フローは、Hydra の CSRF 不一致により `request_forbidden` で失敗した (最初の CI 実行)。`selection_stale` の試験は別ブラウザで行われ、この PR では対処していない。
