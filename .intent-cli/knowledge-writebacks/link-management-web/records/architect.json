@@ -1,0 +1,13 @@
+{
+  "artifact_kind": "knowledge-writeback-record",
+  "execution_unit": "link-management-web",
+  "role": "architect",
+  "host_commit": "705fb12b6c6f8a38741bdaded3d586449ddb466a",
+  "recorded_at": "2026-12-19T03:59:36.160847259Z",
+  "targets": [
+    "intents/shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md",
+    "intents/emumet/packets/backlog.md",
+    "intents/emumet/evidence/2026-12-19-link-management-web.md"
+  ],
+  "note": null
+}

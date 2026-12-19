@@ -1,0 +1,12 @@
+{
+  "artifact_kind": "knowledge-writeback-record",
+  "execution_unit": "link-management-web",
+  "role": "orchestrator",
+  "host_commit": "705fb12b6c6f8a38741bdaded3d586449ddb466a",
+  "recorded_at": "2026-12-19T03:59:36.160847259Z",
+  "targets": [
+    ".intent-cli/queue-state.json",
+    ".intent-cli/runs.jsonl"
+  ],
+  "note": null
+}
