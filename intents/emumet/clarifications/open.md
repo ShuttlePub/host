@@ -87,32 +87,12 @@
   [../interview/2026-08-29-org-accounts-grill.md](../interview/2026-08-29-org-accounts-grill.md)
   (Q1-Q11、CLI セッション記録: ../interviews/org-accounts.json)
 
-## C7 (未決 2026-12-19): passkey でログインしたときに 2 段目を省く仕組み
-
-- 決定済み: passkey でログインしたときは 2 段目を省く ([フロー C の D128](../../shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md))。
-- 未決: 省く仕組み。案は 2 つ。
-  - (A) Kratos v1.3.1 のまま、アプリ側で `session.authentication_methods` から判定する。
-  - (B) Kratos を v26 系に上げて、`passkey.config.aal2: if_user_verified` を使う。
-- 事実: Kratos v1.3.1 の passkey のログインは、常に aal1 として記録する。
-- 状態: B が実現できるかを調査中。最終判断はユーザーが行う。
-
-## C8 (未決 2026-12-19): 「すべての端末をログアウト」の実装範囲と、C6 との関係
-
-- C6 との関係: C6 (Kratos の logout の実装方針) は、上の Recently Resolved (2026-12-19) で解決した。D131 の「その端末をログアウト」は、解決した正しい Kratos の logout を前提にする。
-- 未決: 「すべての端末をログアウト」(D131。D130 の取り消し後も同じ) の範囲。Kratos の全 session の失効か、Hydra の token と同意の失効まで含むか。
-- 解決済みの C6 は、この端末のログアウトと、切替の失効だけを扱う。全端末は扱っていない。
-
 ## C9 (未決 2026-12-19): 本人確認の手段と、直前 15 分の確認記録
 
 - 決定済み: 重要な操作の前に本人確認を求め、直前 15 分以内に確認済みなら省く (D126)。D129〜D131 の設定変更と心当たりの操作も、本人確認の後に行う。
 - 未決: 本人確認の手段 (passkey の再認証、メールの一時コード、2 段目、旧 Q8 の Hydra `max_age` など)。確認済みの記録の置き場所 (`auth_time` を使うか、BFF の session か)。
 - 事実: `server/src/auth.rs` の `AuthClaims` は `auth_time` を取り込んでいない (K2 packet の調査)。
-
-## C10 (未決 2026-12-19): 登録前のメール確認の所在
-
-- 旧決定: [registration-protection-placement](../decisions/registration-protection-placement.md) (2026-11-10) は、Emumet 側で登録前にメールを確認し、パスワード登録を維持する (operator A)。
-- 新決定: パスワードを廃止する。新規登録は passkey かメールの一時コードで、まずメールを確認する (D127)。
-- 未決: 新方式で、登録前のメール確認を Emumet 側に置くか、Kratos の機能に任せるか。password の pre-persist hook を前提にした registration-readiness-gate の接続点を、どこまで作り直すか。
+- 部分回答 (2026-12-19、決定の追記 D126・D128): passkey しか持たない admin の経路は、C-42 の本人確認 (passkey) で行う。残りは未決のまま。
 
 ## C11 (解消済み 2026-12-19): モデレーターの通報キューの置き場所
 
@@ -125,11 +105,6 @@
 - 決定記録: [moderation の決定](../features/moderation/decisions.md)、
   [フロー C D125](../../shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md)
 
-## C12 (未決 2026-12-19): 緊急用 CLI の範囲
-
-- 決定済み: 緊急用の CLI は画面に出さず、ドキュメントにだけ書く (D125)。旧 Q7 の「CLI のサブコマンドは採らない」は、緊急用に限って改めた。
-- 未決: CLI でできる操作の範囲、2 段階認証と本人確認を CLI でどう扱うか、ドキュメントの場所。
-
 ## C13 (未決 2026-12-19): 通知の宛先と送り先
 
 - 決定済み: 鍵操作の通知はメールと webhook で送る (D124)。
@@ -141,8 +116,26 @@
 - 未決: 旧 Q15 の計測 (2 分・30 分・7 日・24 時間・3 回) との関係。確定値を、計測で決め直す対象から外すか。
 - 承認に含まれていない暫定値: 401 の再送 3 回 (Q11)、同じ対象のローテーションの間隔 24 時間 (Q8)、instance 鍵の事前公開の待ち 15 分 (Q16)、相手鍵のキャッシュ TTL 7 日 (Q14)。
 
+## C15 (未決 2026-12-19): 「すぐ失効」を選んだ後の未着の知らせ
+
+- 決定済み: 「すぐ失効（漏洩の疑い）」を選んだときは、配送の完了を待たず、すぐに新しい鍵へ切り替え、同時に旧鍵を失効させる。完了画面には、新しい鍵の知らせがまだ届いていない宛先の件数を出す (フロー C の D123 の追記)。
+- 未決: 切り替えた後も、未着の知らせを送り続けるか、打ち切るか。
+- 扱い: 実装計画の中で提案する。
+- 関連: モック C-07 (「すぐ失効・上限 30 分に到達」) と食い違う。lead がモック v6 を作り、承認を取り直す予定。
+
 ## Recently Resolved
 
+- 2026-12-19 — C7: passkey でログインしたときに 2 段目を省く仕組み
+  - Decision: (ユーザー回答 2026-12-19、question-cd44eba6f2ee1f6fbac5dd6d7648bfa1-0) 案 A で進める。Kratos は v1.3.1 のままにする。2 段目を省く判定は Emumet の 1 か所で、Kratos のセッションの `authentication_methods` だけから行う (フロー C の D128 の追記)。
+  - 経緯: 調べた事実。v26.4.28 は OEL 向けの版で、OSS には「次の OSS リリースに含まれる」と告知されている。OSS の最新は v26.2.0 で、`passkey.config.aal2` は入っていない。
+  - 残した手順: 次の OSS リリースで `passkey.config.aal2: if_user_verified` が出たら、B に移る手順 (D128 の追記) に従う。
+- 2026-12-19 — C8: 「すべての端末をログアウト」の実装範囲
+  - Decision: (ユーザー回答 2026-12-19、question-dc83ab290f8ee2a7a37fc61d447eb31c-0) C-59 では、今使っている端末を残し、ほかの端末をすべてログアウトする。C-84 (メール変更の取り消し) では、すべての端末をログアウトする。どちらも、Kratos のセッションに加えて、その人の Hydra の token とログインセッションも失効させる (フロー C の D131 の追記)。
+- 2026-12-19 — C10: 登録前のメール確認の所在
+  - Decision: (ユーザー回答 2026-12-19、question-dc83ab290f8ee2a7a37fc61d447eb31c-1) C10-1 で進める。まずメールのコードで identity を作り、続けて settings で passkey を足す。登録を守る既存の検査は after.code の hook に移し、Emumet 独自の email_proof は廃止する。Kratos の recovery フローは無効にする (フロー C の D127 の追記)。
+- 2026-12-19 — C12: 緊急用 CLI の範囲 (マスターパスワードの再設定を含む)
+  - Decision: (ユーザー回答 2026-12-19、question-dc83ab290f8ee2a7a37fc61d447eb31c-2) 緊急用 CLI の範囲は、一括ローテーションとすぐ失効を起動すること、指定した admin の 2 段目を消すこと。server のサブコマンドとして作り、docs/emergency-cli.md にだけ書く。マスターパスワードの再設定では、画面は鍵を新しいパスワードで暗号化し直すだけにし、secret ファイルの差し替えは運用者が行う (フロー C の D122・D125 の追記)。
+  - 未完了: resume token が失効する件は、フロー A の lane と調整する。
 - 2026-12-19 — C11: モデレーターの通報キューの置き場所
   - Decision: (ユーザー回答 2026-12-19、question-378e7c91a25fa3629bf3747da2e9334e-0。
     lane question-2038b61d5ce39a85c3b06042cf467e8d-1) moderator の通報キュー画面は
