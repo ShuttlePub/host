@@ -397,7 +397,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 
 ### `link-management-web` (U6)
 
-- **状態**: 候補 (未着手)。**`link-management-server` (U5) と `link-consent-web` (U2) のマージ後に公開する** (同じファイルを触るため。mock でのローカル準備は U2 のマージ後から)。
+- **状態**: 完了。shuttlepub-frontends PR #61 (issue #59、squash `b8e296d6285641462f2f906b6c8adef06de265fc`)。[実装・受入 evidence](../evidence/2026-12-19-link-management-web.md)。
 - **出どころ**: 連携管理フロー (フロー B)。決定: [shuttlepub の D112〜D116](../../shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md)。
 - **範囲** (shuttlepub-frontends): Profile 詳細の連携の管理 (一覧、連携先の詳細、解除の確認)。BFF の GraphQL (一覧・非公開の切り替え・解除) と、
   Emumet のエラーを `extensions.code` に写すこと、状態を持つ mock と mock 専用の scenario、visual の登録と照合、producer の pin の更新。
@@ -415,10 +415,10 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 
 ### `link-management-org-name-web` (U9)
 
-- **状態**: 候補 (packet は draft まで)。U7B は Emumet PR #137 (squash `765d732`) で完了。**`link-management-web` (U6、frontends PR #61) のマージ後に公開する**。
+- **状態**: 候補 (packet は draft まで。未完了)。U6 は shuttlepub-frontends PR #61 (squash `b8e296d`)、U7B は Emumet PR #137 (squash `765d732`) で完了。
 - **出どころ**: 同上 (差異 D3)。
 - **範囲** (shuttlepub-frontends): 組織の Profile の連携の一覧と詳細に組織名を表示する (個人には出さない)。producer の pin 更新、BFF・GraphQL・SSR fixture・mock・visual の更新と、モック B v3 との照合表。
-- **依存**: `link-management-web` (U6) と `link-management-org-name-server` (U7B、Emumet PR #137 で完了) のマージ。
+- **依存**: `link-management-web` (U6、frontends PR #61 で完了) と `link-management-org-name-server` (U7B、Emumet PR #137 で完了) のマージ (充足)。
 - **完了条件**: packet 化のときに決める。**フロー B の受入は、この単位の完了まで終わらない** (D3 が解消するまで)。
 
 ### 運営向け link 切断 (仮)

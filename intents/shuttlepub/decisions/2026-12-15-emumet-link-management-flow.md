@@ -130,3 +130,7 @@
 ### 実装結果 (U7B、2026-12-19)
 
 決定の範囲は変えず、U7B の実装結果を記録する。Emumet PR #137 (issue #136) は squash `765d7320afe789ab9f4c153941108870f08205b8` でマージされた。`viewer.org_name` と `openapi.json`・`docs/home-links.md` の契約更新を含み、受入結果は [U7B の evidence](../../emumet/evidence/2026-12-19-link-management-org-name-server.md) に記録した。U9 は未完了であり、フロー B の受入はまだ完了していない。
+
+### 実装結果 (U6、2026-12-19)
+
+決定の範囲は変えず、U6 の実装結果を記録する。shuttlepub-frontends PR #61 (issue #59、head `ca470b5a632ceb538bcf5113a2ad73c600d47f48`) は squash `b8e296d6285641462f2f906b6c8adef06de265fc` でマージされた。画面・BFF・mock・visual と U5 の API に追従した producer pin 更新を含む。受入結果とレビュー・CI の証跡は [U6 の evidence](../../emumet/evidence/2026-12-19-link-management-web.md) に記録した。U6 は完了したが、U9 は未完了であり、確定制約 C-B9 によりフロー B 全体の受入はまだ完了していない。
