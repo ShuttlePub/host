@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-19T05:37:19.922685+00:00",
+  "updated_at": "2026-12-19T08:46:23.3422235+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2343,7 +2343,7 @@
     {
       "execution_unit": "link-consent-switch-account-server",
       "title": "link-consent-switch-account-server: Emumet \u306E\u9023\u643A\u540C\u610F API \u306B\u5225\u306E\u30A2\u30AB\u30A6\u30F3\u30C8\u3067\u7D9A\u3051\u308B (\u5F15\u63DB\u5238\u306E\u767A\u884C\u30FB\u5F15\u63DB\u30FB\u78BA\u5B9A\u3068\u306E\u6392\u4ED6) \u3092\u8DB3\u3059",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [],
       "blocked_by": [],
       "clarification_return_path": "intents/emumet/clarifications/open.md",
