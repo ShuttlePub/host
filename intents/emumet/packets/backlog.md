@@ -358,7 +358,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 
 ### `link-consent-flow`
 
-- **状態**: 進行中 (U1・U2・U3・U5・U6・U7A 完了、U4・U8 未完了)。U1: Emumet PR #134 (squash `71c54c3`、closeout host `122991d`)。U2: shuttlepub-frontends PR #60 (squash `00b0caa`、issue #58、closeout host `f6cc589`)。U3: shuttlepub-frontends PR #63 (squash `35c356d`、issue #62、closeout host `3dca7cb`)。
+- **状態**: 進行中 (U1・U2・U3・U5・U6・U7A・U8 完了、U4 未完了)。U1: Emumet PR #134 (squash `71c54c3`、closeout host `122991d`)。U2: shuttlepub-frontends PR #60 (squash `00b0caa`、issue #58、closeout host `f6cc589`)。U3: shuttlepub-frontends PR #63 (squash `35c356d`、issue #62、closeout host `3dca7cb`)。
 - **出どころ**: Q10、Q11、Q7、Q9 (D82・D83)。
 - **範囲**: link は同意フロー (authorization code) でのみ作る。`POST /api/v1/profiles/{nanoid}/links` を削除し、`GET` と `DELETE` は残す。承認時に同じ transaction で link を作り、claim (`link_id`、Profile の actor URL、scope) を付ける。
   origin は client の `metadata.origin` から決め、同意画面で Profile を選ぶ。link の同意は remember=false。最初は `trust_mode=3` の束を付与する。すでに active なホームを持つ Profile は、選択できないか、エラー。
@@ -389,8 +389,9 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
     実機の事前実測 (P0) は [evidence](../evidence/2026-12-19-switch-account-checks.md) (P0-1〜P0-4 は成立、SPA の `prompt` は採用 2)。P0-5 は、今の BFF の `/auth/logout` が Kratos の session を失効させないと分かった (clarifications の C6。Kratos の logout はユーザーの決定で「通常のログアウトもあわせて直す」、U8 で 1 つの実装を切替と通常の `/auth/logout` の両方で使う)。
     - `link-consent-switch-account-server` (U7A、Emumet): 引換券の発行・引換、確定との排他 (同じ advisory lock)、GET の G2 と選択 POST の 5′、再開の URL の導出、4 列の migration、契約の写し、順序付きの競合試験 (DR-1〜10)。
       依存: D121・契約 E11 (H-A)。U8 の前にマージする。
-      - **状態 (U7A)**: 完了。Emumet PR #139 (issue #138、head `fd541095377406b53e58ca27db7f3dc496109fa3`、squash `8a3e4dd55439c0848751bd880ff6f42e1d93b507`、host closeout `d47e475a0607a4ffd127e5536b9ec59d5ab5b0d6`)。R2 を通過し、CI 22 checks はすべて success。受入と非ブロッキングの観察は [U7A closeout evidence](../evidence/2026-12-19-link-consent-switch-account-server.md)。U8 は未完了のため、RE-04 とフロー A は引き続き進行中。
+      - **状態 (U7A)**: 完了。Emumet PR #139 (issue #138、head `fd541095377406b53e58ca27db7f3dc496109fa3`、squash `8a3e4dd55439c0848751bd880ff6f42e1d93b507`、host closeout `d47e475a0607a4ffd127e5536b9ec59d5ab5b0d6`)。R2 を通過し、CI 22 checks はすべて success。受入と非ブロッキングの観察は [U7A closeout evidence](../evidence/2026-12-19-link-consent-switch-account-server.md)。**U7A の closeout 時点では** U8 は未完了だった (U8 は次項に別記)。
     - `link-consent-switch-account-web` (U8、shuttlepub-frontends): BFF の切替の経路・引換券の cookie・認証世代・実 E2E (SW-1〜)。依存: U7A のマージ、`link-management-web` (U6、`b8e296d`。済) のマージ後の main、Kratos の logout は決定済み (C6、packet に反映済み)。**U7A のマージの後に packet を公開する** (packet は draft まで済み)。
+      - **状態 (U8)**: 完了。shuttlepub-frontends PR #67 (issue #66、head `821fa98da9289bb79959bd8ddb5228e131a94eb7`、squash `209281b2469917e1d0237656b0452ea2bd8093b8`、host closeout `1ddb184651b4c6a245f94dbe16518f1cb35e1535`)。R2 合格 (R1 の must 3 件を解消、新しい must なし)、CI 7 job pass。実 Kratos E2E は phase 1 が 33 passed、expiry phase 2 が 3 passed、skipped 0。受入と残る観察は [U8 closeout evidence](../evidence/2026-12-19-link-consent-switch-account-web.md)。これで RE-04 は完了。U4 が未完了のためフロー A 全体は進行中。
     - **順序**: P0 → H-A → U7A → U8。`link-management-org-name-web` (U9) は U8 と並行して進められる。
   - `link-consent-signing-e2e` (U4、shuttlepub-frontends。U3 の環境を使う): 同意から署名までの通し。依存: `signing-api` (#131 と `key-lifecycle-k2` の後)、U1、U2、U3。
   - **通しの完了 (L-5)**: U1 だけが通っても、通しで完了とは数えない。Q23 の「通し試験は `link-consent-flow` の完了条件」は、**U4 の完了条件**に読み替える

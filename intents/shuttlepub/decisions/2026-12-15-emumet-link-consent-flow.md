@@ -350,4 +350,14 @@ D82・D83 が決めた「link は OAuth の同意フローでのみ作る」を�
 
 出どころ: U7A (issue #138、PR #139 head `fd541095377406b53e58ca27db7f3dc496109fa3`、squash `8a3e4dd55439c0848751bd880ff6f42e1d93b507`、host closeout `d47e475a0607a4ffd127e5536b9ec59d5ab5b0d6`)。D121 の決定本文は変更しない。R2 は合格 (R1 の must 5 件は解消、新しい must なし)、PR の CI 22 checks はすべて success。受入の報告と非ブロッキングの観察は [U7A closeout evidence](../../emumet/evidence/2026-12-19-link-consent-switch-account-server.md) に記録した。
 
-U7A は完了したが、U8 は別の実行単位で未完了。したがって RE-04 とフロー A 全体は完了扱いにしない。
+U7A の closeout 時点では U8 は別の実行単位で未完了だったため、その時点では RE-04 とフロー A 全体を完了扱いにしなかった。U8 の closeout は下記に別記する。
+
+## 実装からの追記 (link-consent-switch-account-web、shuttlepub-frontends PR #67)
+
+出どころ: U8 (issue #66、PR #67 head `821fa98da9289bb79959bd8ddb5228e131a94eb7`、squash `209281b2469917e1d0237656b0452ea2bd8093b8`、host closeout `1ddb184651b4c6a245f94dbe16518f1cb35e1535`)。D121 の決定本文と契約 E11 は変更しない。
+
+最終レビュー R2 (reviewer run `run-01ma6xv7nqstajcy1e213mzm0w`) は合格。R1 の must 3 件はすべて解消し、新しい must はなかった。merge 前の CI は 7 job すべて pass。visual job は変更と無関係な揺れで一度失敗した後の再実行で pass した。受入の要約と非ブロッキングの観察は [U8 closeout evidence](../../emumet/evidence/2026-12-19-link-consent-switch-account-web.md) に記録する。
+
+U8 の実 Kratos・Hydra・Emumet・BFF E2E は phase 1 が 33 passed、expiry の phase 2 が 3 passed、skipped 0。Kratos の既存 `/auth/logout` の session 失効欠陥は、`logoutKratos` を切替と通常ログアウトで共用する実装で修正し、LO-1〜LO-3 と切替受入で確認した。
+
+U8 の完了により RE-04 は完了扱いとする。フロー A 全体は U4 (`link-consent-signing-e2e`) が未完了のため、引き続き進行中。booskiff-web の同型欠陥の疑い (L-7) と SW-F3a-1 の登録時刻検査の誤検知可能性は未解決の観察として残す。
