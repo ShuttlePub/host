@@ -17,7 +17,7 @@ shuttlepub-frontends の連携同意の画面 (フロー A) で、「別のア�
 
 調査基準は frontends origin/main `b8e296d` (U6 のマージ後) と、実装開始時の main です。子は実装開始時の `main` の 40 桁 SHA を PR に記録し、下の観察を確かめてください (違えば親に戻す)。
 
-- **アイコン**は `<a class="ibtn">` で、`link-consent-view.ts` の 127〜129・557 行付近、`.ibtn` は 260 行付近、`#lc-form` は 647 行付近。外の form を指すボタンの前例は `RETRY_FORM_ID` (510・515・648 行付近)。`button{font:inherit}` は 141 行付近。
+- **「別のアカウントでログイン」のアイコン**は、今は同じ challenge に戻るリンクで、`link-consent-view.ts` の 127〜129・557 行付近にある。
 - **失敗画面**: link の GET で Emumet が 403 なら既存の失敗画面、410 `consent_expired` なら期限切れの画面 (`link-consent.ts` 147〜160 行付近、入口は `consent.ts` の `createConsentHandler`)。GET の通信失敗や扱いのない 5xx は汎用の 502 (`errorResponse`、`consent.ts` 143〜166 行付近、`consent-common.ts` 9〜28 行付近)。連携同意の失敗画面は別物の `renderResult` の `failed` (`link-consent-view.ts` 702〜706 行付近)。
 - **emumet-web の `index.ts`**: `/auth/login` は 170〜265 行付近、`/auth/oauth/start` は 268〜300 行付近 (Kratos を確かめず `prompt` なし)、callback は 304〜406 行付近 (失敗は `/login?error=…`、state 不一致は `invalid_state`)、`/auth/session` は 410〜440 行付近 (refresh 時は session cookie だけ書く)、`/auth/logout` は 443〜507 行付近 (best effort)。U6 が `index.ts` で触ったのは import の 1 行 (33 行の後) と `/__mock/links/scenario` の block だけ。
 - **session の読み手**は `getRealSession` の 3 か所 (`/auth/session`、logout、`adminSsrState`) と GraphQL の `adapter.getSession` (`bff/context.ts` 36 行付近)。書き戻しは `/auth/session` と Yoga の `onResponse` (`bff/server.ts` 38〜45 行付近)。`refreshWithHydra` は session を展開して返し、`unsealCookie<T>` は型を検査しないので、足した項目は unseal でも refresh でも残る。`PendingOAuth`・`AppSession` は auth-core の共有の型 (`types.ts` 1〜25 行付近)。
@@ -46,7 +46,7 @@ Target part: 切替の route・引換・券の cookie・認証世代・SPA の `
 
 ## In Scope
 
-- **画面** (見た目は変えない。C-A1): アイコンを `<button type="submit" form="lc-switch" class="ibtn" aria-label title>` に変える (属性の値は今と同じ)。`#lc-form` の外に `<form id="lc-switch" method="post" action="/oauth2/consent/switch">` を置く (中身は hidden の `consent_challenge` だけ)。`.ibtn` に `padding:0` を足す。visual の差分は 0、文言のキーの増減は 0。
+- **画面** (見た目は変えない。C-A1): 「別のアカウントでログイン」のアイコンを押すと、`POST /oauth2/consent/switch` (送るのは `consent_challenge` だけ) につながる。見た目・文言・`aria-label`・`title`・キーボードとスクリーンリーダーでの操作は変えない。visual の差分は 0、文言のキーの増減も 0。このつなぎ方 (要素・form の置き方・CSS) は frontends 側の実装で決め、host には保存しない (C-A12)。
 - **切替の route** (`link-consent-switch.ts`、`POST /oauth2/consent/switch`): ① `passesCsrf`。② 戻り先 T を決める (challenge が `isConsentReturnTo` を通れば `/login?return_to=<同意 URL>`、通らなければ `/login`)。③ `switchAccount` がない (mock) ときは 303 T。④ 発行が 200 でない、または通信に失敗したときは、Set-Cookie を付けずに 303 T。⑤ `switchAccount.logout(req)` (`require-kratos`) が `ok:false` なら ④ と同じ。⑥ 成功したら、303 T に logout が返した削除 (Kratos・session・世代・PendingOAuth) と `ratcap_switch` を付ける。booskiff は `linkConsent` が false なので、この route はない。
 - **券の cookie と引換** (`consent.ts`): `ratcap_switch` は `sealCookie({kind:"switch",v:1,ref:b64url(sha256(challenge)),ticket,exp})`、`Path=/oauth2/consent; HttpOnly; SameSite=Lax; Max-Age=1800` (https では `Secure`)。同名が複数・改変・`kind` 違い・期限切れは cookie なしとして扱う。引換を頼むのは、GET が 403 で、`switchAccount` があり、`ref` が URL の challenge と一致したときだけ。結果の扱いは契約の表のとおり (200 で検査に通れば 302 して cookie を消す。200 で検査に拒否・409 `switch_ticket_invalid`・410・422 は失敗画面で cookie を消す。403・409 `consent_in_progress`・5xx・通信の失敗・応答なしは失敗画面で cookie を残す)。
 - **最初の GET の障害 (K2)**: `switchAccount` があり、有効な `ratcap_switch` の `ref` が URL の challenge と一致するときだけ、X の GET の通信失敗・5xx を、汎用の 502 ではなく既存の連携同意の失敗画面 (`renderResult` の `failed`) にして cookie を残す。引換は試さない (試すのは 403 のときだけ)。session・世代の cookie は変えないので B のまま。この経路に当たらない GET は今のまま。

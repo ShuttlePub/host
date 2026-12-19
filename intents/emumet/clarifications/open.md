@@ -143,7 +143,7 @@
     `/admin` は `/admin/reports` を含め、admin 以外 (moderator を含む) に 404 を返す
     (フロー C D125)。通報 API の `instance_moderate` 認可は変更しない。
 - 2026-12-19 — C6: 別のアカウントで続ける (D121) での Kratos の logout の実装方針
-  - Decision: (ユーザーの決定 2026-12-19、question-4d43a76055c76aa190fef601ecf12d9b-0「選択肢 2: 通常のログアウトもあわせて直す」) Kratos の logout を 1 つの正しい実装 (emumet-web の `bff/logout.ts` の `logoutKratos`) にして、切替 (失敗時は何も変えない) と通常の `/auth/logout` (best-effort。応答は変えない) の両方で使う。通常のログアウトの後は、同じ Kratos のログインを使う画面もログインし直しになる。
+  - Decision: (ユーザーの決定 2026-12-19、question-4d43a76055c76aa190fef601ecf12d9b-0「選択肢 2: 通常のログアウトもあわせて直す」) Kratos の logout を 1 つの正しい実装 (emumet-web の `bff/logout.ts` の `logoutKratos`) にして、切替 (Kratos の失効を確かめられないときは、Set-Cookie も Hydra の revoke も行わない。Kratos 側で失効済みなのに確認だけが失敗した場合、その失効は取り消せない) と通常の `/auth/logout` (best-effort。応答は変えない) の両方で使う。通常のログアウトの後は、同じ Kratos のログインを使う画面もログインし直しになる。
   - 経緯: 事前実測 (P0-5、[evidence](../evidence/2026-12-19-switch-account-checks.md)) で、今の `/auth/logout` は Kratos の logout の URL を cookie なしで叩くため Kratos の session を失効させず (whoami は 9 回中 9 回 200)、flow の取得と logout の URL の両方に cookie を付けると 303 で whoami は 401 になる。D121 の「押した時点でログアウト」は切替の後に whoami が 401 になることを前提にする。
   - 範囲: U8 (`link-consent-switch-account-web`) の logout の実装と受入だけ (U8 の packet に反映済み: C-A16、B-L・LO)。D121・契約・E11・U7A (Emumet) は影響しない。booskiff-web の `/auth/logout` に同じ形の欠陥のおそれがある (未実測、範囲外。U8 の PR と報告に書き、直すかは別にユーザーが判断する)。
 
