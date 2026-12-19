@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-19T08:54:57.9414703+00:00",
+  "updated_at": "2026-12-19T11:31:52.2136205+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2365,7 +2365,7 @@
     {
       "execution_unit": "link-consent-switch-account-web",
       "title": "link-consent-switch-account-web: \u9023\u643A\u540C\u610F\u306E\u300C\u5225\u306E\u30A2\u30AB\u30A6\u30F3\u30C8\u3067\u30ED\u30B0\u30A4\u30F3\u300D\u3067\u3001\u62BC\u3057\u305F\u6642\u70B9\u3067\u30ED\u30B0\u30A2\u30A6\u30C8\u3057\u3066\u5225\u306E\u30A2\u30AB\u30A6\u30F3\u30C8\u3067\u540C\u610F\u3092\u7D9A\u3051\u308B (BFF \u306E\u5207\u66FF\u30FB\u5F15\u63DB\u30FB\u8A8D\u8A3C\u4E16\u4EE3)",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [
         "link-consent-switch-account-server",
         "link-management-web"
