@@ -345,3 +345,9 @@ D82・D83 が決めた「link は OAuth の同意フローでのみ作る」を�
 - 拒否の callback は `error=consent_denied` で戻り、link は作られない。E9 では `offline_access` がない場合は `invalid_scope`、署名用 audience がない場合は `invalid_request` で接続元へ戻る。BFF は 400 応答に含まれる `redirect_to` の場合だけ 302 する。
 - 「別のアカウントでログイン」の切替導線は未達で、後続 unit に引き継ぐ。別 subject で元の challenge を使うと 403 `not_permitted` になり、別 subject の内容は出ない。接続元から `prompt=login` で新しい challenge を始める経路では、新しい challenge とログイン中 subject の Profile が確認された。この導線は [D121](#d121-別のアカウントで続ける-d102d111-の補足) で決めた。
 - 同じブラウザで同じ client の 2 つ目の認可を行った先行フローは、Hydra の CSRF 不一致により `request_forbidden` で失敗した (最初の CI 実行)。`selection_stale` の試験は別ブラウザで行われ、この PR では対処していない。
+
+## 実装からの追記 (link-consent-switch-account-server、Emumet PR #139)
+
+出どころ: U7A (issue #138、PR #139 head `fd541095377406b53e58ca27db7f3dc496109fa3`、squash `8a3e4dd55439c0848751bd880ff6f42e1d93b507`、host closeout `d47e475a0607a4ffd127e5536b9ec59d5ab5b0d6`)。D121 の決定本文は変更しない。R2 は合格 (R1 の must 5 件は解消、新しい must なし)、PR の CI 22 checks はすべて success。受入の報告と非ブロッキングの観察は [U7A closeout evidence](../../emumet/evidence/2026-12-19-link-consent-switch-account-server.md) に記録した。
+
+U7A は完了したが、U8 は別の実行単位で未完了。したがって RE-04 とフロー A 全体は完了扱いにしない。
