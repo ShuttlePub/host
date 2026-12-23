@@ -7,7 +7,7 @@ implementation_issue_packet:
   target_path: "apps/emumet-web/index.ts, apps/emumet-web/bff/admin-ssr.ts, apps/emumet-web/bff/admin-ssr.test.ts, apps/emumet-web/bff/admin-ssr-http.test.ts, apps/emumet-web/bff/registration-gate-admin-ui.test.ts, apps/emumet-web/src/Server.purs, apps/emumet-web/src/App/View/NotFound.purs, apps/emumet-web/src/App/View.purs, apps/emumet-web/src/App/View/Admin.purs, apps/emumet-web/src/App/Model.purs, apps/emumet-web/src/Client/Update.purs, apps/emumet-web/src/Client/Admin.purs, apps/emumet-web/test/Test/Main.purs, apps/emumet-web/test/Test/UpdateSpec.purs, apps/emumet-web/e2e/run.sh, apps/emumet-web/e2e/support/stack.ts, apps/emumet-web/e2e/tests/admin-not-found.spec.ts, apps/ui-catalog/visual/screens/cases.ts, apps/ui-catalog/visual/screens/features.ts, apps/ui-catalog/visual/screens/capture.ts, apps/ui-catalog/visual/screens/screens.test.ts, .github/workflows/check.yml (emumet-web の d.ts の 1 手順だけ)"
   target_part: "emumet-web の SSR が /admin の範囲 (先頭の segment が admin) で、ADMIN と確かめられた人だけに実在する管理画面を 200 で返し、未ログイン・admin でない人 (moderator を含む)・確かめられない場合は 404 の NotFound にする。admin の Route から /login へ送らない。Route にならない URL は HTTP 404。emumet-web の NotFound を「404」「ページが見つかりません」にそろえる"
   dependencies:
-    - "link-consent-mock-v9-web (shuttlepub-frontends#69。F0 は #69 のマージの後にマージする。visual の 4 ファイルが重なる)"
+    - "link-consent-mock-v9-web"
   technical_baseline:
     - "基準は shuttlepub-frontends origin/main 8a5cd7976efe168c434067ff2cd325caa7cba2f9。Emumet 8a3e4dd。Emumet と emumet-revision は変えない。子は実装開始時の main の 40 桁 SHA を PR に記録する。"
     - "admin の正本は Emumet GET /api/v1/me の roles (Keto の Instance#admins / moderators)。MODERATOR は admin ではない。"

@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-23T14:57:19.3789604+00:00",
+  "updated_at": "2026-12-23T16:10:02.8102575+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2403,6 +2403,30 @@
         "repo": "ShuttlePub/shuttlepub-frontends",
         "number": 69,
         "url": "https://github.com/ShuttlePub/shuttlepub-frontends/issues/69"
+      },
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "admin-not-found-web",
+      "title": "admin-not-found-web: /admin \u306E\u524D\u65B9\u4E00\u81F4\u3067\u672A\u30ED\u30B0\u30A4\u30F3\u3068 admin \u3067\u306A\u3044\u4EBA (moderator \u3092\u542B\u3080) \u306B 404 \u3092\u8FD4\u3057\u3001emumet-web \u306E 404 \u3092\u300C\u30DA\u30FC\u30B8\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093\u300D\u3068 HTTP 404 \u306B\u305D\u308D\u3048\u308B",
+      "state": "queued",
+      "dependencies": [
+        "link-consent-mock-v9-web"
+      ],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/admin-not-found-web/implementation.md",
+        "review_context": ".intent-cli/issues/admin-not-found-web/review-context.md",
+        "yaml": ".intent-cli/issues/admin-not-found-web/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/shuttlepub-frontends",
+        "number": 71,
+        "url": "https://github.com/ShuttlePub/shuttlepub-frontends/issues/71"
       },
       "worker_role": "builder",
       "review_role": "reviewer",
