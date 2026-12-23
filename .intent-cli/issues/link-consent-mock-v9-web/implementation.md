@@ -2,7 +2,7 @@
 
 ## Goal
 
-shuttlepub-frontends の連携同意フロー A (link-consent-web #58 で作った画面) を、承認済みのモック v9 確定版に挙動・文言キー・見え方でそろえる。翻訳表、view、BFF の戻り先の組み立て、CSS と SCRIPT、mock、単体試験、visual、実 E2E を追従させる。
+shuttlepub-frontends の連携同意フロー A (link-consent-web #58 で作った画面) を、承認済みのモック v9 確定版に挙動・文言キー・見え方でそろえる。翻訳表、view、BFF の戻り先の組み立て、画面の見た目と操作、mock、単体試験、visual、実 E2E を追従させる。
 
 ## Why
 
@@ -10,7 +10,7 @@ shuttlepub-frontends の連携同意フロー A (link-consent-web #58 で作っ�
 
 ## Scope
 
-- 翻訳表のキーの変更と追加、`placeText`。view (選べない理由、受け取りの行、結果カード、再試行)、BFF の client の渡し方、CSS・SCRIPT。
+- 翻訳表のキーの変更と追加、`placeText`。view (選べない理由、受け取りの行、結果カード、再試行)、BFF の client の渡し方、画面の見た目と操作。
 - mock の fixture と POST の振る舞い、bun の単体試験、visual (case・手順・probe・gate)、emumet-verify の検査、実 E2E の追従と 1 件の追加。
 
 ## Out of scope

@@ -1,6 +1,6 @@
 ## Goal
 
-shuttlepub-frontends の連携同意フロー A (link-consent-web #58 で作った画面) を、ユーザーが承認したモック v9 確定版に**挙動・文言キー・見え方**でそろえます。翻訳表、view、BFF の戻り先の組み立て、CSS と SCRIPT、mock、単体試験、visual、実 Kratos の E2E を、その変更に追従させます。決定 D102〜D111・契約 `link-consent-api`・BFF の POST の組み立て・提出 ID・再送・再開の意味は変えません。
+shuttlepub-frontends の連携同意フロー A (link-consent-web #58 で作った画面) を、ユーザーが承認したモック v9 確定版に**挙動・文言キー・見え方**でそろえます。翻訳表、view、BFF の戻り先の組み立て、画面の見た目と操作、mock、単体試験、visual、実 Kratos の E2E を、その変更に追従させます。決定 D102〜D111・契約 `link-consent-api`・BFF の POST の組み立て・提出 ID・再送・再開の意味は変えません。
 
 ## Why This Slice Exists Now
 
@@ -11,7 +11,7 @@ shuttlepub-frontends の連携同意フロー A (link-consent-web #58 で作っ�
 
 調査基準: shuttlepub-frontends origin/main `8a5cd7976efe168c434067ff2cd325caa7cba2f9` (#68)。host の基準 commit は `8093effe593a29276428b6825d362377495430a9`。子は実装開始時の `main` の 40 桁 SHA を PR に記録し、下の観察が変わっていないか確かめてください (変わっていれば親に戻す)。
 
-- 画面は #58 の実装のまま: 選べない理由が 1 種、受け取りの行は旧来の開閉の作り、戻り先の表記は固定、確定済み・障害の再試行は小さいボタン。
+- 画面は #58 の実装のまま: 選べない理由が 1 種、受け取りの行は旧来の開閉の作り、戻り先の表記は固定、確定済み・障害の再試行は旧来の見え方。
 - 翻訳表は `packages/auth-core/src/link-consent-text.ts` の 1 か所。view は `packages/auth-bun/src/link-consent-view.ts`、BFF は `packages/auth-bun/src/link-consent.ts`。
 - **モック**: 親が保持します (host には置かない)。参照先は v9 確定版 sha256 `c728a7ccbba2fca135e3deda57e0fec66448e886a8646af132368d57bc57ca8a` (土台は v7、受け取りの行は B v3)。子は受け取ったモックを正とします。
 
@@ -31,7 +31,7 @@ Target part: 連携同意フロー A の画面・文言・試験・visual を、
 ## In Scope
 
 - 翻訳表のキーの変更と追加 (`includePrivate`・`includePrivateHelp`・`expiredBody`・`backToClient`・`returning`・`failBody`・`restartTitle`・`restartBody`・`committedTitle`・`committedBody`、新規 `includePrivateTerm`・`followersOnly`・`originFallback`・`homeShort`) と、`{place}` を作る `placeText`。
-- view: 選べない理由の 2 種 (畳まない行と畳んだ一覧で操作が違う)、全件選べないときの無効な次の段への操作、受け取りの行の作り直し (語を押すと説明が開閉する)、結果カードの戻り先とボタン列、確定済みと障害の再試行、長い名前の扱い。
+- view: 選べない理由の 2 種 (畳まない行と畳んだ一覧で操作が違う)、全件選べないときの無効な次の段への操作、受け取りの行の作り直し (語を押すと説明が開閉する)、結果カードの戻り先と操作、確定済みと障害の再試行、長い名前の扱い。
 - BFF: 結果画面へ渡す client (GET 由来は名前なし、POST 由来はフォームの名前)。行き先は応答の値だけで決める。
 - 見た目と操作 (承認済みモック v9 確定版を正とする。スイッチは本体を押しても操作できる、説明は語の位置に追従して示す、障害時の帯の見え方)。
 - mock の fixture 4 件 (`reasons`・`reasons-many`・`blocked-many`・`long-name`) と POST の振る舞い `restart-home`。
@@ -75,7 +75,7 @@ Target part: 連携同意フロー A の画面・文言・試験・visual を、
 | MX-C2 | 行き先は Emumet の応答の値だけで決める。名前は表示にだけ使い、エスケープする (C-05) | T5・T8 |
 | MX-C3 | 提出 ID・本文・hidden・resume の意味を変えない (C-13・C-15・C-16)。E3・E6 は既存どおり `include_private:false`。再開は `consent_challenge` と `resume_token` だけ | LW-05 の既存の試験、再送の既存の試験 |
 | MX-C4 | 3 つの文言 (`includePrivate`・`includePrivateTerm`・`includePrivateHelp`) は 1 か所で定義する。`{place}` は `placeText` だけで作る | T10 |
-| MX-C5 | 語は label の外。スイッチは本体でもラベルでも操作できる。説明の矢印は語の位置に追従する | T4・T11、emumet-verify 5-1〜5-3 |
+| MX-C5 | 語を押してもスイッチの値は変わらない。スイッチは本体でもラベルでも操作できる。説明の矢印は語の位置に追従する | T4・T11、emumet-verify 5-1〜5-3 |
 | MX-C6 | D104・C-04・D109 A を変えない。E5 では確認画面を出す | 既存の試験 |
 | MX-C7 | 既存の case id を保つ。main にない fixture・振る舞い・手順・文言は v9 で gate し、gate を守る試験を置く | `screens.test.ts` |
 | MX-C8 | 中身のない否定の検査を書かない。実 E2E は skip 0 | grep、CI の report |
@@ -133,4 +133,5 @@ Expected PR base branch: `main`
 ## 改訂履歴
 
 - 2026-12-23: 最終レビュー R1 の must (MX-C9: host に保存してよいのは挙動・翻訳キー・参照先・検証結果だけ) に従い、本文から具体的な配置・CSS・DOM・寸法・許容誤差の指定を外した。対象は In Scope の見た目と操作の行、受入 X-3・X-7、制約 MX-C5・C12・C13・C14、受け取りの行の旧来の作りに触れていた箇所 (Current Observed State・In Scope・Standalone Child Issue Contract)、モックの扱い (Current Observed State)。見た目と配置の正は、承認済みモック v9 確定版 (sha256 `c728a7ccbba2fca135e3deda57e0fec66448e886a8646af132368d57bc57ca8a`) とし、本文には置かない。
+- 2026-12-23: 最終レビュー R2 の must (MX-C9) に従い、MX-C5 の DOM 構造の指定を「語を押してもスイッチの値は変わらない」に置き換えた。あわせて、同じ基準 (DOM や CSS を知らなくても、利用者の操作と結果だけで説明できるか) で全文を見直し、作業名の「CSS と SCRIPT」を「画面の見た目と操作」、現状の「小さいボタン」を「旧来の見え方」、「ボタン列」を「操作」に言い換えた。承認済みの制約 (MX-C10・E-2 の title、X-4 の aria-label、X-1 の radio の disabled) は変えていない。
 - 元の本文の commit: 603b131。改訂前の本文は remote と一致 (sha256 `3f5d7cf810a070e6eb66dfa326a9a5f8e68e932bc62747e3e54bcf7028d1447d`、16994 bytes)。

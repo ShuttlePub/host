@@ -34,6 +34,7 @@ implementation_issue_packet:
 # 例外 (挙動の言葉)。E-3 はスイッチが中央を押しても操作できる (見た目は同じ)。E-1 は障害の間は一覧を操作できず、再送は同じ提出 ID・同じ本文 (ユーザーの回答 a)。E-2 は title を畳んだ一覧のチップだけ外し、ほかは残す (ユーザーの回答 a)。
 
 # 改訂履歴: 2026-12-23 最終レビュー R1 の must (MX-C9) に従い、X-3・X-7 と technical_baseline から具体的な配置・CSS・DOM・寸法・許容誤差の指定を外した。見た目の正は承認済みモック v9 確定版 (sha256 c728a7ccbba2fca135e3deda57e0fec66448e886a8646af132368d57bc57ca8a)。
+# 改訂履歴: 2026-12-23 最終レビュー R2 の must (MX-C9) に従い、全文を「DOM や CSS を知らなくても、利用者の操作と結果だけで説明できるか」で見直した。packet.yaml 本体の追加修正はなし (承認済みの title・aria-label・radio の disabled は変えない)。MX-C5 の修正は github-body.md 側。
 
 intent_placement:
   primary_intent: intents/emumet/features/shuttlepub-link/overview.md
