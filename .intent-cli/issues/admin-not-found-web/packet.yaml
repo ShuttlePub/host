@@ -1,0 +1,66 @@
+implementation_issue_packet:
+  issue_title: "admin-not-found-web: /admin の前方一致で未ログインと admin でない人 (moderator を含む) に 404 を返し、emumet-web の 404 を「ページが見つかりません」と HTTP 404 にそろえる"
+  issue_kind: feature
+  source_execution_unit: admin-not-found-web
+  domain: emumet
+  target_repo: ShuttlePub/shuttlepub-frontends
+  target_path: "apps/emumet-web/index.ts, apps/emumet-web/bff/admin-ssr.ts, apps/emumet-web/bff/admin-ssr.test.ts, apps/emumet-web/bff/admin-ssr-http.test.ts, apps/emumet-web/bff/registration-gate-admin-ui.test.ts, apps/emumet-web/src/Server.purs, apps/emumet-web/src/App/View/NotFound.purs, apps/emumet-web/src/App/View.purs, apps/emumet-web/src/App/View/Admin.purs, apps/emumet-web/src/App/Model.purs, apps/emumet-web/src/Client/Update.purs, apps/emumet-web/src/Client/Admin.purs, apps/emumet-web/test/Test/Main.purs, apps/emumet-web/test/Test/UpdateSpec.purs, apps/emumet-web/e2e/run.sh, apps/emumet-web/e2e/support/stack.ts, apps/emumet-web/e2e/tests/admin-not-found.spec.ts, apps/ui-catalog/visual/screens/cases.ts, apps/ui-catalog/visual/screens/features.ts, apps/ui-catalog/visual/screens/capture.ts, apps/ui-catalog/visual/screens/screens.test.ts, .github/workflows/check.yml (emumet-web の d.ts の 1 手順だけ)"
+  target_part: "emumet-web の SSR が /admin の範囲 (先頭の segment が admin) で、ADMIN と確かめられた人だけに実在する管理画面を 200 で返し、未ログイン・admin でない人 (moderator を含む)・確かめられない場合は 404 の NotFound にする。admin の Route から /login へ送らない。Route にならない URL は HTTP 404。emumet-web の NotFound を「404」「ページが見つかりません」にそろえる"
+  dependencies:
+    - "link-consent-mock-v9-web (shuttlepub-frontends#69。F0 は #69 のマージの後にマージする。visual の 4 ファイルが重なる)"
+  technical_baseline:
+    - "基準は shuttlepub-frontends origin/main 8a5cd7976efe168c434067ff2cd325caa7cba2f9。Emumet 8a3e4dd。Emumet と emumet-revision は変えない。子は実装開始時の main の 40 桁 SHA を PR に記録する。"
+    - "admin の正本は Emumet GET /api/v1/me の roles (Keto の Instance#admins / moderators)。MODERATOR は admin ではない。"
+    - "正となるモックは親が保持する (host には置かない)。承認済みモック v11 の C-41 を desktop・mobile で照合する。"
+    - "親が確定した制約 F0-1〜F0-9・F0-V・F0-T・F0-P と共有制約 (CC-3・4・6・14・15・19、IT-a) に従う。"
+  intent_references:
+    - "D125 /admin の入り方 (admin でない人 (moderator を含む) には 404) とその補足。D132 (製品の 2 段階認証と NIST AAL の区別)。"
+    - "Q-F0-2 (b): emumet-web の 404 の文言をすべて「ページが見つかりません」にする (packages/ui は変えない)。Q-F0-3 (b): emumet-web の NotFound をすべて HTTP 404 にする (既存の Route の中でデータがない場合は対象外)。Q-F0-1: 共有ファイルの例外表 (採用済み)。"
+    - "registration-gate-admin-ui の受入と制約 (強制開放中の警告帯を SSR でも出す)。"
+  intent_reference_paths:
+    - "intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md"
+    - "intents/emumet/features/registration-readiness-gate/ui-spec.md"
+    - ".intent-cli/issues/registration-gate-admin-ui/github-body.md"
+  acceptance_criteria:
+    - "AC-1 状態・本文・gate の取得: 範囲内 (先頭の decode 済み segment が admin、または実在する管理 Route) では、実在する管理画面で SSR が ADMIN を確かめ gate を取れた (一時障害を含む) ときだけ 200。gate が 403 / 401、実在しない管理 URL、未ログイン・世代違い・token の期限切れ、/me の 401・403・5xx・時間切れ・契約違反、roles が空か MODERATOR だけ、は 404 の NotFound。gate を取るのは 200 になる場合だけで、200 は PureScript の描画と同じ解釈 (isAdminPagePath && isAdmin) と食い違わない。範囲内の応答は Cache-Control: no-store。"
+    - "AC-2 未ログインの人を admin の Route から /login へ送らない (SSR・SPA)。SPA では未ログインと分かった時点で isAdmin=Just false にして NotFound を出す。"
+    - "AC-3 admin でない人・moderator・未ログインの人の HTML に gate のデータ・「管理」・ベルがない。hydration 後の DOM だけでなく、元の SSR 応答の初期 Model (template-state) も検査する。GA-2b〜2e では文書の要求の前に、ログイン済みの側の本人 (/auth/session の username ＝ 本人の email) と roles、未ログインの側の /auth/session 401 を確かめる (対象文書の SSR から Emumet を呼ばせない)。"
+    - "AC-4 管理画面と警告帯は今と同じで、エンコードした URL (/%61dmin/registration) でも同じ。visual の期待する結果は case の id で次のとおり: Emumet not-found は文言の変更による差分 2 枚、admin-not-found-for-member は文言の変更による差分 2 枚、admin-not-found-signed-out は New 2 枚、認可済みの管理画面・警告帯を含むそのほかの既存の case は差分 0。既存の 2 case は旧 baseline でも撮影し skip させない。"
+    - "AC-5 適用された失効 (確認済み session の SessionExpired、SSR 由来の未確認 session の SessionFailed) の後の古い ViewerLoaded true で、管理画面も導線も戻らない (効果 0 件)。正規の SessionLoaded の後に viewer を取り直せば戻る。確認済み session への古い SessionFailed の無視は変えない。"
+    - "AC-6 時間: /me の時間切れ (本文の停止を含む)・gate の 401・403 の本文の停止は 404、gate の一時障害は 200 が、既存の timeout signal (ADMIN_SSR_UPSTREAM_TIMEOUT_MS = 3 秒) だけで 10 秒以内に応答として届く。別の打ち切りで代えない。"
+    - "AC-7 変えたファイルが target_path (と例外表) の範囲に収まる。MX (#69) の後にマージし、MX の squash の diff と rebase の結果を PR に書く。"
+    - "AC-8 実 Kratos の E2E (emumet-web-link-consent-real-e2e) の phase 1 と phase 2 が skip 0 で通る (件数は MX の後の main + GA-2)。purs-tidy、spago、bun test (emumet-web・auth-bun・ui-catalog)、tsc が通る。C-41 の照合 (desktop・mobile) に判断待ちがない (nav の差は既知の差として PR に書く)。"
+    - "AC-9 emumet-web の NotFound (範囲内・範囲外・SPA) はすべて「404」「ページが見つかりません」で「Page not found.」なし。範囲外は Route にならない URL が HTTP 404、なる URL が 200 で、どちらも session・Emumet を読まず Cache-Control も変わらない。packages/ui・Booskiff・ShuttlePub は不変。visual は AC-4 の区分どおり、GA-2e は AC-3 の事前確認の後に行う。"
+
+# 例外 (Q-F0-1。骨格の担当表への例外)。Model.purs・Client/Update.purs は F0 → F2a → F2b → F1 の順。cases.ts・screens.test.ts は既存の case と検査の変更、capture.ts・features.ts は主文書の 404 の検査 (どれも AC-4 の範囲だけ)。e2e/run.sh・stack.ts・新しい spec は GA-2 のためだけ (認証基盤の移行は F2a に残し、F2a の移行対象に GA-2 を含める)。check.yml は emumet-web の d.ts の 1 手順だけ。
+
+intent_placement:
+  primary_intent: intents/emumet/features/registration-readiness-gate/overview.md
+  supporting_intents:
+    - intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md
+  new_intent_needed: false
+  placement_rationale: "D125 の /admin の 404 を frontends の SSR と SPA で満たす単位 (フロー C の F0)。決定は変えない。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: false
+    target_paths: []
+    summary: "C-41 の照合表・基準 SHA・MX の squash の記録は PR 本文に残す。"
+closeout_learning:
+  expected: "範囲内 (admin) と範囲外 (isKnownPath) の SSR の状態の決め方、Route を足すときの規則 (isAdminRoute の登録)、admin の 404 の時間の上限 (3 秒×直列 2)、C-41 の nav の既知の差。"
+  write_back_required: false
+  write_back_targets: []
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []
