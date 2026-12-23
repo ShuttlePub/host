@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-23T14:54:50.9199109+00:00",
+  "updated_at": "2026-12-23T14:57:19.3789604+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2398,6 +2398,11 @@
         "implementation": ".intent-cli/issues/link-consent-mock-v9-web/implementation.md",
         "review_context": ".intent-cli/issues/link-consent-mock-v9-web/review-context.md",
         "yaml": ".intent-cli/issues/link-consent-mock-v9-web/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/shuttlepub-frontends",
+        "number": 69,
+        "url": "https://github.com/ShuttlePub/shuttlepub-frontends/issues/69"
       },
       "worker_role": "builder",
       "review_role": "reviewer",
