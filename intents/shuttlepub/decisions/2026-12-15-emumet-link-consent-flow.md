@@ -360,4 +360,4 @@ U7A の closeout 時点では U8 は別の実行単位で未完了だったた�
 
 U8 の実 Kratos・Hydra・Emumet・BFF E2E は phase 1 が 33 passed、expiry の phase 2 が 3 passed、skipped 0。Kratos の既存 `/auth/logout` の session 失効欠陥は、`logoutKratos` を切替と通常ログアウトで共用する実装で修正し、LO-1〜LO-3 と切替受入で確認した。
 
-U8 の完了により RE-04 は完了扱いとする。フロー A 全体は U4 (`link-consent-signing-e2e`) が未完了のため、引き続き進行中。booskiff-web の同型欠陥の疑い (L-7) と SW-F3a-1 の登録時刻検査の誤検知可能性は未解決の観察として残す。
+U8 の完了により RE-04 は完了扱いとする。フロー A 全体は U4 (`link-consent-signing-e2e`) が未完了のため、引き続き進行中。booskiff-web の同型欠陥の疑い (L-7) は shuttlepub-frontends PR #68 (squash `8a5cd7976efe168c434067ff2cd325caa7cba2f9`、2026-12-23) の実 Kratos 回帰試験で whoami 401・active 0 件を確認して解消済み。SW-F3a-1 の登録時刻検査の誤検知可能性は未解決の観察として残す。
