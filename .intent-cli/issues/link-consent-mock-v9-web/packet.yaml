@@ -9,7 +9,7 @@ implementation_issue_packet:
   dependencies: []
   technical_baseline:
     - "基準は shuttlepub-frontends origin/main 8a5cd7976efe168c434067ff2cd325caa7cba2f9 (#68)。子は実装開始時の main の 40 桁 SHA を PR に記録する。host の基準 commit は 8093effe593a29276428b6825d362377495430a9。"
-    - "正となるモックは親が保持する (host には置かない)。参照先: v9 確定版 sha256 c728a7ccbba2fca135e3deda57e0fec66448e886a8646af132368d57bc57ca8a (土台は v7、受け取りの行は B v3)。子は親から受け取ったモックを基準にし、CSS の値はモックから写す。"
+    - "正となるモックは親が保持する (host には置かない)。参照先: v9 確定版 sha256 c728a7ccbba2fca135e3deda57e0fec66448e886a8646af132368d57bc57ca8a (土台は v7、受け取りの行は B v3)。子は親から受け取ったモックを正とする。"
     - "挙動の正は host の決定 D102〜D111 と契約 link-consent-api。この単位は、契約・決定・BFF の POST の組み立て・提出 ID・再送・再開の意味を変えない。"
     - "親が確定した制約 MX-C1〜C17 (plan-review の結果) に従う。差分の範囲は MX-C1 の列挙だけ。"
   intent_references:
@@ -23,15 +23,17 @@ implementation_issue_packet:
   acceptance_criteria:
     - "X-1 選べない理由を 2 種に分けて示す。畳まない普通の行では、org_role (権限なし) の行は押すと補足 (ownerAdminOnly) が開閉し、profile_unavailable (利用できません) の行は補足を持たず押せない。畳んだ一覧では理由ごとの件数 (0 件の理由は出さない) を示し、開いた一覧では理由を静的に示す (開閉の操作を持たない)。どの行でも radio は disabled。"
     - "X-2 D109 B: 導線として出すのは『Profile を作成』だけ。前の段へ戻る操作と、押せない次の段への操作は、導線に数えない。選べる Profile がない・全件選べないときも、戻る操作と無効な次の段への操作は出し、lc-continue は出さない。"
-    - "X-3 D104: 非公開の意味は、本人が求めたとき (押す・キーボードでフォーカスする) に示す。受け取りの行は <details> を持たず、語 (includePrivateTerm) を押すと説明 (includePrivateHelp) が開閉し、Esc・外を押す・もう一度押すで閉じる。スイッチは本体でもラベルでも操作でき、その値が form と BFF の POST に反映される (E3・E6 の確認省略は include_private:false のまま。E5 は初期値オフからの選択を反映する)。requested.private が偽のときは出さない。"
+    - "X-3 D104: 非公開の意味は、本人が求めたとき (押す・キーボードでフォーカスする) に示す。受け取りの行は、語 (includePrivateTerm) を押すと説明 (includePrivateHelp) が開閉し、Esc・外を押す・もう一度押すで閉じる。スイッチは本体でもラベルでも操作でき、その値が form と BFF の POST に反映される (E3・E6 の確認省略は include_private:false のまま。E5 は初期値オフからの選択を反映する)。requested.private が偽のときは出さない。"
     - "X-4 終わりの画面 (成功・中止・期限切れ・失敗・やり直し案内) では、戻り先が分かるときだけ戻る導線を出す。行き先は Emumet の応答の return_origin・redirect_to だけで決め、client 名は表示にだけ使ってエスケープする (C-05)。表記は backToClient・placeText・originFallback で組み立てる。戻り先がなければホームだけの導線 (homeShort。aria-label は home)。"
     - "X-5 確定済み (committedTitle・committedBody) と障害 (一覧なし) の画面では、再試行だけを出す。再試行の上流 POST は consent_challenge と resume_token の 2 キーだけ (C-16)。障害・一覧なしは outageBanner を見出しにする。"
     - "X-6 文言は auth-core の翻訳表の 1 か所で定義する。キー: includePrivate・includePrivateHelp・includePrivateTerm・followersOnly・expiredBody・backToClient・returning・failBody・restartTitle・restartBody・committedTitle・committedBody・originFallback・homeShort。{place} は placeText だけで作る。試験・visual・E2E は翻訳表と placeText から期待値を作り、テンプレートを整形せずに期待値へ渡さない。en の値は親から受け取った承認済みの値に従う (根拠は PR に書く)。"
-    - "X-7 モックの 38 状態 (s1 3・s2 11・s3 7・s4 17) すべてに、desktop・mobile の両幅で照合する先 (visual の case か操作の検査) がある。対応表と照合の結果 (一致・例外・実データの違い) は PR に書く。UI の差は、有効になった例外以外は 0 件。矢印の位置は『語の中心から ±2px 以内』を一致の基準にする。"
+    - "X-7 モックの 38 状態 (s1 3・s2 11・s3 7・s4 17) すべてに、desktop・mobile の両幅で照合する先 (visual の case か操作の検査) がある。対応表と照合の結果 (一致・例外・実データの違い) は PR に書く。UI の差は、有効になった例外以外は 0 件。説明の矢印の位置は、語の位置に追従する挙動として照合する (照合の基準と結果は親が PR に記録する)。"
     - "X-8 実 Kratos の E2E は phase 1 が 34 件、phase 2 が 3 件で、どちらも skip 0。足した spec (スイッチ本体を押してオフにして許可すると receive_private が false で保存される) を含む。visual は consent 47 case・両幅 94 枚、総数 324。"
     - "X-9 境界: 変えてよいのは MX-C1 の列挙のファイルだけ。Emumet のリポジトリ・契約の写し・依存と lock・フロー B・L-7・U4・Bot 印・通常の同意と booskiff・共有の design-tokens は変えない。world.ts は expectOutageBanner の 1 か所だけ。cases.ts・capture.ts は追記だけ。"
 
 # 例外 (挙動の言葉)。E-3 はスイッチが中央を押しても操作できる (見た目は同じ)。E-1 は障害の間は一覧を操作できず、再送は同じ提出 ID・同じ本文 (ユーザーの回答 a)。E-2 は title を畳んだ一覧のチップだけ外し、ほかは残す (ユーザーの回答 a)。
+
+# 改訂履歴: 2026-12-23 最終レビュー R1 の must (MX-C9) に従い、X-3・X-7 と technical_baseline から具体的な配置・CSS・DOM・寸法・許容誤差の指定を外した。見た目の正は承認済みモック v9 確定版 (sha256 c728a7ccbba2fca135e3deda57e0fec66448e886a8646af132368d57bc57ca8a)。
 
 intent_placement:
   primary_intent: intents/emumet/features/shuttlepub-link/overview.md
