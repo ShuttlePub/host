@@ -36,7 +36,7 @@ Target part: 連携同意フロー A の画面・文言・試験・visual を、
 - CSS と SCRIPT (モックから写す。スイッチ本体のクリックを通す、吹き出しの矢印は語の中心を基準に計算する、障害時の帯の背景色と余白)。
 - mock の fixture 4 件 (`reasons`・`reasons-many`・`blocked-many`・`long-name`) と POST の振る舞い `restart-home`。
 - bun の単体試験、visual (case・手順・probe・gate)、`emumet-verify` の検査、実 E2E の追従と 1 件の追加。
-- title 属性の扱い (U-2 の回答に従う)。
+- title 属性の扱い (E-2: 畳んだ一覧のチップの title だけを外す)。
 
 ## Out Of Scope
 
@@ -56,7 +56,7 @@ Target part: 連携同意フロー A の画面・文言・試験・visual を、
 - X-3 D104: 非公開の意味は、本人が求めたとき (押す・キーボードでフォーカスする) に示す。受け取りの行は `<details>` を持たず、語 (`includePrivateTerm`) を押すと説明 (`includePrivateHelp`) が開閉し、Esc・外を押す・もう一度押すで閉じる。スイッチは本体でもラベルでも操作でき、その値が form と BFF の POST に反映される (E3・E6 の確認省略は `include_private:false` のまま。E5 は初期値オフからの選択を反映する)。`requested.private` が偽のときは出さない。
 - X-4 終わりの画面 (成功・中止・期限切れ・失敗・やり直し案内) では、戻り先が分かるときだけ戻る導線を出す。行き先は Emumet の応答の `return_origin`・`redirect_to` だけで決め、client 名は表示にだけ使ってエスケープする (C-05)。表記は `backToClient`・`placeText`・`originFallback` で組み立てる。戻り先がなければホームだけの導線 (`homeShort`。aria-label は `home`)。
 - X-5 確定済み (`committedTitle`・`committedBody`) と障害 (一覧なし) の画面では、再試行だけを出す。再試行の上流 POST は `consent_challenge` と `resume_token` の 2 キーだけ (C-16)。障害・一覧なしは `outageBanner` を見出しにする。
-- X-6 文言は auth-core の翻訳表の 1 か所で定義する。キー: `includePrivate`・`includePrivateHelp`・`includePrivateTerm`・`followersOnly`・`expiredBody`・`backToClient`・`returning`・`failBody`・`restartTitle`・`restartBody`・`committedTitle`・`committedBody`・`originFallback`・`homeShort`。`{place}` は `placeText` だけで作る。試験・visual・E2E は翻訳表と `placeText` から期待値を作り、テンプレートを整形せずに期待値へ渡さない。en の値は親の承認に従う (承認前の値は仮で、PR に印を付ける)。
+- X-6 文言は auth-core の翻訳表の 1 か所で定義する。キー: `includePrivate`・`includePrivateHelp`・`includePrivateTerm`・`followersOnly`・`expiredBody`・`backToClient`・`returning`・`failBody`・`restartTitle`・`restartBody`・`committedTitle`・`committedBody`・`originFallback`・`homeShort`。`{place}` は `placeText` だけで作る。試験・visual・E2E は翻訳表と `placeText` から期待値を作り、テンプレートを整形せずに期待値へ渡さない。en の値は親から受け取った承認済みの値に従う (根拠は PR に書く)。
 - X-7 モックの 38 状態 (s1 3・s2 11・s3 7・s4 17) すべてに、desktop・mobile の両幅で照合する先 (visual の case か操作の検査) がある。対応表と照合の結果 (一致・例外・実データの違い) は PR に書く。UI の差は、有効になった例外以外は 0 件。矢印の位置は『語の中心から ±2px 以内』を一致の基準にする。
 - X-8 実 Kratos の E2E は phase 1 が 34 件、phase 2 が 3 件で、どちらも skip 0。足した spec (スイッチ本体を押してオフにして許可すると `receive_private` が false で保存される) を含む。visual は consent 47 case・両幅 94 枚、総数 324。
 - X-9 境界: 変えてよいのは MX-C1 の列挙のファイルだけ。Emumet のリポジトリ・契約の写し・依存と lock・フロー B・L-7・U4・Bot 印・通常の同意と booskiff・共有の design-tokens は変えない。`world.ts` は `expectOutageBanner` の 1 か所だけ。`cases.ts`・`capture.ts` は追記だけ。
@@ -64,8 +64,8 @@ Target part: 連携同意フロー A の画面・文言・試験・visual を、
 ### 例外 (挙動の言葉)
 
 - **E-3 (承認済み)**: スイッチは中央を押しても操作できる (モックの不具合を直したもの。見た目は同じ)。
-- **E-1 (条件付きの前提)**: 障害の間は Profile の一覧を操作できず、再試行は同じ提出 ID・同じ本文で送る。**MX2-R2 の回答が a の場合だけ有効**で、回答前は承認済みとして扱わない。b なら `inert` を外さずに止めて親に報告する。
-- **E-2**: title 属性の扱いは U-2 の回答に従う。
+- **E-1 (ユーザーの回答 a で有効)**: 障害の間は Profile の一覧を操作できず、再試行は同じ提出 ID・同じ本文で送る。
+- **E-2 (ユーザーの回答 a で有効)**: 畳んだ一覧のチップの title だけを外し、ほかの title 属性 (DM を含む) は残す。残した要素は hover で title が出る (静止画は同じ)。新しい要素には付けず、代わりの UI も足さない。
 
 ## Confirmed Constraints (plan-review 確定。追加も緩和もしない)
 
@@ -80,12 +80,12 @@ Target part: 連携同意フロー A の画面・文言・試験・visual を、
 | MX-C7 | 既存の case id を保つ。main にない fixture・振る舞い・手順・文言は v9 で gate し、gate を守る試験を置く | `screens.test.ts` |
 | MX-C8 | 中身のない否定の検査を書かない。実 E2E は skip 0 | grep、CI の report |
 | MX-C9 | host には挙動・キー・参照先・検証結果だけを置く。公開のあとと closeout のあとに commit する。未承認の決定は記録しない | host の差分 |
-| MX-C10 | title は U-2 の回答どおり。新しい要素には付けず、代わりの UI も足さない | T12 |
+| MX-C10 | title は畳んだ一覧のチップだけ外し、ほかは残す (U-2 a)。新しい要素には付けず、代わりの UI も足さない | T12 |
 | MX-C11 | 禁止するのは Out Of Scope の列挙だけ。MX を先にマージする (フロー C はその上に rebase) | 差分の範囲 |
-| MX-C12 | 障害の間の一覧は `inert` のまま、再送は同じ提出 ID・同じ本文 (E-1。回答 a の場合だけ有効) | 再送の既存の試験、E2E の conflict-failure (c) |
+| MX-C12 | 障害の間の一覧は `inert` のまま、再送は同じ提出 ID・同じ本文 (E-1) | 再送の既存の試験、E2E の conflict-failure (c) |
 | MX-C13 | 帯の色と障害時の見出しまでの余白は、フロー A の STYLE だけで合わせる。design-tokens は変えない | emumet-verify 5-6 |
 | MX-C14 | 普通の行の `org_role` は補足を内側に持つ開閉できる button。`profile_unavailable` は補足も下線もポインターもない。畳んだ一覧の理由は件数 (0 件は出さない) と、開いた一覧の静的な表示 | T1・T2・5-4 |
-| MX-C15〜C17 | 結果カードの組み合わせ、照合 (38 状態×両幅)、工程 (Worker 1 人・PR 1 本。最終レビューの前に U-1・U-2・MX2-R2 の回答を反映する) | T5〜T9、照合表 |
+| MX-C15〜C17 | 結果カードの組み合わせ、照合 (38 状態×両幅)、工程 (Worker 1 人・PR 1 本) | T5〜T9、照合表 |
 
 ## Verification
 
@@ -94,7 +94,7 @@ Target part: 連携同意フロー A の画面・文言・試験・visual を、
 - `emumet-verify` の追加項目 (スイッチ・吹き出し・矢印・理由・長い名前・帯) が両幅で通る。
 - 実 Kratos の E2E (PR の CI の `emumet-web-link-consent-real-e2e`): phase 1 は 34 件、phase 2 は 3 件で、どちらも skip 0。足した 1 件が report に出る。
 - 照合表: モックの 38 状態 × desktop・mobile。branch の 94 枚をローカルで撮って親に渡し、照合の結果 (一致・例外・実データの違い) は親が PR に書く。
-- 回答待ちの扱い: U-1 (en の文言)・U-2 (title)・MX2-R2 は、回答前は仮の前提で実装を進めてよい。ただし最終レビューの前に回答を反映し、最終の head で試験・visual・照合をやり直す。回答前の画像や CI の合格は最終の証跡にしない。
+- 最終の head で、試験・visual・照合の証跡をそろえる (途中の head の画像や CI の合格は最終の証跡にしない)。
 
 ## Related Links
 
@@ -109,7 +109,7 @@ Target part: 連携同意フロー A の画面・文言・試験・visual を、
 - ADR candidate: なし (決定は変えない)。
 - Diagram candidate: なし。
 - Docs update: なし (照合表と基準 SHA は PR 本文に記録する)。
-- Closeout writeback expected: yes。親が、D109 B の読み方、D104 を満たした形、Bot 印が未対応であること、障害の間の一覧の扱い (回答を反映した結果だけ) を書き戻す。
+- Closeout writeback expected: yes。親が、D109 B の読み方、D104 を満たした形、Bot 印が未対応であること、障害の間の一覧の扱い (最終レビューを通った結果だけ) を書き戻す。
 
 ## Guide Reachability (G645)
 

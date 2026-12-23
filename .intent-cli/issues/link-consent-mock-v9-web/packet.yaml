@@ -26,15 +26,12 @@ implementation_issue_packet:
     - "X-3 D104: 非公開の意味は、本人が求めたとき (押す・キーボードでフォーカスする) に示す。受け取りの行は <details> を持たず、語 (includePrivateTerm) を押すと説明 (includePrivateHelp) が開閉し、Esc・外を押す・もう一度押すで閉じる。スイッチは本体でもラベルでも操作でき、その値が form と BFF の POST に反映される (E3・E6 の確認省略は include_private:false のまま。E5 は初期値オフからの選択を反映する)。requested.private が偽のときは出さない。"
     - "X-4 終わりの画面 (成功・中止・期限切れ・失敗・やり直し案内) では、戻り先が分かるときだけ戻る導線を出す。行き先は Emumet の応答の return_origin・redirect_to だけで決め、client 名は表示にだけ使ってエスケープする (C-05)。表記は backToClient・placeText・originFallback で組み立てる。戻り先がなければホームだけの導線 (homeShort。aria-label は home)。"
     - "X-5 確定済み (committedTitle・committedBody) と障害 (一覧なし) の画面では、再試行だけを出す。再試行の上流 POST は consent_challenge と resume_token の 2 キーだけ (C-16)。障害・一覧なしは outageBanner を見出しにする。"
-    - "X-6 文言は auth-core の翻訳表の 1 か所で定義する。キー: includePrivate・includePrivateHelp・includePrivateTerm・followersOnly・expiredBody・backToClient・returning・failBody・restartTitle・restartBody・committedTitle・committedBody・originFallback・homeShort。{place} は placeText だけで作る。試験・visual・E2E は翻訳表と placeText から期待値を作り、テンプレートを整形せずに期待値へ渡さない。en の値は親の承認に従う (承認前の値は仮で、PR に印を付ける)。"
+    - "X-6 文言は auth-core の翻訳表の 1 か所で定義する。キー: includePrivate・includePrivateHelp・includePrivateTerm・followersOnly・expiredBody・backToClient・returning・failBody・restartTitle・restartBody・committedTitle・committedBody・originFallback・homeShort。{place} は placeText だけで作る。試験・visual・E2E は翻訳表と placeText から期待値を作り、テンプレートを整形せずに期待値へ渡さない。en の値は親から受け取った承認済みの値に従う (根拠は PR に書く)。"
     - "X-7 モックの 38 状態 (s1 3・s2 11・s3 7・s4 17) すべてに、desktop・mobile の両幅で照合する先 (visual の case か操作の検査) がある。対応表と照合の結果 (一致・例外・実データの違い) は PR に書く。UI の差は、有効になった例外以外は 0 件。矢印の位置は『語の中心から ±2px 以内』を一致の基準にする。"
     - "X-8 実 Kratos の E2E は phase 1 が 34 件、phase 2 が 3 件で、どちらも skip 0。足した spec (スイッチ本体を押してオフにして許可すると receive_private が false で保存される) を含む。visual は consent 47 case・両幅 94 枚、総数 324。"
     - "X-9 境界: 変えてよいのは MX-C1 の列挙のファイルだけ。Emumet のリポジトリ・契約の写し・依存と lock・フロー B・L-7・U4・Bot 印・通常の同意と booskiff・共有の design-tokens は変えない。world.ts は expectOutageBanner の 1 か所だけ。cases.ts・capture.ts は追記だけ。"
 
-# 例外 (挙動の言葉)。E-3 は承認済み。E-1 は MX2-R2 の回答が a の場合だけ有効な条件付き前提で、回答前は承認済みとして扱わない。E-2 は U-2 の回答に従う。
-#   E-3: スイッチは中央を押しても操作できる (モックの不具合を直したもの。見た目は同じ)。
-#   E-1: 障害の間は Profile の一覧を操作できず、再試行は同じ提出 ID・同じ本文で送る (MX2-R2 の回答 a の場合だけ。b なら計画をやり直す)。
-#   E-2: title 属性の扱いは U-2 の回答に従う。
+# 例外 (挙動の言葉)。E-3 はスイッチが中央を押しても操作できる (見た目は同じ)。E-1 は障害の間は一覧を操作できず、再送は同じ提出 ID・同じ本文 (ユーザーの回答 a)。E-2 は title を畳んだ一覧のチップだけ外し、ほかは残す (ユーザーの回答 a)。
 
 intent_placement:
   primary_intent: intents/emumet/features/shuttlepub-link/overview.md
@@ -60,7 +57,7 @@ knowledge_updates:
     target_paths: []
     summary: "照合表と基準 SHA は PR 本文に記録する。"
 closeout_learning:
-  expected: "D109 B の読み方、D104 を満たした形 (挙動)、Bot 印は契約に項目がないため未対応であること、障害の間の一覧の扱い (P3 を通った結果だけ)。"
+  expected: "D109 B の読み方、D104 を満たした形 (挙動)、Bot 印は契約に項目がないため未対応であること、障害の間の一覧の扱い (最終レビューを通った結果だけ)。"
   write_back_required: true
   write_back_targets:
     - "intents/shuttlepub/decisions/2026-12-15-emumet-link-consent-flow.md"

@@ -413,3 +413,4 @@
 {"ts":"2026-12-19T08:54:57.9414703+00:00","execution_unit":"link-consent-switch-account-web","event":"issue-created","by":"issue-publish-flow","linked_issue":"ShuttlePub/shuttlepub-frontends#66","reason":"https://github.com/ShuttlePub/shuttlepub-frontends/issues/66"}
 {"ts":"2026-12-19T11:31:52.203604+00:00","execution_unit":"link-consent-switch-account-web","event":"pr-merged","by":"intent-cli closeout pr","repo":"ShuttlePub/shuttlepub-frontends","pr":67}
 {"ts":"2026-12-19T11:31:52.203604+00:00","execution_unit":"link-consent-switch-account-web","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/shuttlepub-frontends","pr":67}
+{"ts":"2026-12-23T14:54:50.988392+00:00","execution_unit":"link-consent-mock-v9-web","event":"queue_seeded_from_packet","by":"automation queue-seed-from-packet (G363)","packet_ref":".intent-cli/issues/link-consent-mock-v9-web/"}
