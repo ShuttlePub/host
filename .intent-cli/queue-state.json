@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-23T16:10:02.8102575+00:00",
+  "updated_at": "2026-12-23T20:09:34.0360901+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2140,7 +2140,7 @@
     },
     {
       "execution_unit": "key-lifecycle-k2",
-      "title": "key-lifecycle-k2: Profile\u30FBinstance \u9375\u306E\u66F4\u65B0\u3068\u5931\u52B9\u3092\u5B9F\u88C5\u3059\u308B (K2 \u672C\u4F53)",
+      "title": "key-lifecycle-k2: 鍵エンジン・運用 (E1) — Profile・instance 鍵の状態・ローテーション・再暗号化と復旧・署名経路・実証と計測を実装する",
       "state": "queued",
       "dependencies": [],
       "blocked_by": [],
@@ -2149,6 +2149,11 @@
         "implementation": ".intent-cli/issues/key-lifecycle-k2/implementation.md",
         "review_context": ".intent-cli/issues/key-lifecycle-k2/review-context.md",
         "yaml": ".intent-cli/issues/key-lifecycle-k2/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/Emumet",
+        "number": 140,
+        "url": "https://github.com/ShuttlePub/Emumet/issues/140"
       },
       "worker_role": "builder",
       "review_role": "reviewer",
