@@ -358,7 +358,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 
 ### `link-consent-flow`
 
-- **状態**: 進行中 (U1・U2・U3・U5・U6・U7A・U8・MX 完了、U4 未完了。U4 は signing-api (#131) とフロー C E1 待ち)。U1: Emumet PR #134 (squash `71c54c3`、closeout host `122991d`)。U2: shuttlepub-frontends PR #60 (squash `00b0caa`、issue #58、closeout host `f6cc589`)。U3: shuttlepub-frontends PR #63 (squash `35c356d`、issue #62、closeout host `3dca7cb`)。
+- **状態**: 進行中 (U1・U2・U3・U5・U6・U7A・U8・MX 完了、U4 未完了。U4 は signing-api 待ち (signing-api は event-store-revision-integrity (#131) と `key-lifecycle-k2` (#140) の後に着手))。U1: Emumet PR #134 (squash `71c54c3`、closeout host `122991d`)。U2: shuttlepub-frontends PR #60 (squash `00b0caa`、issue #58、closeout host `f6cc589`)。U3: shuttlepub-frontends PR #63 (squash `35c356d`、issue #62、closeout host `3dca7cb`)。
 - **出どころ**: Q10、Q11、Q7、Q9 (D82・D83)。
 - **範囲**: link は同意フロー (authorization code) でのみ作る。`POST /api/v1/profiles/{nanoid}/links` を削除し、`GET` と `DELETE` は残す。承認時に同じ transaction で link を作り、claim (`link_id`、Profile の actor URL、scope) を付ける。
   origin は client の `metadata.origin` から決め、同意画面で Profile を選ぶ。link の同意は remember=false。最初は `trust_mode=3` の束を付与する。すでに active なホームを持つ Profile は、選択できないか、エラー。
@@ -379,7 +379,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
   - `link-consent-server` (U1、Emumet): 同意 API (GET・POST)、link の行の列 (client_id、origin、`connect_url`、client の表示名、公式の印、`private_requested`、4 つの許可、`grant_*`)、
     `trust_mode` の廃止と旧 link の移行 (D103)、`grant_id` の claim と切り替え (D110)、確定の方式 (D111)、受付の後の配送での非公開 (D103)、
     フロー B と共有する基盤 (監査の表、非公開の変更の port、組織の権限の helper、problem+json の helper、同意で link を作る試験の helper)。
-    `POST /api/v1/profiles/{nanoid}/links` の削除。依存: H-b、V0 (Hydra の実機確認)。`signing-api` (#131) より先に進める。
+    `POST /api/v1/profiles/{nanoid}/links` の削除。依存: H-b、V0 (Hydra の実機確認)。`signing-api` の着手を待たずに進める。
     - **状態 (U1)**: 完了。Emumet PR #134 (squash `71c54c3`、issue #132、closeout host `122991d`)。フロー B (`link-management-server`) の着手条件 (U1 のマージ後) を満たす。
   - `link-consent-web` (U2、shuttlepub-frontends): 同意の BFF と画面、emumet-web の `return_to`、mock と visual。依存: H-b の契約の例。U1 とは並行で公開してよい。
     - **状態 (U2)**: 完了。shuttlepub-frontends PR #60 (squash `00b0caa`、issue #58、closeout host `f6cc589`)。
@@ -410,7 +410,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
   - 権限 (組織は Owner/Admin、Member は閲覧のみ、停止・BAN 中も操作可。D115)、監査の記録、一覧に出す行を決める 1 つの関数 (D116)、
     解除時の Hydra の失効 (最後の 1 本を 0 本にした解除だけ。並行や再連携と重なっても、後の付与を巻き込まない。D114)、openapi と `docs/home-links.md` の更新。
   - `unlink_reason='operator'` は読み取りと表示だけ (書き込む経路は下の「運営向け link 切断」)。
-- **依存**: `link-consent-server` (U1) のマージ、D112〜D116。署名 API 本体 (#131)・K2 には依存しない。
+- **依存**: `link-consent-server` (U1) のマージ、D112〜D116。署名 API 本体 (`signing-api`)・K2 には依存しない。
   U1、`signing-api` と同じファイル (link の kernel・driver・service・route・schema、`openapi.json`) を触るので、後からマージする方が rebase する。
 - **完了条件**: packet 化のときに決める (権限の組み合わせ、組織の role の競合、解除の並行、非公開の取り消しと配送、失効の順序付き試験、一覧の状態、既存の回帰を skip 0 件で通す)。
 

@@ -52,7 +52,7 @@ Target part: 同意 API、`profile_links` の列と旧 `trust_mode` の移行、
 
 - 同意の BFF と画面、emumet-web の `return_to`、mock と visual (`link-consent-web`)。画面の文言・モックは host にもこの repo にも置かない。
 - 本物の BFF・Hydra・Kratos を通す往復と同じタブの観測 (`link-consent-real-e2e`)、署名までの通し (`link-consent-signing-e2e`)。
-- 署名 API 本体 (`signing-api`、#131、`key-lifecycle-k2`)。`grant_id` の照合は作らない。
+- 署名 API 本体 (`signing-api`)。着手は event-store-revision-integrity (#131) と `key-lifecycle-k2` (#140) のマージ後。`grant_id` の照合は作らない。
 - フロー B の API: 一覧の拡張、PATCH、DELETE の意味の変更、解除の実装 (保持者の解除で移さない動作・解除時の Hydra の失効を含む)、解除済みの表示期限。`unlink_reason = 'operator'` を書く経路 (後続の運営向けの単位)。
 - `object-proxy`、`api-error-problem-json` (API 全体の RFC 9457 化)、origin の移転、`post-relay-receive-scope`、複数 link への転送、他の管理者への通知、承認された範囲にない UI。
 - 追加の migration の要求はありません (フロー B の単位は migration を重ねません)。足りない列に気づいたら、黙って足さず親に戻してください。
