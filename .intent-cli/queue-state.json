@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-23T20:09:34.0360901+00:00",
+  "updated_at": "2026-12-24T06:20:01.1122512+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2140,7 +2140,7 @@
     },
     {
       "execution_unit": "key-lifecycle-k2",
-      "title": "key-lifecycle-k2: 鍵エンジン・運用 (E1) — Profile・instance 鍵の状態・ローテーション・再暗号化と復旧・署名経路・実証と計測を実装する",
+      "title": "key-lifecycle-k2: \u9375\u30A8\u30F3\u30B8\u30F3\u30FB\u904B\u7528 (E1) \u2014 Profile\u30FBinstance \u9375\u306E\u72B6\u614B\u30FB\u30ED\u30FC\u30C6\u30FC\u30B7\u30E7\u30F3\u30FB\u518D\u6697\u53F7\u5316\u3068\u5FA9\u65E7\u30FB\u7F72\u540D\u7D4C\u8DEF\u30FB\u5B9F\u8A3C\u3068\u8A08\u6E2C\u3092\u5B9F\u88C5\u3059\u308B",
       "state": "queued",
       "dependencies": [],
       "blocked_by": [],
@@ -2417,7 +2417,7 @@
     {
       "execution_unit": "admin-not-found-web",
       "title": "admin-not-found-web: /admin \u306E\u524D\u65B9\u4E00\u81F4\u3067\u672A\u30ED\u30B0\u30A4\u30F3\u3068 admin \u3067\u306A\u3044\u4EBA (moderator \u3092\u542B\u3080) \u306B 404 \u3092\u8FD4\u3057\u3001emumet-web \u306E 404 \u3092\u300C\u30DA\u30FC\u30B8\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093\u300D\u3068 HTTP 404 \u306B\u305D\u308D\u3048\u308B",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [
         "link-consent-mock-v9-web"
       ],
@@ -2433,6 +2433,7 @@
         "number": 71,
         "url": "https://github.com/ShuttlePub/shuttlepub-frontends/issues/71"
       },
+      "linked_pr": "https://github.com/ShuttlePub/shuttlepub-frontends/pull/72",
       "worker_role": "builder",
       "review_role": "reviewer",
       "priority": "high",
