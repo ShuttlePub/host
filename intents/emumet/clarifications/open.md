@@ -151,6 +151,7 @@
   - 経緯: 事前実測 (P0-5、[evidence](../evidence/2026-12-19-switch-account-checks.md)) で、今の `/auth/logout` は Kratos の logout の URL を cookie なしで叩くため Kratos の session を失効させず (whoami は 9 回中 9 回 200)、flow の取得と logout の URL の両方に cookie を付けると 303 で whoami は 401 になる。D121 の「押した時点でログアウト」は切替の後に whoami が 401 になることを前提にする。
   - 範囲: U8 (`link-consent-switch-account-web`) の logout の実装と受入だけ (U8 の packet に反映済み: C-A16、B-L・LO)。D121・契約・E11・U7A (Emumet) は影響しない。booskiff-web の `/auth/logout` に同じ形の欠陥のおそれがある (未実測、範囲外。U8 の PR と報告に書き、直すかは別にユーザーが判断する)。
   - 実装結果: U8 (shuttlepub-frontends PR #67、squash `209281b2469917e1d0237656b0452ea2bd8093b8`) で `bff/logout.ts` の `logoutKratos` を切替と通常の `/auth/logout` に共用した。実 Kratos E2E の LO-1〜LO-3 と CI が pass。詳細は [U8 closeout evidence](../evidence/2026-12-19-link-consent-switch-account-web.md)。L-7 は未実測・範囲外のまま。
+  - MX の影響確認: shuttlepub-frontends PR #70 は logout 経路を変更せず、C6 の実装・決定はそのまま。対象 PR と検証の記録は [MX closeout evidence](../evidence/2026-12-24-link-consent-mock-v9-web.md)。
 
 - 2026-12-15 — 解除済みの link を連携の一覧にいつまで出すか (表示期限)
   - Decision: (2026-12-15 の連携管理フローの計画と審査で確定。[shuttlepub の D116](../../shuttlepub/decisions/2026-12-15-emumet-link-management-flow.md)) 解除済みの行 (本人の解除、アカウントの無効化による自動解除) は、その link の object プロキシが 404 になるまで出す。`object-proxy` が実装されるまでは無期限。出す行は 1 つの関数で決め、`object-proxy` の単位が後で更新する。

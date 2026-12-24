@@ -361,3 +361,11 @@ U7A の closeout 時点では U8 は別の実行単位で未完了だったた�
 U8 の実 Kratos・Hydra・Emumet・BFF E2E は phase 1 が 33 passed、expiry の phase 2 が 3 passed、skipped 0。Kratos の既存 `/auth/logout` の session 失効欠陥は、`logoutKratos` を切替と通常ログアウトで共用する実装で修正し、LO-1〜LO-3 と切替受入で確認した。
 
 U8 の完了により RE-04 は完了扱いとする。フロー A 全体は U4 (`link-consent-signing-e2e`) が未完了のため、引き続き進行中。booskiff-web の同型欠陥の疑い (L-7) は shuttlepub-frontends PR #68 (squash `8a5cd7976efe168c434067ff2cd325caa7cba2f9`、2026-12-23) の実 Kratos 回帰試験で whoami 401・active 0 件を確認して解消済み。SW-F3a-1 の登録時刻検査の誤検知可能性は未解決の観察として残す。
+
+## 実装からの追記 (link-consent-mock-v9-web、shuttlepub-frontends PR #70)
+
+出どころ: MX (`link-consent-mock-v9-web`、issue #69、PR #70 head `99242654b3bae9267151cf65d51ef7b0a65ed5a7`、squash `e8e2bd3c09db09b6d0fad5c56879f0cd19e06661`、host closeout `9efcb5ccfd322e7ca464bb63f4d31583bcbaadcb`)。D121 と契約 E11 は変更しない。
+
+R3 (reviewer run `run-01mahtp7vdr0rkc0mvt6pkw20z`) は上記 head で合格。merge 前の CI 8 checks はすべて pass。実 Kratos E2E は phase 1 が 34 passed、expiry phase 2 が 3 passed、skip 0。受入と検証の詳細は [MX closeout evidence](../../emumet/evidence/2026-12-24-link-consent-mock-v9-web.md) に記録する。
+
+この単位は D121 の switch-ticket 発行・引換と契約 E11 を変更していない。U4 (`link-consent-signing-e2e`) は未完了のままで、signing-api (#131) とフロー C E1 を待つ。signing-api の依存欄は変更しない。
