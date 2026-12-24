@@ -2395,7 +2395,7 @@
     {
       "execution_unit": "link-consent-mock-v9-web",
       "title": "link-consent-mock-v9-web: \u9023\u643A\u540C\u610F\u30D5\u30ED\u30FC A \u306E\u753B\u9762\u30FB\u6587\u8A00\u30FB\u8A66\u9A13\u30FBvisual \u3092\u627F\u8A8D\u6E08\u307F\u30E2\u30C3\u30AF v9 \u78BA\u5B9A\u7248\u306B\u5408\u308F\u305B\u308B (shuttlepub-frontends)",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [],
       "blocked_by": [],
       "clarification_return_path": "intents/emumet/clarifications/open.md",
