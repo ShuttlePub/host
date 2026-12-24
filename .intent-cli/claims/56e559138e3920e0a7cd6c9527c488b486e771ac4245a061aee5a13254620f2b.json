@@ -1,8 +1,0 @@
-{
-  "schema_version": "1",
-  "scope": "execution-unit:admin-not-found-web",
-  "actor": "orchestrator",
-  "team": "emumet-main",
-  "claimed_at": "2026-12-23T16:02:52.6800327+00:00",
-  "base_commit": "4c8c4776ed5314b2d0360d62d2462eb643da08a9"
-}
