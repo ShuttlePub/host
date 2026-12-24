@@ -23,4 +23,4 @@
 
 - closeout commit `9efcb5ccfd322e7ca464bb63f4d31583bcbaadcb`
 - claim release commit `fea0e537f0b066b4d83a2c458f8ba79bf3da51f8`
-- write-back commit と receipt commit は後続の host commit として別記する。
+- write-back commit `1a2f7d7`。orchestrator receipt は `.intent-cli/knowledge-writebacks/link-consent-mock-v9-web/records/orchestrator.json` に記録する。
