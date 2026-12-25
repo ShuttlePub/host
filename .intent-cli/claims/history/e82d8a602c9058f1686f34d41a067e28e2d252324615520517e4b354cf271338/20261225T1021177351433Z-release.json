@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:auth-mailer",
+  "actor": "design",
+  "team": "emumet-main",
+  "recorded_at": "2026-12-25T10:21:17.7351433+00:00",
+  "reason": "PR #143 merged and host closeout recorded",
+  "displaced_holder": "design",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2026-12-25T01:02:51.8296339+00:00",
+  "base_commit": "fbd28ba17f3acac2760654ba3abeb751517d72ce"
+}
