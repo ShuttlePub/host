@@ -510,6 +510,34 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
   (Moderation「未実装」記載、StellarAccount の再解釈)。Emumet issue ではなく
   document リポジトリ側で対応する。
 
+## フロー C の実装結果と残課題 (2026-12-25 記録)
+
+決定は [フロー C の追記 (2026-12-25)](../../shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md) にある。この節は、実装の結果と残課題だけを置く。
+
+### 実装結果
+
+- **E4 認証メールの配信** (Emumet PR #143、issue #142、unit `auth-mailer`): マージ済み。squash `4f7f1383bfc02c16c800c19d6a2af93ba97481c8`。承認は R2 Reviewer run-01map29t608zedzy4frrsskbh3。host の closeout 記録は fbd28ba。
+  - 順序の逸脱: `automation pr-transition --transition approved` をマージの後に実行した。影響はない。
+  - closeout はユーザー本人が実行した。実行審査が自動の closeout を 2 回拒否したため。
+
+### 残課題
+
+- M-a: c=2 で不安定 (U=1)。
+- R の決定: D150 は候補で未採番。Q-R1〜6、10 分、v12、R 要件 3 点 (question-a178b6b8…-0/-1/-2)、M4 (question-48ade593…-0)、U1 = 専用設定 (question-80fa1b8f…-0)。
+- 段 0 の evidence と P1〜P6。
+- E1 の段割当の lane 判断。
+- L-5 案 A。
+- E3 U1: 本番 identity がない。
+- N9 (改訂 1 で撤回した部分を除く)。
+- flaky: `a_worker_that_lost_its_lease_while_signing_does_not_send` が不安定。
+- E4-OBS (lane 判断)。
+- Mastodon の挙動: 即時ローテーションの直後、キャッシュしたアクターを最長約 1 日取り直さず、新鍵署名の配送が 401 になり得る (E1 K2-09)。製品対策は未追加。
+- Post-relay E2E の 401 (`no JWKS key found for kid`) が JWKS の warm-up で直ったかは未確定。
+- Post-relay E2E `leak::case30` が待機の競合で不安定。PR #141 の CI で 1 回失敗し、再実行で成功。見立ては Reviewer run-01map6dkvfyhw19n38b9w89mya。
+- E1 の状態表示: W が足りない準備が残る間は、別の段が進んでも `interrupted(version_missing)` のまま表示する。後続の状態表示の仕様で扱う。
+- reencrypt runner の acquire: W を失った lease 保持者で早期に return し、満了まで待つ可能性。Advisor run-01many991jmsr72w0hejdzfqb9 の指摘。再現は未確認。
+- intent-cli 改善候補: closeout の実行審査で証拠を求められる件。
+
 ## 運用メモ
 
 - 一度に publish するのは先頭 1 件のみ(stack のデフォルト境界)。
