@@ -427,3 +427,4 @@
 {"ts":"2026-12-24T06:18:43.6797851+00:00","execution_unit":"admin-not-found-web","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/shuttlepub-frontends","pr":72}
 {"ts":"2026-12-24T06:20:01.1383342+00:00","execution_unit":"admin-not-found-web","event":"linkage-recovered","by":"intent-cli review closeout-plan","repo":"ShuttlePub/shuttlepub-frontends","pr":72}
 {"ts":"2026-12-25T01:06:28.8222181+00:00","execution_unit":"auth-mailer","event":"queue_seeded_from_packet","by":"automation queue-seed-from-packet (G363)","packet_ref":".intent-cli/issues/auth-mailer/"}
+{"ts":"2026-12-25T01:08:25.1373281+00:00","execution_unit":"auth-mailer","event":"issue-created","by":"issue-publish-flow","linked_issue":"ShuttlePub/Emumet#142","reason":"https://github.com/ShuttlePub/Emumet/issues/142"}

@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-25T01:06:28.7975991+00:00",
+  "updated_at": "2026-12-25T01:08:25.1373281+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2450,6 +2450,11 @@
         "implementation": ".intent-cli/issues/auth-mailer/implementation.md",
         "review_context": ".intent-cli/issues/auth-mailer/review-context.md",
         "yaml": ".intent-cli/issues/auth-mailer/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/Emumet",
+        "number": 142,
+        "url": "https://github.com/ShuttlePub/Emumet/issues/142"
       },
       "worker_role": "builder",
       "review_role": "reviewer",
