@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-24T06:20:01.1122512+00:00",
+  "updated_at": "2026-12-25T01:06:28.7975991+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2434,6 +2434,23 @@
         "url": "https://github.com/ShuttlePub/shuttlepub-frontends/issues/71"
       },
       "linked_pr": "https://github.com/ShuttlePub/shuttlepub-frontends/pull/72",
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "auth-mailer",
+      "title": "auth-mailer: \u8A8D\u8A3C\u30E1\u30FC\u30EB\u306E\u914D\u4FE1 (E4) \u2014 \u5185\u90E8 listener (courier \u306E\u53D7\u3051\u53E3\u30FBpermit)\u30FBoutbox \u3068\u9001\u4FE1 worker\u30FBenqueue_auth_code\u30FBtake_captured_code\u30FB\u6383\u9664\u30FB4 \u7528\u9014\u306E\u30C6\u30F3\u30D7\u30EC\u30FC\u30C8\u3092\u5B9F\u88C5\u3059\u308B",
+      "state": "queued",
+      "dependencies": [],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/auth-mailer/implementation.md",
+        "review_context": ".intent-cli/issues/auth-mailer/review-context.md",
+        "yaml": ".intent-cli/issues/auth-mailer/packet.yaml"
+      },
       "worker_role": "builder",
       "review_role": "reviewer",
       "priority": "high",

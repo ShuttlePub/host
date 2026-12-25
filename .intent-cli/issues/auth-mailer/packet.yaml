@@ -1,0 +1,67 @@
+implementation_issue_packet:
+  issue_title: "auth-mailer: 認証メールの配信 (E4) — 内部 listener (courier の受け口・permit)・outbox と送信 worker・enqueue_auth_code・take_captured_code・掃除・4 用途のテンプレートを実装する"
+  issue_kind: feature
+  source_execution_unit: auth-mailer
+  domain: emumet
+  target_repo: ShuttlePub/Emumet
+  target_path: "kernel/, application/, driver/, server/, migrations/, docs/, .github/workflows/auth-mail.yml"
+  target_part: "フロー C の実装単位 E4 (R-E4)。Kratos からのコード付きメールを受ける内部専用の受け口と、BFF が使う送信許可 (permit) の API、outbox と送信 worker (5 回までの再送・開始期限・fencing)、E6b が呼ぶ enqueue_auth_code と E3 が使う take_captured_code、掃除、4 用途のメール本文 (承認モック C-52 の警告文。コード入力画面のホスト名は専用設定 AUTH_MAIL_SITE_HOST)、公開送信の失敗の Email readiness への記録。ory/・公開 API・openapi.json・依存は変えない。"
+  dependencies: []
+  technical_baseline:
+    - "基準は Emumet origin/main 8a3e4dd55439c0848751bd880ff6f42e1d93b507、host c9073df。子は実装開始時の Emumet main の 40 桁 SHA を PR に記録し、計画が読んだ位置が変わっていないか確かめる。"
+    - "実装順序は E4 → E3 → F2a。この単位は E3 (Kratos の設定・hook・canary の切替) より前で、`ory/**` には触れない。受け口を使い始めるのは E3。"
+    - "E1 (key-lifecycle-k2、PR #141、branch feat/key-lifecycle-k2) が並行している。重なるファイル (server/src/main.rs、server/src/handler.rs、server/src/route/tests.rs の main_starts_the_expected_workers、kernel/src/lib.rs、mod の一覧、docs/container-runtime.md、migration の版) は、計画の「後でマージする側が直す」の規則に従う。E4 の migration は 20261223000001 で、どちらが先にマージしても改番しない。"
+    - "SMTP は既存の REGISTRATION_EMAIL_*・REGISTRATION_SMTP_* を使う。既存の send_code・probe_connection・classify_smtp_failure の結果を変えない。"
+    - "DB を使う試験は DATABASE_URL がないと skip される。必須の DB 試験は専用の workflow (auth-mail.yml) で、4 crate の auth_mail filter と main_starts_the_expected_workers を件数 (passed 1 件以上・ignored 0) まで検査する。"
+    - "計画と審査は run ID と output_ref で追跡し、親が実装 Worker に添付する。本文の Confirmed Constraints は要点で、食い違えば添付の確定制約 (E4-C1〜C17 と R0-01〜R0-26) が正。"
+  intent_references:
+    - "D134 (Kratos public API は BFF 経由でだけ公開する。courier の受け口と permit は内部専用)。"
+    - "D141 (承認モック。メール本文の警告文 C-52 の正本)。"
+    - "R0 共有契約 (permit_id による対応付け、4 用途の 60 秒・15 通/時、600 秒の期限、5 回の再送、24 時間の保持、5 秒の応答期限) と、R 版 5 の E4 の部分のうち R0 で置き換えていない部分。"
+    - "ユーザー決定 U1 (警告文のホスト名は専用設定 AUTH_MAIL_SITE_HOST を必須にし、未設定ならコードのメールを送らない) と、テスト用の値の方針 (E2E・CI のテスト用の値を隠す仕組みは作らない。製品の振る舞いは維持)。"
+  intent_reference_paths:
+    - "intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md"
+    - "intents/emumet/decisions/registration-protection-placement.md"
+    - "intents/emumet/features/registration-readiness-gate/overview.md"
+  acceptance_criteria:
+    - "E4-1 テンプレート: 4 用途 (login・reauth・registration・email_change) の件名と、text・html の本文 (コード・「Emumet (AUTH_MAIL_SITE_HOST) 以外の画面には入力しないでください」・「10 分有効 · 心当たりがなければ無視してください」の 3 要素をこの順で。URL なし) が snapshot と一致する。AUTH_MAIL_SITE_HOST が未設定・不正なら送信の設定がないものとして扱い、lease を取らず attempts を消費せず、期限で abandoned(expired) にする (値はログに出さない)。docs/auth-mail.md に C-52 との照合表がある。"
+    - "E4-2 受け口と permit の境界と 5 秒: courier と permit は内部専用の listener (既定 127.0.0.1:8082) で、別々の secret の Bearer 1 個・接続元 allowlist・8 KiB・厳格な schema を守る。要求受信から 5 秒 (body・pool・lock 待ち・commit まで) で 503 を返し、503 の後の再到達は 204 で行 1・消費 1・DATA 1 回に収束する。TCP proxy・deferred trigger・pool 枯渇・宛先 lock 待ちの実試験を含む。"
+    - "E4-3 用途と期限: template と request_url から用途を導く (refresh=true だけ reauth)。コードの期限は permit 作成から 600 秒 (定数 AUTH_MAIL_CODE_TTL)。enqueue_auth_code は ttl が 600 秒でなければ Err、code は ASCII 数字 6 桁 (先頭 0 可) 以外なら permit も outbox も書かず Err。"
+    - "E4-4 permit の判定と応答: 4 用途と enqueue_auth_code を横断して 60 秒の間隔 (ちょうど 60 秒は許可) と直近 1 時間 15 通を判定し、hourly 優先・遅い方の解除時刻を丸めずに (マイクロ秒までの小数秒の UTC RFC 3339) retry_at で返す。判定時刻は宛先 lock の後の clock_timestamp()。enqueue_auth_code は呼び出し側 (E6b) の transaction の中だけで動き、rollback で何も残らず、transaction でない executor には Err。"
+    - "E4-5 到着・重複・保持・送信: C1-4 の順序 (b〜h) の到着処理、permit 単位の重複排除、b・c の行は permit の枠を占めない、24 時間の保持と終了行の宛先・コードの消去、captured の 1 回だけの取得 (行 lock の後の DB 時刻で期限を判定)、60 秒周期の掃除 (1 transaction 最大 1,000 件・滞留は同周期で片付く)。送信は 5・15・45・135 秒の間隔で最大 5 回、lease 30 秒、全結果に fencing、開始期限 (exp − 10 秒を過ぎたら新しい試行を始めない。lease の取り直しにも適用)。SMTP は DATA への 354 の後に本文を送り、本文の後の 2xx だけを受理とし、3xx や本文後の時間切れ・切断は Unknown。"
+    - "E4-6 ログ: 製品のログに宛先・hash・コード・permit_id・request_url・secret・lease_token・SMTP の応答本文・AUTH_MAIL_SITE_HOST の値を出さない (LogCapture の既存形の試験で維持する)。"
+    - "E4-7 readiness: SMTP との対話を始めた後の公開送信の失敗 (接続拒否・MAIL FROM・AUTH など既存の分類) だけを、fencing が成立した同じ transaction で adapter の観測時刻により Email readiness に記録し、commit の後に同期する。成功・RCPT や DATA 以降の失敗・fencing で負けた結果・NotAttempted・ローカルの構築失敗・captured は記録しない。"
+    - "E4-8 境界: ory/・openapi.json・すべての crate の Cargo.toml と Cargo.lock に差分がない (kernel の port は std::time::Instant で Tokio に依存しない)。公開 router に 2 つの path を載せない。起動順序の試験 main_starts_the_expected_workers は auth_mail::spawn( を含む順序で通る。migration 20261223000001 は他の migration をすべて適用した後でも成功する。既存の registration_protection の試験は変更なしで通る。"
+
+intent_placement:
+  primary_intent: intents/emumet/features/registration-readiness-gate/overview.md
+  supporting_intents:
+    - intents/emumet/decisions/registration-protection-placement.md
+  new_intent_needed: false
+  placement_rationale: "登録保護の readiness (Email) を公開送信の失敗から更新する範囲と、認証メールの配信基盤は、registration-readiness-gate の延長にある。メール配信の契約そのものは Emumet の docs/auth-mail.md を正本にする。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: true
+    target_paths:
+      - docs/auth-mail.md
+      - docs/container-runtime.md
+    summary: "docs/auth-mail.md を新設する (内部 API の契約、設定、承認モック C-52 との照合表)。docs/container-runtime.md に環境変数の行を足す。"
+closeout_learning:
+  expected: "E3・A・E6b・R-F が参照する内部契約 (permit と courier の API、enqueue_auth_code、take_captured_code、AUTH_MAIL_SITE_HOST) の実装結果と、E1 とのマージ順で直した箇所を記録する。"
+  write_back_required: false
+  write_back_targets: []
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []
