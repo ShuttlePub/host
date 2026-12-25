@@ -1,0 +1,8 @@
+{
+  "schema_version": "1",
+  "scope": "execution-unit:auth-renewal-kratos",
+  "actor": "design",
+  "team": "emumet-main",
+  "claimed_at": "2026-12-25T15:22:09.3572608+00:00",
+  "base_commit": "c9e95f2514361e48f82e223d8477889abc84b14a"
+}
