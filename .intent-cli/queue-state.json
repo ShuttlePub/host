@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-25T15:27:21.0956155+00:00",
+  "updated_at": "2026-12-25T15:28:31.9608093+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2472,6 +2472,11 @@
         "implementation": ".intent-cli/issues/auth-renewal-kratos/implementation.md",
         "review_context": ".intent-cli/issues/auth-renewal-kratos/review-context.md",
         "yaml": ".intent-cli/issues/auth-renewal-kratos/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/Emumet",
+        "number": 144,
+        "url": "https://github.com/ShuttlePub/Emumet/issues/144"
       },
       "worker_role": "builder",
       "review_role": "reviewer",

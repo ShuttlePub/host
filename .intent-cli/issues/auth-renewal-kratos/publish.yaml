@@ -1,0 +1,7 @@
+execution_unit: auth-renewal-kratos
+publish_status: issue-created
+packet_path: "/home/turtton/Documents/ShuttlePub/host/.intent-cli/issues/auth-renewal-kratos"
+issue_body_path: "/home/turtton/Documents/ShuttlePub/host/.intent-cli/issues/auth-renewal-kratos/github-body.md"
+created_issue_number: 144
+created_issue_url: "https://github.com/ShuttlePub/Emumet/issues/144"
+published_label_name: null
