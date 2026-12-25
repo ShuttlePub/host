@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:key-lifecycle-k2",
+  "actor": "design",
+  "team": "emumet-main",
+  "recorded_at": "2026-12-25T15:12:48.4129196+00:00",
+  "reason": "PR #141 squash merged and host closeout recorded.",
+  "displaced_holder": "design",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2026-11-29T15:39:18.9858063+00:00",
+  "base_commit": "594fe1bec6640f51696a6f42a488ad66ea79a2e5"
+}
