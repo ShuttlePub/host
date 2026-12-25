@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-25T10:14:15.9998582+00:00",
+  "updated_at": "2026-12-25T15:03:09.5017637+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2141,7 +2141,7 @@
     {
       "execution_unit": "key-lifecycle-k2",
       "title": "key-lifecycle-k2: \u9375\u30A8\u30F3\u30B8\u30F3\u30FB\u904B\u7528 (E1) \u2014 Profile\u30FBinstance \u9375\u306E\u72B6\u614B\u30FB\u30ED\u30FC\u30C6\u30FC\u30B7\u30E7\u30F3\u30FB\u518D\u6697\u53F7\u5316\u3068\u5FA9\u65E7\u30FB\u7F72\u540D\u7D4C\u8DEF\u30FB\u5B9F\u8A3C\u3068\u8A08\u6E2C\u3092\u5B9F\u88C5\u3059\u308B",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [],
       "blocked_by": [],
       "clarification_return_path": "intents/emumet/clarifications/open.md",
