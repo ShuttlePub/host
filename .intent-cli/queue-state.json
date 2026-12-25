@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-25T15:03:09.5017637+00:00",
+  "updated_at": "2026-12-25T15:27:21.0956155+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2455,6 +2455,23 @@
         "repo": "ShuttlePub/Emumet",
         "number": 142,
         "url": "https://github.com/ShuttlePub/Emumet/issues/142"
+      },
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "auth-renewal-kratos",
+      "title": "auth-renewal-kratos: Kratos \u3092\u30E1\u30FC\u30EB\u306E\u30B3\u30FC\u30C9\u3068 passkey \u3078\u5207\u308A\u66FF\u3048\u308B (E3) \u2014 \u8A2D\u5B9A\u3068 render\u30FBcourier \u306E\u63A5\u7D9A\u30FBhook v2\u30FBcanary \u306E\u30B3\u30FC\u30C9\u7D4C\u8DEF\u30FB\u65E7 email-challenges \u306E\u524A\u9664\u30FBE2E \u306E\u5B9F\u884C\u74B0\u5883\u3068\u7D50\u679C\u306E\u96C6\u8A08\u3092\u5B9F\u88C5\u3059\u308B",
+      "state": "queued",
+      "dependencies": [],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/auth-renewal-kratos/implementation.md",
+        "review_context": ".intent-cli/issues/auth-renewal-kratos/review-context.md",
+        "yaml": ".intent-cli/issues/auth-renewal-kratos/packet.yaml"
       },
       "worker_role": "builder",
       "review_role": "reviewer",

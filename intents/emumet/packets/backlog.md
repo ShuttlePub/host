@@ -537,6 +537,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 - E1 の状態表示: W が足りない準備が残る間は、別の段が進んでも `interrupted(version_missing)` のまま表示する。後続の状態表示の仕様で扱う。
 - reencrypt runner の acquire: W を失った lease 保持者で早期に return し、満了まで待つ可能性。Advisor run-01many991jmsr72w0hejdzfqb9 の指摘。再現は未確認。
 - intent-cli 改善候補: closeout の実行審査で証拠を求められる件。
+- テスト用の TRUNCATE 一覧 (Emumet `server/src/route/test_mode.rs:104`、`server/tests/support/db.rs:21`) に、E4 の `auth_mail_outbox`・`auth_mail_permits` と、E1 の鍵の表 (`master_key_*`、`key_operations` など) が入っていない。test-mode の reset 後に行が残る。本番には影響しない。出どころ: PR #141 の取り込み確認 Reviewer run-01mapq2rd78hhdz3xmvj3rqnzb (任意の指摘)。
 
 ## 運用メモ
 

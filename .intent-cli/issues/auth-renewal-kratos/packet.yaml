@@ -1,0 +1,72 @@
+implementation_issue_packet:
+  issue_title: "auth-renewal-kratos: Kratos をメールのコードと passkey へ切り替える (E3) — 設定と render・courier の接続・hook v2・canary のコード経路・旧 email-challenges の削除・E2E の実行環境と結果の集計を実装する"
+  issue_kind: feature
+  source_execution_unit: auth-renewal-kratos
+  domain: emumet
+  target_repo: ShuttlePub/Emumet
+  target_path: "ory/kratos/, tools/, server/, application/, kernel/, driver/, migrations/, e2e/, compose.yml, docs/, .github/workflows/e2e.yml, openapi.json, Cargo.lock, CLAUDE.md"
+  target_part: "フロー C の実装単位 E3 (R-E3)。製品の Kratos 設定を password から code・passkey へ一括で切り替え、render 契約と courier.jsonnet (E4 の受け口へ向ける)、登録の hook v2、canary のコード経路と証拠の世代、旧 email-challenges の削除、registration-enforcement・post-relay・dev・AP の試験の stack の移行、suite ごとの実行確認と結果の集計、配備要件の文書。E4 のコードは可視性以外変えない。BFF・frontends・UI・上限の数値は変えない。"
+  dependencies: []
+  technical_baseline:
+    - "観測基準は Emumet origin/main 83bb4781f16f2e89f799d7ebc9cd81af322ae96c (E4 4f7f138 と E1 83bb478 はマージ済み)、host 4909eab。計画の基準は 8a3e4dd なので、行番号と件数は開始時の main で取り直し、40 桁 SHA を PR に記録する。"
+    - "実装順序は E4 → E3 → F2a。E4 の内部契約の正本は Emumet の docs/auth-mail.md。S0 で照合し、文書との食い違いは着手前に lane へ戻す。permit の判定が login・reauth で gate を refresh しないことが成り立たなければ先へ進まない。"
+    - "計画の後に E1 が E2E を増やした (AP の e2e_ap_key_rotation、post-relay の非公開実行の key_conformance case)。承認済みの計画の期待集合にないので、runner の置き換えの前に扱いを lane に確認する。key-lifecycle.yml の job を壊さない。"
+    - "CI 最適化とテストポリシーの lane (lane-run-01mapjq9mxyrrmnev87w76arqd) と .github/workflows・E2E の runner・試験ファイルが重なる可能性がある。順序は lead が調整する。workflow を変える段に入る前に lane (親) へもう一度知らせる。"
+    - "本番の identity はない (未リリース)。password の identity の移行は作らない。"
+    - "Worker は flowc- で始まる scratch project だけを使う。AP・dev は起動せず、TOTP の secret に触れない。合否の証拠は最後の commit の CI。"
+    - "計画と審査は run ID と output_ref で追跡し、親が実装 Worker に添付する。本文の Confirmed Constraints は要点で、食い違えば添付の確定制約 (E3-C1〜C16。C6 は欠番) と R0-01〜R0-26 が正。"
+  intent_references:
+    - "D127 (パスワードを廃止し、新規登録とログインは passkey かメールの一時コード)。"
+    - "D133・D134・D146 (passkey の UV は BFF が強制、Kratos public は BFF 経由だけ、直接の passkey 登録の拒否を CI で確かめ本番の Kratos 設定はリポジトリのものを使う)。"
+    - "D147 (メールのコードでの登録にも Turnstile をつなぐ)。"
+    - "R0 共有契約と R-E3 改訂 7。ユーザー方針 (E2E・CI の試験用の一時値は秘密として扱わない)。"
+  intent_reference_paths:
+    - "intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md"
+    - "intents/emumet/decisions/registration-protection-placement.md"
+    - "intents/emumet/features/registration-readiness-gate/overview.md"
+  acceptance_criteria:
+    - "E3-0・E3-1: render した製品設定で kratos・kratos-courier が起動し login・registration の flow を作れる。render 契約 (a)〜(g) をどれか 1 つ壊すと ValueError、出力は 0600 で secret を出さず、courier の secret・URL の不正を拒否する。code の lifespan は 600 秒。"
+    - "E3-2a: hook v2 は method=passkey・email_verified=false・email_proof 付き・旧形式を 403 にし canary は受領を記録して 403。BFF 役の permit つきの登録は identity 1、permit なし・gate 閉鎖は identity 0 と DATA 0。版 5 RC-D の拒否の経路、コードの試行上限と期限 (V4・V5、flow の期限) が本文どおり。"
+    - "E3-2b・E3-2c: courier の再配送は permit_id ごとに行 1・消費 1 に収束し (続けて 503 なら abandoned)、D15 の状態表 1〜11 と q08(a)(b)(c)、送信後の設定変更・閉鎖・未検証 generation の扱いが本文どおり。"
+    - "E3-3: canary の code の 8 経路が周期 20 秒の内に成功し identity を残さない。hook を外すと Stopped になり手動の再開まで戻らない。旧い世代の証拠を current としない。失敗は他の経路を待たずに永続化し、後の成功が上書きしない。"
+    - "E3-4・E3-5・E3-8: recovery・verification の flow の作成と password の login・registration が拒否される。旧 email-challenges の 2 path は 404、openapi.json と 2 表と 3 環境変数の参照がなくなる。check_no_kratos_password.py が通る。"
+    - "E3-6・E3-10: 各 suite の要約行が scope=full で passed = 期待集合の件数、failed・not_run・unexpected 0。runner は 0 件・欠け・余り・重複・ignored・矛盾する集計・複数の集計・異常終了・時間切れを成功にせず、--only は partial。Kratos の再作成で DB が保たれる。"
+    - "E3-7: 認証 helper の pub fn の名前と引数を保ち (消すのは PASSWORD だけ)、mail_code は別の宛先・控えより前のメールを選ばず曖昧なコードを拒否する。"
+    - "E3-9: readiness・enforcement・preparation・container-runtime・auth-mail の文書と README・RESULTS.md が本文どおりで、D134 は外部への公開と内部の通信を分ける。"
+    - "E3-11: compose の静的検査 (L5-E1〜E7、公開 port、名前のない volume なし)、mailpit への配送、canary の隔離 (見張りの接続 0、case30 の終わりに隔離 DB の canary 行 0)、case30 がコードを含む 4 つの検査対象を減らさず照合する。"
+
+intent_placement:
+  primary_intent: intents/emumet/features/registration-readiness-gate/overview.md
+  supporting_intents:
+    - intents/emumet/decisions/registration-protection-placement.md
+  new_intent_needed: false
+  placement_rationale: "登録の hook・canary・gate の証拠の扱いは registration-readiness-gate の延長にある。認証方式の切替の決定は shuttlepub domain の D127 ほかに記録済み。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: true
+    target_paths:
+      - docs/registration-protection-readiness.md
+      - docs/registration-enforcement.md
+      - docs/registration-enforcement-preparation.md
+      - docs/container-runtime.md
+      - docs/auth-mail.md
+    summary: "認証方式の切替、render の新しい引数、配備の順序と公開経路 (D134・D146)、試験の stack を反映する。e2e の README・RESULTS.md と CLAUDE.md も直す。"
+closeout_learning:
+  expected: "F2a・単位 A が参照する接点 (Kratos の設定、courier、hook v2、L5-E1〜E7) の実装結果、E1 で増えた E2E の扱いの決着、実測した X の結果 (V2・V6・P3、CI の所要時間) を記録する。"
+  write_back_required: false
+  write_back_targets: []
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []
