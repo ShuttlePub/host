@@ -24,7 +24,7 @@ The E5 acceptance contract is not yet implemented in Emumet: there is no single 
 
 Repository: `ShuttlePub/Emumet`
 
-- Target paths: `kernel/src/auth_assurance.rs`, `application/src/service/auth_assurance.rs`, `driver/src/kratos_admin.rs`, `driver/src/kratos.rs`, `server/src/route/auth_assurance.rs`, `server/src/auth_assurance_guard.rs`, `server/src/route/oauth2/login.rs`, `server/src/auth_mail/registration_sources.rs`, `server/src/auth_mail/registration_notices.rs`, migrations, `server/src/{root_router,handler,main}.rs`, `openapi.rs`, `openapi.json`, `server/tests/e2e_post_relay/`, `server/src/route/oauth2/login.rs` tests, `server/src/ory_tests.rs`, `server/src/kratos_e2e.rs`, `server/e2e/expected-tests.json`, `docs/auth-assurance.md`, `docs/auth-mail.md`
+- Target paths: `kernel/src/auth_assurance.rs`, `application/src/service/auth_assurance.rs`, `driver/src/kratos_admin.rs`, `driver/src/kratos.rs`, `server/src/route/auth_assurance.rs`, `server/src/auth_assurance_guard.rs`, `server/src/route/oauth2/login.rs`, `server/src/auth_mail/registration_sources.rs`, `server/src/auth_mail/registration_notices.rs`, migrations, `server/src/{root_router,handler,main}.rs`, `openapi.rs`, `openapi.json`, `server/tests/e2e_post_relay/`, `server/src/ory_tests.rs`, `server/src/registration_guard/kratos_e2e.rs`, `server/e2e/expected-tests.json`, `docs/auth-assurance.md`, `docs/auth-mail.md`
 
 Target part: Emumet's E5 authentication assurance, registration-source accounting, and registered-identity C-68 notice path only.
 

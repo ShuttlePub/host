@@ -4,7 +4,7 @@ implementation_issue_packet:
   source_execution_unit: auth-renewal-evaluation
   domain: emumet
   target_repo: ShuttlePub/Emumet
-  target_path: "kernel/src/auth_assurance.rs, application/src/service/auth_assurance.rs, driver/src/kratos_admin.rs, driver/src/kratos.rs, server/src/route/auth_assurance.rs, server/src/auth_assurance_guard.rs, server/src/route/oauth2/login.rs, server/src/auth_mail/registration_sources.rs, server/src/auth_mail/registration_notices.rs, migrations/, docs/auth-assurance.md, docs/auth-mail.md, server/tests/e2e_post_relay/, server/tests/kratos_e2e.rs, server/e2e/expected-tests.json"
+  target_path: "kernel/src/auth_assurance.rs, application/src/service/auth_assurance.rs, driver/src/kratos_admin.rs, driver/src/kratos.rs, server/src/route/auth_assurance.rs, server/src/auth_assurance_guard.rs, server/src/route/oauth2/login.rs, server/src/auth_mail/registration_sources.rs, server/src/auth_mail/registration_notices.rs, migrations/, docs/auth-assurance.md, docs/auth-mail.md, server/tests/e2e_post_relay/, server/src/registration_guard/kratos_e2e.rs, server/e2e/expected-tests.json"
   target_part: "フローC単位AのEmumet実装段E5。評価関数・Kratos admin driver・assurance 2経路・guard・OAuth同意⑤・送信元の数え・登録済み宛先のC-68 outboxを実装する。BFF・UIは含めない。"
   dependencies:
     - "段Pのhost evidence: intents/emumet/evidence/2026-12-29-auth-probe/ (host commit 7f2f956)"
