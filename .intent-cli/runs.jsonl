@@ -438,3 +438,5 @@
 {"ts":"2026-12-28T06:01:33.625432+00:00","execution_unit":"key-ci-log-redaction","event":"issue-created","by":"issue-publish-flow","linked_issue":"ShuttlePub/Emumet#147","reason":"https://github.com/ShuttlePub/Emumet/issues/147"}
 {"ts":"2026-12-28T08:40:30.1646478+00:00","execution_unit":"key-ci-log-redaction","event":"pr-merged","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":146}
 {"ts":"2026-12-28T08:40:30.1646478+00:00","execution_unit":"key-ci-log-redaction","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":146}
+{"ts":"2026-12-28T15:02:32.3124953+00:00","execution_unit":"auth-renewal-kratos","event":"pr-merged","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":148}
+{"ts":"2026-12-28T15:02:32.3124953+00:00","execution_unit":"auth-renewal-kratos","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":148}
