@@ -1,0 +1,69 @@
+implementation_issue_packet:
+  issue_title: "auth-renewal-evaluation: フローC単位A E5 認証評価・assurance API・登録済み案内"
+  issue_kind: feature
+  source_execution_unit: auth-renewal-evaluation
+  domain: emumet
+  target_repo: ShuttlePub/Emumet
+  target_path: "kernel/src/auth_assurance.rs, application/src/service/auth_assurance.rs, driver/src/kratos_admin.rs, driver/src/kratos.rs, server/src/route/auth_assurance.rs, server/src/auth_assurance_guard.rs, server/src/route/oauth2/login.rs, server/src/auth_mail/registration_sources.rs, server/src/auth_mail/registration_notices.rs, migrations/, docs/auth-assurance.md, docs/auth-mail.md, server/tests/e2e_post_relay/, server/tests/kratos_e2e.rs, server/e2e/expected-tests.json"
+  target_part: "フローC単位AのEmumet実装段E5。評価関数・Kratos admin driver・assurance 2経路・guard・OAuth同意⑤・送信元の数え・登録済み宛先のC-68 outboxを実装する。BFF・UIは含めない。"
+  dependencies:
+    - "段Pのhost evidence: intents/emumet/evidence/2026-12-29-auth-probe/ (host commit 7f2f956)"
+    - "E4 Auth Mailer: ShuttlePub/Emumet#143 (マージ済み)"
+    - "E3 auth-renewal-kratos: ShuttlePub/Emumet#144 (マージ済み)"
+  technical_baseline:
+    - "設計正本はフローC単位A 詳細計画版6（run-01many999vhc0kshfb14bv6wjw#1152.1、同thread lane-thread-run-01many2mr10w8dnjvy00nk4t2b）。E5の順序は「評価関数・port・driver → 2経路・guard・⑤・openapi → 送信元 → C-68 → X-A3・T5・post-relay・docs」。"
+    - "段P (host commit 7f2f956) は5項目合格。whoami の `authentication_methods` はセッションの認証履歴、credential 種別は admin API から取得する。code の refresh 後も `aal2` が残るため、履歴を評価する。"
+    - "E5の担当はEmumet。評価関数、2経路、guard、⑤、送信元の数え、登録済みの照会とC-68を持つ。手続き状態、cookie、表示は持たない。"
+  intent_references:
+    - "D125: /admin の入り方。D127: パスワード廃止、メールコード/passkey。D128・D137: 2段目・assurance の判定場所。D143・D144: authenticated_at を正本とする本人確認と入場の区別。"
+    - "フローC単位A 詳細計画版6 §2.5〜2.8、§2.13、§3 E5、§4 E5、§6.1 (run-01many999vhc0kshfb14bv6wjw#1152.1)。"
+    - "審査確定制約 A-C1〜3、A-C8、A-C14〜19、A-C21 (run-01map6kcws1d9hz2xvjrnhng6f#92.6)。"
+  intent_reference_paths:
+    - "intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md"
+    - "intents/emumet/evidence/2026-12-29-auth-probe/README.md"
+  acceptance_criteria:
+    - "EA-1: whoami fixture をX-P1の観測に合わせ、§6.1(a)〜(o)の履歴・境界・admin_entry・一般ユーザーの結果を満たす。"
+    - "EA-2: 計画版2から変更なし。既存の受入を弱めず維持する。"
+    - "EA-3: JWTなしの⑤がcodeだけをrejectし、aal2の後はacceptする。whoami失敗はlogin_required、skipは現状維持。"
+    - "EA-4: 計画版2から変更なし。既存の受入を弱めず維持する。"
+    - "EA-5・EA-7: 登録元APIの排他・1時間20件の境界と、openapi.jsonの2経路・schemaが計画どおり。"
+    - "EA-6: 計画版2から変更なし。既存の受入を弱めず維持する。"
+    - "EA-8: post-relay stack でリカバリーコードだけのidentityがコードで入ると⑤がsecond_step_requiredでrejectし、aal2後はacceptする。"
+    - "EA-9: registration-notices の登録済み/未登録/permit境界/期限/認証/案内文/ログを計画どおり検証する。"
+    - "既存のoauth2/login.rs成功対照をX-P1の有効な履歴とcredential応答に移行し、redirectと拒否対照を維持する。"
+
+# G461: optional packet-time intent-maintenance metadata. OPTIONAL and
+# backward-compatible — packets that omit this whole block stay valid.
+# Fill it in or explicitly decline each part while the design context is
+# fresh; `improve` (G456 / G460) is the later safety net, not a substitute.
+intent_placement:
+  primary_intent: intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md
+  supporting_intents: []
+  new_intent_needed: false
+  placement_rationale: "フローCの認証判定・/admin入場・本人確認の確定決定をEmumet E5へ実装する。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: true
+    target_paths:
+      - docs/auth-assurance.md
+      - docs/auth-mail.md
+    summary: "E5のassurance API・認証評価・登録済み宛先C-68とE4接点を文書化する。"
+closeout_learning:
+  expected: "E5の受入結果・X-A3/T5/post-relayの結果と実装上の差分を記録する。"
+  write_back_required: false
+  write_back_targets: []
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []

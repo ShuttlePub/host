@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-28T15:02:32.3219448+00:00",
+  "updated_at": "2026-12-28T23:33:43.9195696+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2499,6 +2499,27 @@
         "repo": "ShuttlePub/Emumet",
         "number": 147,
         "url": "https://github.com/ShuttlePub/Emumet/issues/147"
+      },
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "auth-renewal-evaluation",
+      "title": "auth-renewal-evaluation: \u30D5\u30ED\u30FCC\u5358\u4F4DA E5 \u8A8D\u8A3C\u8A55\u4FA1\u30FBassurance API\u30FB\u767B\u9332\u6E08\u307F\u6848\u5185",
+      "state": "queued",
+      "dependencies": [
+        "\u6BB5P\u306Ehost evidence: intents/emumet/evidence/2026-12-29-auth-probe/ (host commit 7f2f956)",
+        "E4 Auth Mailer: ShuttlePub/Emumet#143 (\u30DE\u30FC\u30B8\u6E08\u307F)",
+        "E3 auth-renewal-kratos: ShuttlePub/Emumet#144 (\u30DE\u30FC\u30B8\u6E08\u307F)"
+      ],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/auth-renewal-evaluation/implementation.md",
+        "review_context": ".intent-cli/issues/auth-renewal-evaluation/review-context.md",
+        "yaml": ".intent-cli/issues/auth-renewal-evaluation/packet.yaml"
       },
       "worker_role": "builder",
       "review_role": "reviewer",
