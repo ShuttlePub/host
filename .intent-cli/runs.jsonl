@@ -441,3 +441,4 @@
 {"ts":"2026-12-28T15:02:32.3124953+00:00","execution_unit":"auth-renewal-kratos","event":"pr-merged","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":148}
 {"ts":"2026-12-28T15:02:32.3124953+00:00","execution_unit":"auth-renewal-kratos","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":148}
 {"ts":"2026-12-28T23:33:43.9466643+00:00","execution_unit":"auth-renewal-evaluation","event":"queue_seeded_from_packet","by":"automation queue-seed-from-packet (G363)","packet_ref":".intent-cli/issues/auth-renewal-evaluation/"}
+{"ts":"2026-12-28T23:35:43.1759938+00:00","execution_unit":"auth-renewal-evaluation","event":"issue-created","by":"issue-publish-flow","linked_issue":"ShuttlePub/Emumet#151","reason":"https://github.com/ShuttlePub/Emumet/issues/151"}

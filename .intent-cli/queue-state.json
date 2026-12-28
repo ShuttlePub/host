@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-28T23:33:43.9195696+00:00",
+  "updated_at": "2026-12-28T23:35:43.1759938+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2520,6 +2520,11 @@
         "implementation": ".intent-cli/issues/auth-renewal-evaluation/implementation.md",
         "review_context": ".intent-cli/issues/auth-renewal-evaluation/review-context.md",
         "yaml": ".intent-cli/issues/auth-renewal-evaluation/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/Emumet",
+        "number": 151,
+        "url": "https://github.com/ShuttlePub/Emumet/issues/151"
       },
       "worker_role": "builder",
       "review_role": "reviewer",

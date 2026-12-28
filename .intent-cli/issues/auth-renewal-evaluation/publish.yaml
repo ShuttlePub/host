@@ -1,0 +1,7 @@
+execution_unit: auth-renewal-evaluation
+publish_status: issue-created
+packet_path: "/home/turtton/Documents/ShuttlePub/host/.intent-cli/issues/auth-renewal-evaluation"
+issue_body_path: "/home/turtton/Documents/ShuttlePub/host/.intent-cli/issues/auth-renewal-evaluation/github-body.md"
+created_issue_number: 151
+created_issue_url: "https://github.com/ShuttlePub/Emumet/issues/151"
+published_label_name: null
