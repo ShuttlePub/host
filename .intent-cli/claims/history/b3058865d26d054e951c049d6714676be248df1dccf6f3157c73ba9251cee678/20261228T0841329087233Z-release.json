@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:key-ci-log-redaction",
+  "actor": "design",
+  "team": "emumet-main",
+  "recorded_at": "2026-12-28T08:41:32.9087233+00:00",
+  "reason": "PR #146 merged; host closeout for issue #147 recorded",
+  "displaced_holder": "design",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2026-12-28T05:53:01.2246631+00:00",
+  "base_commit": "1e5936732ce4a475c255f4e0efdb2557da426549"
+}
