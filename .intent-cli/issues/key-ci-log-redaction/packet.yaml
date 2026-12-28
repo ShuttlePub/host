@@ -1,0 +1,54 @@
+implementation_issue_packet:
+  issue_title: "key-ci-log-redaction: Key lifecycle CI の試験出力公開を塞ぐ"
+  issue_kind: feature
+  source_execution_unit: key-ci-log-redaction
+  domain: emumet
+  target_repo: ShuttlePub/Emumet
+  target_path: ".github/workflows/key-lifecycle.yml, server/tests/key_ops_multiprocess.rs"
+  target_part: "Key lifecycle の非公開 CI job で試験の生ログが公開される2経路を塞ぐ。"
+  dependencies: []
+  technical_baseline:
+    - "対象コードの基準は Emumet main 83bb4781f16f2e89f799d7ebc9cd81af322ae96c。"
+    - "背景は intents/emumet/packets/backlog.md:541-545 (host commit d3e76b5) と調査 run-01maxjfadbm38h8ntqd4shmvm8。"
+    - "CI 最適化 lane が Key lifecycle の所要時間を計測するため、PR を開く・マージする時期は lead と調整する。"
+  intent_references: []
+  intent_reference_paths:
+    - "intents/emumet/packets/backlog.md"
+  acceptance_criteria:
+    - "Key conformance 5b が失敗しても result.log の内容は公開ログに出ず、failed_check と集計の公開は残る。"
+    - "server/tests/key_ops_multiprocess.rs の失敗メッセージに試験サーバーのログ全文が含まれず、固定の分類と HTTP status などに限られる。"
+    - "server/tests/key_ops_required.txt の required 試験一覧と件数は変わらず、CI が成功する。"
+
+# G461: optional packet-time intent-maintenance metadata. OPTIONAL and
+# backward-compatible — packets that omit this whole block stay valid.
+# Fill it in or explicitly decline each part while the design context is
+# fresh; `improve` (G456 / G460) is the later safety net, not a substitute.
+intent_placement:
+  primary_intent: ""
+  supporting_intents: []
+  new_intent_needed: false
+  placement_rationale: "既存 backlog の CI ログ漏えい経路の限定修正であり、製品意図の追加・変更は行わない。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: false
+    target_paths: []
+    summary: ""
+closeout_learning:
+  expected: "受入条件の確認結果と CI 成功を記録する。"
+  write_back_required: false
+  write_back_targets: []
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []

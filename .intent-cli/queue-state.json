@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-25T15:28:31.9608093+00:00",
+  "updated_at": "2026-12-28T05:58:11.0925404+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2477,6 +2477,23 @@
         "repo": "ShuttlePub/Emumet",
         "number": 144,
         "url": "https://github.com/ShuttlePub/Emumet/issues/144"
+      },
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "key-ci-log-redaction",
+      "title": "key-ci-log-redaction: Key lifecycle CI \u306E\u8A66\u9A13\u51FA\u529B\u516C\u958B\u3092\u585E\u3050",
+      "state": "queued",
+      "dependencies": [],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/key-ci-log-redaction/implementation.md",
+        "review_context": ".intent-cli/issues/key-ci-log-redaction/review-context.md",
+        "yaml": ".intent-cli/issues/key-ci-log-redaction/packet.yaml"
       },
       "worker_role": "builder",
       "review_role": "reviewer",
