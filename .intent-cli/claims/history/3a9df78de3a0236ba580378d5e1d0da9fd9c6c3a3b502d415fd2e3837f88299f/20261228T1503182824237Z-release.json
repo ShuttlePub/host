@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:auth-renewal-kratos",
+  "actor": "design",
+  "team": "emumet-main",
+  "recorded_at": "2026-12-28T15:03:18.2824237+00:00",
+  "reason": "PR #148 squash-merged as 43bb2e478c53d1eee3a7fd95df6d4612dfcf171b; host closeout recorded for issue #144.",
+  "displaced_holder": "design",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2026-12-25T15:22:09.3572608+00:00",
+  "base_commit": "7303555948e1e11150960eb55ba303f0200a4ee6"
+}
