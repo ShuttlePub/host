@@ -1,0 +1,259 @@
+GET /admin/health/ready 200 Set-Cookie {}
+ state None error None messages [] session False
+begin login  with session: False
+GET /self-service/login/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state choose_method error None messages [] session False
+send unregistered
+POST /self-service/login 400 Set-Cookie {}
+ state choose_method error None messages [4000035] session False
+ csrf cookie reissued: False changed: False body token: changed
+begin registration  with session: False
+GET /self-service/registration/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state choose_method error None messages [] session False
+send
+POST /self-service/registration 400 Set-Cookie {}
+ state sent_email error None messages [1040005] session False
+ csrf cookie reissued: False changed: False body token: changed
+GET /self-service/registration/flows 200 Set-Cookie {}
+ state sent_email error None messages [1040005] session False
+wrong
+POST /self-service/registration 400 Set-Cookie {}
+ state sent_email error None messages [4040003] session False
+ csrf cookie reissued: False changed: False body token: changed
+correct, original csrf
+POST /self-service/registration 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}, 'ory_kratos_session': {'expires': 'Tue, 29 Dec 2026 17:01:10 GMT', 'path': '/', 'max-age': '86399', 'httponly': True, 'samesite': 'Lax'}}
+ state None error None messages [] session True
+ csrf cookie reissued: True changed: True body token: absent
+used, original csrf
+POST /self-service/registration 400 Set-Cookie {}
+ state passed_challenge error None messages [4010003] session False
+ csrf cookie reissued: False changed: False body token: changed
+begin login  with session: False
+GET /self-service/login/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state choose_method error None messages [] session False
+send
+POST /self-service/login 400 Set-Cookie {}
+ state sent_email error None messages [1010014] session False
+ csrf cookie reissued: False changed: False body token: changed
+GET /self-service/login/flows 200 Set-Cookie {}
+ state sent_email error None messages [1010014] session False
+wrong
+POST /self-service/login 400 Set-Cookie {}
+ state sent_email error None messages [4010008] session False
+ csrf cookie reissued: False changed: False body token: changed
+correct, original csrf
+POST /self-service/login 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}, 'ory_kratos_session': {'expires': 'Tue, 29 Dec 2026 17:01:11 GMT', 'path': '/', 'max-age': '86399', 'httponly': True, 'samesite': 'Lax'}}
+ state None error None messages [] session True
+ csrf cookie reissued: True changed: True body token: absent
+used, original csrf
+POST /self-service/login 400 Set-Cookie {}
+ state passed_challenge error None messages [4010002] session False
+ csrf cookie reissued: False changed: False body token: changed
+begin login ?refresh=true with session: True
+GET /self-service/login/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state choose_method error None messages [1010003] session False
+send
+POST /self-service/login 400 Set-Cookie {}
+ state sent_email error None messages [1010014] session False
+ csrf cookie reissued: False changed: False body token: changed
+GET /self-service/login/flows 200 Set-Cookie {}
+ state sent_email error None messages [1010014] session False
+wrong
+POST /self-service/login 400 Set-Cookie {}
+ state sent_email error None messages [4010008] session False
+ csrf cookie reissued: False changed: False body token: changed
+correct, original csrf
+POST /self-service/login 200 Set-Cookie {'ory_kratos_session': {'expires': 'Tue, 29 Dec 2026 17:01:12 GMT', 'path': '/', 'max-age': '86399', 'httponly': True, 'samesite': 'Lax'}}
+ state None error None messages [] session True
+ csrf cookie reissued: False changed: False body token: absent
+used, original csrf
+POST /self-service/login 400 Set-Cookie {}
+ state passed_challenge error None messages [4010002] session False
+ csrf cookie reissued: False changed: False body token: changed
+GET /admin/identities 200 Set-Cookie {}
+ credentials_identifier count 1 same identity: True
+begin settings  with session: True
+GET /self-service/settings/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state show_form error None messages [] session False
+abandon settings before passkey submit
+GET /admin/identities 200 Set-Cookie {}
+ credentials_identifier count 1 same identity: True
+GET /admin/identities 200 Set-Cookie {}
+ credentials_identifier count 0 same identity: False
+begin registration  with session: False
+GET /self-service/registration/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state choose_method error None messages [] session False
+send
+POST /self-service/registration 400 Set-Cookie {}
+ state sent_email error None messages [1040005] session False
+ csrf cookie reissued: False changed: False body token: changed
+GET /self-service/registration/flows 200 Set-Cookie {}
+ state sent_email error None messages [1040005] session False
+begin registration  with session: False
+GET /self-service/registration/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state choose_method error None messages [] session False
+send
+POST /self-service/registration 400 Set-Cookie {}
+ state sent_email error None messages [1040005] session False
+ csrf cookie reissued: False changed: False body token: changed
+GET /self-service/registration/flows 200 Set-Cookie {}
+ state sent_email error None messages [1040005] session False
+POST /self-service/registration 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}, 'ory_kratos_session': {'expires': 'Tue, 29 Dec 2026 17:01:14 GMT', 'path': '/', 'max-age': '86399', 'httponly': True, 'samesite': 'Lax'}}
+ state None error None messages [] session True
+ csrf cookie reissued: True changed: True body token: absent
+GET /admin/identities 200 Set-Cookie {}
+ credentials_identifier count 1 same identity: True
+submit pending after winner
+POST /self-service/registration 400 Set-Cookie {}
+ state passed_challenge error None messages [4000007] session False
+ csrf cookie reissued: False changed: False body token: changed
+begin settings  with session: True
+GET /self-service/settings/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state show_form error None messages [] session False
+POST /self-service/settings 200 Set-Cookie {'ory_kratos_session': {'expires': 'Tue, 29 Dec 2026 17:01:10 GMT', 'path': '/', 'max-age': '86395', 'httponly': True, 'samesite': 'Lax'}}
+ state success error None messages [1050001] session False
+ csrf cookie reissued: False changed: False body token: changed
+begin settings  with session: True
+GET /self-service/settings/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state show_form error None messages [] session False
+POST /self-service/settings 200 Set-Cookie {}
+ state show_form error None messages [] session False
+ csrf cookie reissued: False changed: False body token: changed
+POST /self-service/settings 200 Set-Cookie {'ory_kratos_session': {'expires': 'Tue, 29 Dec 2026 17:01:10 GMT', 'path': '/', 'max-age': '86395', 'httponly': True, 'samesite': 'Lax'}}
+ state success error None messages [1050001] session False
+ csrf cookie reissued: False changed: False body token: changed
+GET /admin/identities/{id} 200 Set-Cookie {}
+ state active error None messages [] session False
+ admin credentials ['code', 'lookup_secret', 'totp']
+ lookup total 12 with used_at 0
+GET /sessions/whoami 200 Set-Cookie {}
+ state None error None messages [] session False
+ same identity; credentials field present: False types: [] authentication_methods: ['code', 'totp', 'lookup_secret']
+begin login  with session: False
+GET /self-service/login/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state choose_method error None messages [] session False
+send
+POST /self-service/login 400 Set-Cookie {}
+ state sent_email error None messages [1010014] session False
+ csrf cookie reissued: False changed: False body token: changed
+GET /self-service/login/flows 200 Set-Cookie {}
+ state sent_email error None messages [1010014] session False
+POST /self-service/login 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}, 'ory_kratos_session': {'expires': 'Tue, 29 Dec 2026 17:01:15 GMT', 'path': '/', 'max-age': '86399', 'httponly': True, 'samesite': 'Lax'}}
+ state None error None messages [] session True
+ csrf cookie reissued: True changed: True body token: absent
+GET /sessions/whoami 200 Set-Cookie {}
+ state None error None messages [] session False
+ aal aal1 authenticated_at 2026-12-28T17:01:16.568878Z methods [('code', '2026-12-28T17:01:16.568877044Z')]
+begin login ?aal=aal2 with session: True
+GET /self-service/login/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state choose_method error None messages [1010004] session False
+POST /self-service/login 200 Set-Cookie {'ory_kratos_session': {'expires': 'Tue, 29 Dec 2026 17:01:15 GMT', 'path': '/', 'max-age': '86399', 'httponly': True, 'samesite': 'Lax'}}
+ state None error None messages [] session True
+ csrf cookie reissued: False changed: False body token: absent
+GET /sessions/whoami 200 Set-Cookie {}
+ state None error None messages [] session False
+ aal aal2 authenticated_at 2026-12-28T17:01:16.577573Z methods [('code', '2026-12-28T17:01:16.568877044Z'), ('totp', '2026-12-28T17:01:16.57757205Z')]
+ same session True advanced True
+remove TOTP
+begin settings  with session: True
+GET /self-service/settings/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state show_form error None messages [] session False
+POST /self-service/settings 200 Set-Cookie {'ory_kratos_session': {'expires': 'Tue, 29 Dec 2026 17:01:10 GMT', 'path': '/', 'max-age': '86394', 'httponly': True, 'samesite': 'Lax'}}
+ state success error None messages [1050001] session False
+ csrf cookie reissued: False changed: False body token: changed
+GET /admin/identities/{id} 200 Set-Cookie {}
+ state active error None messages [] session False
+ admin credentials ['code', 'lookup_secret']
+ lookup total 12 with used_at 0
+GET /sessions/whoami 200 Set-Cookie {}
+ state None error None messages [] session False
+ same identity; credentials field present: False types: [] authentication_methods: ['code', 'totp', 'lookup_secret']
+begin login  with session: False
+GET /self-service/login/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state choose_method error None messages [] session False
+send
+POST /self-service/login 400 Set-Cookie {}
+ state sent_email error None messages [1010014] session False
+ csrf cookie reissued: False changed: False body token: changed
+GET /self-service/login/flows 200 Set-Cookie {}
+ state sent_email error None messages [1010014] session False
+POST /self-service/login 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}, 'ory_kratos_session': {'expires': 'Tue, 29 Dec 2026 17:01:16 GMT', 'path': '/', 'max-age': '86399', 'httponly': True, 'samesite': 'Lax'}}
+ state None error None messages [] session True
+ csrf cookie reissued: True changed: True body token: absent
+GET /sessions/whoami 200 Set-Cookie {}
+ state None error None messages [] session False
+ aal aal1 authenticated_at 2026-12-28T17:01:17.572095Z methods [('code', '2026-12-28T17:01:17.572092357Z')]
+begin login ?aal=aal2 with session: True
+GET /self-service/login/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state choose_method error None messages [1010004] session False
+POST /self-service/login 200 Set-Cookie {'ory_kratos_session': {'expires': 'Tue, 29 Dec 2026 17:01:16 GMT', 'path': '/', 'max-age': '86399', 'httponly': True, 'samesite': 'Lax'}}
+ state None error None messages [] session True
+ csrf cookie reissued: False changed: False body token: absent
+GET /sessions/whoami 200 Set-Cookie {}
+ state None error None messages [] session False
+ aal aal2 authenticated_at 2026-12-28T17:01:17.583896Z methods [('code', '2026-12-28T17:01:17.572092357Z'), ('lookup_secret', '2026-12-28T17:01:17.583894656Z')]
+ same session True advanced True
+GET /admin/identities/{id} 200 Set-Cookie {}
+ state active error None messages [] session False
+ admin credentials ['code', 'lookup_secret']
+ lookup total 12 with used_at 1
+GET /sessions/whoami 200 Set-Cookie {}
+ state None error None messages [] session False
+ same identity; credentials field present: False types: [] authentication_methods: ['code', 'lookup_secret']
+aal2 refresh without new code
+begin login ?refresh=true&aal=aal2 with session: True
+GET /self-service/login/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state choose_method error None messages [1010003] session False
+POST /self-service/login 200 Set-Cookie {'ory_kratos_session': {'expires': 'Tue, 29 Dec 2026 17:01:16 GMT', 'path': '/', 'max-age': '86399', 'httponly': True, 'samesite': 'Lax'}}
+ state None error None messages [] session True
+ csrf cookie reissued: False changed: False body token: absent
+GET /sessions/whoami 200 Set-Cookie {}
+ state None error None messages [] session False
+ aal aal2 authenticated_at 2026-12-28T17:01:17.598288Z methods [('code', '2026-12-28T17:01:17.572092357Z'), ('lookup_secret', '2026-12-28T17:01:17.583894656Z'), ('lookup_secret', '2026-12-28T17:01:17.598287153Z')]
+ same session True advanced True
+interrupt after code send
+begin login ?refresh=true with session: True
+GET /self-service/login/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state choose_method error None messages [1010003] session False
+send
+POST /self-service/login 400 Set-Cookie {}
+ state sent_email error None messages [1010014] session False
+ csrf cookie reissued: False changed: False body token: changed
+GET /self-service/login/flows 200 Set-Cookie {}
+ state sent_email error None messages [1010014] session False
+GET /sessions/whoami 200 Set-Cookie {}
+ state None error None messages [] session False
+ aal aal2 authenticated_at 2026-12-28T17:01:17.598288Z methods [('code', '2026-12-28T17:01:17.572092357Z'), ('lookup_secret', '2026-12-28T17:01:17.583894656Z'), ('lookup_secret', '2026-12-28T17:01:17.598287153Z')]
+ same session True advanced False
+POST /self-service/login 200 Set-Cookie {'ory_kratos_session': {'expires': 'Tue, 29 Dec 2026 17:01:17 GMT', 'path': '/', 'max-age': '86399', 'httponly': True, 'samesite': 'Lax'}}
+ state None error None messages [] session True
+ csrf cookie reissued: False changed: False body token: absent
+GET /sessions/whoami 200 Set-Cookie {}
+ state None error None messages [] session False
+ aal aal2 authenticated_at 2026-12-28T17:01:18.576246Z methods [('code', '2026-12-28T17:01:17.572092357Z'), ('lookup_secret', '2026-12-28T17:01:17.583894656Z'), ('lookup_secret', '2026-12-28T17:01:17.598287153Z'), ('code', '2026-12-28T17:01:18.576244045Z')]
+ same session True advanced True
+interrupt after aal2 init
+begin login ?refresh=true&aal=aal2 with session: True
+GET /self-service/login/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state choose_method error None messages [1010003] session False
+GET /sessions/whoami 200 Set-Cookie {}
+ state None error None messages [] session False
+ aal aal2 authenticated_at 2026-12-28T17:01:18.576246Z methods [('code', '2026-12-28T17:01:17.572092357Z'), ('lookup_secret', '2026-12-28T17:01:17.583894656Z'), ('lookup_secret', '2026-12-28T17:01:17.598287153Z'), ('code', '2026-12-28T17:01:18.576244045Z')]
+ same session True advanced False
+begin login ?refresh=true&aal=aal2 with session: True
+GET /self-service/login/browser 200 Set-Cookie {'csrf': {'path': '/', 'max-age': '31536000', 'httponly': True, 'samesite': 'Lax'}}
+ state choose_method error None messages [1010003] session False
+POST /self-service/login 200 Set-Cookie {'ory_kratos_session': {'expires': 'Tue, 29 Dec 2026 17:01:17 GMT', 'path': '/', 'max-age': '86399', 'httponly': True, 'samesite': 'Lax'}}
+ state None error None messages [] session True
+ csrf cookie reissued: False changed: False body token: absent
+GET /sessions/whoami 200 Set-Cookie {}
+ state None error None messages [] session False
+ aal aal2 authenticated_at 2026-12-28T17:01:18.590681Z methods [('code', '2026-12-28T17:01:17.572092357Z'), ('lookup_secret', '2026-12-28T17:01:17.583894656Z'), ('lookup_secret', '2026-12-28T17:01:17.598287153Z'), ('code', '2026-12-28T17:01:18.576244045Z'), ('lookup_secret', '2026-12-28T17:01:18.590679781Z')]
+ same session True advanced True
+GET /admin/identities/{id} 200 Set-Cookie {}
+ state active error None messages [] session False
+ admin credentials ['code', 'lookup_secret']
+ lookup total 12 with used_at 3
+GET /sessions/whoami 200 Set-Cookie {}
+ state None error None messages [] session False
+ same identity; credentials field present: False types: [] authentication_methods: ['code', 'lookup_secret', 'lookup_secret', 'code', 'lookup_secret']
