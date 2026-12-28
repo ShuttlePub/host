@@ -1,0 +1,8 @@
+{
+  "schema_version": "1",
+  "scope": "execution-unit:key-ci-log-redaction",
+  "actor": "design",
+  "team": "emumet-main",
+  "claimed_at": "2026-12-28T05:53:01.2246631+00:00",
+  "base_commit": "d3e76b5b42c846789d14d99fa0c6cebeb5e50f5a"
+}
