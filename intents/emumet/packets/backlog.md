@@ -538,6 +538,11 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 - reencrypt runner の acquire: W を失った lease 保持者で早期に return し、満了まで待つ可能性。Advisor run-01many991jmsr72w0hejdzfqb9 の指摘。再現は未確認。
 - intent-cli 改善候補: closeout の実行審査で証拠を求められる件。
 - テスト用の TRUNCATE 一覧 (Emumet `server/src/route/test_mode.rs:104`、`server/tests/support/db.rs:21`) に、E4 の `auth_mail_outbox`・`auth_mail_permits` と、E1 の鍵の表 (`master_key_*`、`key_operations` など) が入っていない。test-mode の reset 後に行が残る。本番には影響しない。出どころ: PR #141 の取り込み確認 Reviewer run-01mapq2rd78hhdz3xmvj3rqnzb (任意の指摘)。
+- **Emumet CI で鍵関連の非公開 job の試験出力が公開ログに出る経路** (フロー C で受領、lead 指示。修正単位は未定)。調査対象: Emumet main `83bb4781f16f2e89f799d7ebc9cd81af322ae96c`、ShuttlePub/workflows `5be8e4cb`、調査 run `run-01maxjfadbm38h8ntqd4shmvm8`。資料: `.ci-audit-emumet/inventory-k141.md:505-525,581-585`。
+  - coverage (main push / PR) は Key lifecycle DB の required 207 件中 205 件を `cargo llvm-cov` で実行し、失敗時出力が公開される。実例 run `51704870726` では MP2 の失敗に panic 位置・localhost URL・timeout が含まれる。通常の check も一部を重複実行する。
+  - Key conformance 5b は非公開方針のコメントに反し、失敗時に `key-lifecycle.yml:130-134` でログ末尾 40 行を公開する。`server/tests/key_ops_multiprocess.rs:140-158` の assertion は試験サーバーの `self.logs()` 全文を含む。PostgreSQL service の `docker logs` から SQL の `STATEMENT` / `DETAIL` も公開され、cutover・post-relay-storage はログを artifact 化する。Codecov は LCOV のみで、失敗時は upload が skip。
+  - 本物の秘密鍵・資格情報・個人情報の漏出証拠はない。漏れうるのは試験値と診断情報。
+  - 修正候補 (優先順): 1) 5b の tail 削除 (小)、2) MP2 の `self.logs()` 全文を固定分類・HTTP status に限定 (小)、3) coverage を ShuttlePub/workflows の非公開境界に通す (小〜中)、4) check・DB job・ログ artifact に拡張 (中)、5) PostgreSQL service logs の見直し (中)。いずれも E3 の変更ファイルとは重ならない。未決: 非公開要件を試験値まで適用するか、生出力全体に適用するか。
 
 ## 運用メモ
 
