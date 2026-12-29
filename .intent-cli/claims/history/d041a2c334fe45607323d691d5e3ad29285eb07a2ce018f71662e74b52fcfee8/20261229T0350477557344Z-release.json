@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:auth-renewal-evaluation",
+  "actor": "design",
+  "team": "emumet-main",
+  "recorded_at": "2026-12-29T03:50:47.7557344+00:00",
+  "reason": "PR #153 merged and host closeout recorded",
+  "displaced_holder": "design",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2026-12-28T23:25:44.0317932+00:00",
+  "base_commit": "941d60fe3cb59b7922c3ce6329ba6e98be11bf42"
+}
