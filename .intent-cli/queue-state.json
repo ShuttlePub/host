@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-28T23:35:43.1759938+00:00",
+  "updated_at": "2026-12-29T03:48:38.9631672+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2508,7 +2508,7 @@
     {
       "execution_unit": "auth-renewal-evaluation",
       "title": "auth-renewal-evaluation: \u30D5\u30ED\u30FCC\u5358\u4F4DA E5 \u8A8D\u8A3C\u8A55\u4FA1\u30FBassurance API\u30FB\u767B\u9332\u6E08\u307F\u6848\u5185",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [
         "\u6BB5P\u306Ehost evidence: intents/emumet/evidence/2026-12-29-auth-probe/ (host commit 7f2f956)",
         "E4 Auth Mailer: ShuttlePub/Emumet#143 (\u30DE\u30FC\u30B8\u6E08\u307F)",
