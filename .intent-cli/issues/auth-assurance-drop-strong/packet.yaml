@@ -1,0 +1,53 @@
+implementation_issue_packet:
+  issue_title: "auth-assurance-drop-strong: assurance API から strong_satisfied を除く"
+  issue_kind: bug
+  source_execution_unit: auth-assurance-drop-strong
+  domain: emumet
+  target_repo: ShuttlePub/Emumet
+  target_path: "server/src/route/auth_assurance.rs, openapi.rs, openapi.json, auth assurance response tests"
+  target_part: "内部 API /api/v1/auth/assurance の応答型・シリアライズと OpenAPI から strong_satisfied を取り除き、応答 JSON と仕様を試験で確かめる。"
+  dependencies:
+    - "E5 auth-renewal-evaluation: ShuttlePub/Emumet#151、PR #153 squash 8b4e1e6 (merged)"
+  technical_baseline:
+    - "フローC単位A 詳細計画 v6 §2.5 は strong_satisfied を BFF に出さない一方、§2.6 は strong_satisfied を含む版2の応答項目を定義している。"
+    - "ユーザー決定 question-1bc50f8ffda80d52291c8f46e3bfae4e-0 は案B（Emumet の応答から strong_satisfied を取り除く）を選択し、この食い違いを §2.5 どおりに解消する。"
+    - "E5 auth-renewal-evaluation は §2.6 に従い strong_satisfied を含めた。これはその応答面だけを修正する後続の小さな単位である。"
+    - "計画 v6: run-01many999vhc0kshfb14bv6wjw#1152.1 (thread lane-thread-run-01many2mr10w8dnjvy00nk4t2b)。実装範囲の許可: question-d48634ac43b07006ce9083a37fd6ab2f-1 と lead 経由の回答 question-8510e86b64b4559a0210e72ae626d16e-0。"
+  intent_references:
+    - "フローC単位A 詳細計画 v6 §2.5「strong_satisfied は BFF に出さない」および §2.6 の版2応答項目。"
+    - "決定 question-1bc50f8ffda80d52291c8f46e3bfae4e-0: 案B（Emumet の応答から取り除く）。"
+  acceptance_criteria:
+    - "内部 API /api/v1/auth/assurance の応答 JSON に strong_satisfied が無い（全分岐）。"
+    - "OpenAPI に strong_satisfied が無い。"
+    - "他の応答項目と値は不変。"
+    - "R-s に依存する既存判定（admin の verified_until 等）の試験が通る。"
+    - "変更後の CI がすべて成功する。"
+  intent_placement:
+    primary_intent: intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md
+    supporting_intents: []
+    new_intent_needed: false
+    placement_rationale: "既存の flow C 認証判定・assurance 応答の決定に対する限定的な修正で、新しい意図ノードは不要。"
+  knowledge_updates:
+    intent_tree:
+      required: false
+      target_paths: []
+      summary: ""
+    adr:
+      required: false
+      target_paths: []
+      decision_title: ""
+    diagram:
+      required: false
+      target_paths: []
+      diagram_type: none
+    docs:
+      required: false
+      target_paths: []
+      summary: ""
+  closeout_learning:
+    expected: "変更範囲と確認した応答/OpenAPI/R-s 試験結果を記録する。"
+    write_back_required: false
+    write_back_targets: []
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []

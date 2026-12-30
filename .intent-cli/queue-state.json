@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2026-12-30T16:49:05.4240391+00:00",
+  "updated_at": "2026-12-30T17:25:19.6509668+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2553,6 +2553,30 @@
         "repo": "ShuttlePub/shuttlepub-frontends",
         "number": 74,
         "url": "https://github.com/ShuttlePub/shuttlepub-frontends/issues/74"
+      },
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "auth-assurance-drop-strong",
+      "title": "auth-assurance-drop-strong: assurance API \u304B\u3089 strong_satisfied \u3092\u9664\u304F",
+      "state": "queued",
+      "dependencies": [
+        "E5 auth-renewal-evaluation: ShuttlePub/Emumet#151\u3001PR #153 squash 8b4e1e6 (merged)"
+      ],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/auth-assurance-drop-strong/implementation.md",
+        "review_context": ".intent-cli/issues/auth-assurance-drop-strong/review-context.md",
+        "yaml": ".intent-cli/issues/auth-assurance-drop-strong/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/Emumet",
+        "number": 155,
+        "url": "https://github.com/ShuttlePub/Emumet/issues/155"
       },
       "worker_role": "builder",
       "review_role": "reviewer",
