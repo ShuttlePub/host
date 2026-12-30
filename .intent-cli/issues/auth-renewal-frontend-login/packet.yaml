@@ -1,0 +1,71 @@
+implementation_issue_packet:
+  issue_title: "auth-renewal-frontend-login: フローC単位A F2a（BFF・SPA・R-F F-0〜F-5）"
+  issue_kind: feature
+  source_execution_unit: auth-renewal-frontend-login
+  domain: emumet
+  target_repo: ShuttlePub/shuttlepub-frontends
+  target_path: "apps/emumet-web/index.ts, apps/emumet-web/bff/, apps/emumet-web/src/, apps/emumet-web/e2e/, apps/emumet-web/emumet-revision, apps/emumet-web/generated/emumet-api.ts, apps/ui-catalog/visual/screens/, .github/workflows/e2e.yml (emumet-web job only)"
+  target_part: "フローC単位AのF2a。メールコードのlogin・⑥/resume・旧Kratos session失効・password login削除をBFFとSPAに実装し、R-FのE2E基盤F-0〜F-5を同じPRに含める。R-FはEmumet/BFF製品ソースを変更しない。"
+  dependencies:
+    - "MX: ShuttlePub/shuttlepub-frontends#69 / PR #70（マージ済み）。F2aはMXの上に積む。"
+    - "E3: ShuttlePub/Emumet#144（マージ済み）。"
+    - "E4: ShuttlePub/Emumet#143（マージ済み）。"
+    - "E5: ShuttlePub/Emumet#151 / PR #153（マージ済み、squash 8b4e1e6）。"
+    - "フローC単位A 詳細計画版6の承認済みゲートと、R-F改訂3の承認。"
+  technical_baseline:
+    - "正本はフローC単位A 詳細計画版6（run-01many999vhc0kshfb14bv6wjw#1152.1、thread lane-thread-run-01many2mr10w8dnjvy00nk4t2b）と、その確定制約（run-01map6kcws1d9hz2xvjrnhng6f#92.6）。"
+    - "R-F 詳細計画改訂3（run-01mamb3d07nd81jj15zp99p0aw#387.1）は run-01mand8qkdbfsx30fca45gz8eh#112.3 で承認。版6 §9.2 と矛盾する記述は版6 §9.2を正とし、FB-8系・replica・hold・停止点を復活させない。"
+    - "計画の対象基準は frontends 6e5dd34、Emumet 8a3e4dd。実装開始時のmain SHAと差分をPRに記録し、異なる場合は計画との差を親に報告する。"
+    - "依存順はP→E4→E3→E5→F2a（R-F F-0〜F-5と同じPR）。F2b・F1・Emumet実装・E6aはこのunitに含めない。"
+    - "RFC/受入の正本は版6 §2.1〜2.4、§2.7〜2.8、§2.10、§3 F2a、§4、§6.2、§9.2、およびR-F改訂3の互換部分。版6 §9.2は旧R-FのF-8/replica/hold設計を削除・置換する。"
+  intent_references:
+    - "D127（password廃止・メールコード/passkey）、D128・D137（2段目・assuranceの境界）、question-088cf5f675b16e8aaef45460167a8875-0（暗号化cookieで簡素化し、まれな挙動を受容）、question-0201075b…-0（旧Kratos sessionの失効）。"
+    - "フローC単位A 詳細計画版6 §2.1〜2.4、§2.7〜2.8、§2.10、§3 F2a、§4 F-0〜F-5、§6.2、§9.2。"
+    - "確定制約 A-C4〜A-C7、A-C9〜A-C10、A-C12、A-C17、A-C20、A-C22（run-01map6kcws1d9hz2xvjrnhng6f#92.6）。"
+    - "R-F改訂3の確定制約 RF-01〜04、RF-08〜10、RF-12、RF-14〜19、RF-24（run-01mand8qkdbfsx30fca45gz8eh#112.3）。RF-13・RF-20〜23は版6 §9.2で置換・撤回された範囲を適用。"
+  intent_reference_paths:
+    - "intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md"
+    - "intents/emumet/features/registration-readiness-gate/overview.md"
+    - "intents/emumet/packets/backlog.md"
+  acceptance_criteria:
+    - "A2a-U: 暗号化・固定長のprocedure cookie、gen/flow更新、sourceChecked、CSRF持ち回り、送信/再送/permit/Kratos回数・660秒境界・結果不明時の1回照会・提出結果を計画§2.1〜2.4および§6.2(i〜vii)どおり検証する。"
+    - "A2a-U: OAuth callbackのstate→pending/gen→期限→error→codeの順、resume、token交換後のassurance、主体不一致/障害、ks、旧sessionのbest-effort失効、ログ制約を§2.8・§6.2(viii〜xii)どおり検証する。"
+    - "A2a-M: loginのS1〜S5・V1〜V3・T1・T3〜T5・N1〜N5・Q1/Q2を、SPAの画面・遷移・2種の帯・status/2xx body/NetworkErrorの分岐どおりに検証する。"
+    - "AE-R: mockの提出retryと通信abortの後に再送し、新しいコードでログインできる。入力は保持され、帯は「もう一度お試しください」。"
+    - "AE-RL: real E2Eで同じブラウザから2回ログインし、1回目のKratos sessionがwhoamiで401、2回目は成功する。"
+    - "AE-6: real hourly E2Eでintervalの残り時間、15回許可後の制限と別端末が先に60秒を使った場合を確認する。seed/resetなし。R-F F-5でhourly phaseを既定モードに置き、既定CI全体が通る。"
+    - "既存試験移行§6.2(a〜d): error callbackのstate/pending/期限判定、SW-F4の有効state、SW-R2のKratos cookie、成功対照のassuranceを追加し、既存の拒否対照・検査を弱めない。"
+    - "R-F F-0〜F-5: FB-0の正負TLS対照、FB-1の到達性/監査/callback/OAuth往復、FB-2の全spec・skip 0、FB-3 helper API維持、FB-4/5回帰とBFFログ検査、FB-6 TOTP枠、版6 §9.2で改訂したFB-7、AE-6のF-5、実装済みphaseの合格を段別に証明する。"
+    - "F-5完了後、既定モード全体のCIが成功しskip 0であること。Playwrightの0件実行を合格扱いせず、出力先・後片付け・PRの基準SHA/phase時間を記録する。"
+    - "範囲境界: F2b・F1・Emumet・E6a・R-Fの基盤拡張（hold/replica/停止点/FB-8）を含めず、版6 §9.2で削除した機構を追加しない。"
+
+intent_placement:
+  primary_intent: intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md
+  supporting_intents:
+    - intents/emumet/features/registration-readiness-gate/overview.md
+  new_intent_needed: false
+  placement_rationale: "フローC単位AのBFF/SPA F2aと、そのE2E基盤R-F F-0〜F-5を実装する。製品の認証決定は変更しない。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: false
+    target_paths: []
+    summary: "計画版6のF2a受入に明示されたdocs変更だけを行う。新しいintent/ADR/diagramは追加しない。"
+closeout_learning:
+  expected: "A2a-U/M、AE-R/RL/6とR-F FB-0〜7の証拠、phase/CI結果、計画との差分を記録する。"
+  write_back_required: false
+  write_back_targets: []
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []
