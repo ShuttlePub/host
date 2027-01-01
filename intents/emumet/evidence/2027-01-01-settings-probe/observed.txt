@@ -1,0 +1,58 @@
+kratos add nodes ['passkey_register_trigger', 'passkey_settings_register', 'passkey_create_data']
+ rawId -_9AWn_gMSNBUOpwR99JOg
+ hook /auth-settings/hook ['identity_id', 'method', 'session_cookie'] reply 403 admin_count 0 passkey True cookie True whoami 200 same_identity True same_session True
+ Kratos 400 messages [4000101] error None hooks 1 count 0 -> 0 id/added_at []
+kratos add nodes ['passkey_register_trigger', 'passkey_settings_register', 'passkey_create_data']
+ rawId -_-Edqju-ncTT1SdT2Zq_A
+ hook /auth-settings/hook ['identity_id', 'method', 'session_cookie'] reply 401 admin_count 0 passkey True cookie True whoami 200 same_identity True same_session True
+ Kratos 400 messages [] error None hooks 1 count 0 -> 0 id/added_at []
+kratos add nodes ['passkey_register_trigger', 'passkey_settings_register', 'passkey_create_data']
+ rawId -_9KFy6z9ujAIQKZa8WoeA
+ hook /auth-settings/hook ['identity_id', 'method', 'session_cookie'] reply 404 admin_count 0 passkey True cookie True whoami 200 same_identity True same_session True
+ Kratos 400 messages [] error None hooks 1 count 0 -> 0 id/added_at []
+kratos add nodes ['passkey_register_trigger', 'passkey_settings_register', 'passkey_create_data']
+ rawId -_8y3dOxbi9kLCugAm3Xkw
+ hook /auth-settings/hook ['identity_id', 'method', 'session_cookie'] reply 204 admin_count 0 passkey True cookie True whoami 200 same_identity True same_session True
+ Kratos 200 messages [1050001] error None hooks 1 count 0 -> 1 id/added_at [('+/8y3dOxbi9kLCugAm3Xkw==', '2027-01-01T08:50:23Z')]
+ normalized -_8y3dOxbi9kLCugAm3Xkw matches rawId True
+kratos remove nodes ['passkey_register_trigger', 'passkey_settings_register', 'passkey_remove', 'passkey_create_data']
+ remove fbff32ddd3b16e2f642c2ba0026dd793 hex_match True
+ hook /auth-settings/hook ['identity_id', 'method', 'session_cookie'] reply 403 admin_count 1 passkey True cookie True whoami 200 same_identity True same_session True
+ Kratos 400 messages [4000101] error None hooks 1 count 1 -> 1 id/added_at [('+/8y3dOxbi9kLCugAm3Xkw==', '2027-01-01T08:50:23Z')]
+kratos remove nodes ['passkey_register_trigger', 'passkey_settings_register', 'passkey_remove', 'passkey_create_data']
+ remove fbff32ddd3b16e2f642c2ba0026dd793 hex_match True
+ hook /auth-settings/hook ['identity_id', 'method', 'session_cookie'] reply 401 admin_count 1 passkey True cookie True whoami 200 same_identity True same_session True
+ Kratos 400 messages [] error None hooks 1 count 1 -> 1 id/added_at [('+/8y3dOxbi9kLCugAm3Xkw==', '2027-01-01T08:50:23Z')]
+kratos remove nodes ['passkey_register_trigger', 'passkey_settings_register', 'passkey_remove', 'passkey_create_data']
+ remove fbff32ddd3b16e2f642c2ba0026dd793 hex_match True
+ hook /auth-settings/hook ['identity_id', 'method', 'session_cookie'] reply 404 admin_count 1 passkey True cookie True whoami 200 same_identity True same_session True
+ Kratos 400 messages [] error None hooks 1 count 1 -> 1 id/added_at [('+/8y3dOxbi9kLCugAm3Xkw==', '2027-01-01T08:50:23Z')]
+kratos remove nodes ['passkey_register_trigger', 'passkey_settings_register', 'passkey_remove', 'passkey_create_data']
+ remove fbff32ddd3b16e2f642c2ba0026dd793 hex_match True
+ hook /auth-settings/hook ['identity_id', 'method', 'session_cookie'] reply 204 admin_count 1 passkey True cookie True whoami 200 same_identity True same_session True
+ Kratos 200 messages [1050001] error None hooks 1 count 1 -> 0 id/added_at []
+S0-1P [True, True, True, True, True, True, True, True] PASS
+S0-1J [True, True, True, True, True, True, True, True] PASS
+S0-5 [True] PASS
+observe add nodes ['passkey_register_trigger', 'passkey_settings_register', 'passkey_create_data']
+ rawId -_9Ap4mQIn-lWSKGevczrA
+ hook /auth-settings/hook ['flow_id', 'identity_id', 'method', 'request_cookies_present', 'session_cookie', 'session_id'] reply 204 admin_count 0 passkey True cookie True whoami 200 same_identity True same_session True
+ ctx.request_cookies True flow.id present/match True True session.id present/match False False
+ hook /post ['flow_id', 'identity_id', 'method', 'request_cookies_present', 'session_cookie', 'session_id'] reply 204 admin_count 1 passkey True cookie True whoami 200 same_identity True same_session True
+ ctx.request_cookies True flow.id present/match True True session.id present/match False False
+ Kratos 200 messages [1050001] error None hooks 2 count 0 -> 1 id/added_at [('+/9Ap4mQIn+lWSKGevczrA==', '2027-01-01T08:50:24Z')]
+observe add nodes ['passkey_register_trigger', 'passkey_settings_register', 'passkey_remove', 'passkey_create_data']
+ rawId -_9Os4ubVMBNnlQw5XqzRA
+ hook /auth-settings/hook ['flow_id', 'identity_id', 'method', 'request_cookies_present', 'session_cookie', 'session_id'] reply 204 admin_count 1 passkey True cookie True whoami 200 same_identity True same_session True
+ ctx.request_cookies True flow.id present/match True True session.id present/match False False
+ hook /post ['flow_id', 'identity_id', 'method', 'request_cookies_present', 'session_cookie', 'session_id'] reply 500 admin_count 2 passkey True cookie True whoami 200 same_identity True same_session True
+ ctx.request_cookies True flow.id present/match True True session.id present/match False False
+ hook /post ['flow_id', 'identity_id', 'method', 'request_cookies_present', 'session_cookie', 'session_id'] reply 500 admin_count 2 passkey True cookie True whoami 200 same_identity True same_session True
+ ctx.request_cookies True flow.id present/match True True session.id present/match False False
+ hook /post ['flow_id', 'identity_id', 'method', 'request_cookies_present', 'session_cookie', 'session_id'] reply 500 admin_count 2 passkey True cookie True whoami 200 same_identity True same_session True
+ ctx.request_cookies True flow.id present/match True True session.id present/match False False
+ Kratos 400 messages [] error None hooks 4 count 1 -> 2 id/added_at [('+/9Ap4mQIn+lWSKGevczrA==', '2027-01-01T08:50:24Z'), ('+/9Os4ubVMBNnlQw5XqzRA==', '2027-01-01T08:50:24Z')]
+short add nodes ['passkey_register_trigger', 'passkey_settings_register', 'passkey_create_data']
+ rawId -_8twqZzvC-ZMKiN8eKahg
+ elapsed_seconds 63.000079
+ Kratos 403 messages [] error session_refresh_required hooks 0 count 0 -> 0 id/added_at []

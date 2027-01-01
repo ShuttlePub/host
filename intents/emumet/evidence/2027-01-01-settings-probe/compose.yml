@@ -1,0 +1,67 @@
+volumes:
+  config:
+
+networks:
+  default:
+    internal: true
+
+x-kratos: &kratos
+  image: oryd/kratos:v1.3.1@sha256:c47903ba278bbcb330b5af4ce43d33dc17adacc1d40456b8e2a235add8ababa5
+  environment:
+    DSN: postgres://postgres@db/kratos?sslmode=disable
+  volumes: ["config:/etc/config/kratos:ro"]
+  tmpfs: [/home/ory:mode=0777, /var/lib/sqlite:mode=0777]
+  logging: {driver: none}
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: kratos
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs: [/var/lib/postgresql/data:mode=0700]
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres, -h, localhost]
+      interval: 1s
+      retries: 60
+    logging: {driver: none}
+  migrate:
+    <<: *kratos
+    depends_on:
+      db: {condition: service_healthy}
+    command: [migrate, sql, -e, --yes]
+  kratos:
+    <<: *kratos
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    command: [serve, -c, /etc/config/kratos/kratos.yml, --dev]
+  observe:
+    <<: *kratos
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    command: [serve, -c, /etc/config/kratos/observe.yml, --dev]
+  short:
+    <<: *kratos
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    command: [serve, -c, /etc/config/kratos/short.yml, --dev]
+  courier:
+    <<: *kratos
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    command: [courier, watch, -c, /etc/config/kratos/kratos.yml]
+  prepare:
+    image: python:3.12-slim
+    volumes: [config:/config]
+    command:
+      - python
+      - -c
+      - |
+        import json, pathlib, sys
+        for name, text in json.load(sys.stdin).items():
+            (pathlib.Path('/config') / name).write_text(text)
+    logging: {driver: none}
+  probe:
+    image: python:3.12-slim
+    volumes: [config:/config:ro]
+    command: [python, -u, /config/probe.py]
