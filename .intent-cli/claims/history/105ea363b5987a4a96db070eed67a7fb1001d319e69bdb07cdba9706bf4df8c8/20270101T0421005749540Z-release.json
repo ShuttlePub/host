@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:auth-assurance-drop-strong",
+  "actor": "design",
+  "team": "emumet-main",
+  "recorded_at": "2027-01-01T04:21:00.574954+00:00",
+  "reason": "PR #156 merged; host closeout recorded",
+  "displaced_holder": "design",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2026-12-30T17:19:20.4644359+00:00",
+  "base_commit": "e605b3b1477e9fef9ff96982ea6357e87a5a5299"
+}
