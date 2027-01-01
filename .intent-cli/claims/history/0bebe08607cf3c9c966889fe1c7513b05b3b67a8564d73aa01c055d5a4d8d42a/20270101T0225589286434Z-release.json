@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:auth-renewal-frontend-login",
+  "actor": "design",
+  "team": "emumet-main",
+  "recorded_at": "2027-01-01T02:25:58.9286434+00:00",
+  "reason": "PR #75 merged; issue #74 closeout recorded",
+  "displaced_holder": "design",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2026-12-30T16:40:06.9250282+00:00",
+  "base_commit": "282ffe35c755343ab4f231bc6d27d3f1c4e09ac1"
+}

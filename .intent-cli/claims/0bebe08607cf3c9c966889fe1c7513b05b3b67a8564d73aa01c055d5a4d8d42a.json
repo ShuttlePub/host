@@ -1,8 +1,0 @@
-{
-  "schema_version": "1",
-  "scope": "execution-unit:auth-renewal-frontend-login",
-  "actor": "design",
-  "team": "emumet-main",
-  "claimed_at": "2026-12-30T16:40:06.9250282+00:00",
-  "base_commit": "cda5c05b31d9eec853bd03076f8114a3572f7d39"
-}
