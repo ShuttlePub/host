@@ -1,0 +1,8 @@
+{
+  "schema_version": "1",
+  "scope": "execution-unit:auth-settings-passkey",
+  "actor": "design",
+  "team": "emumet-main",
+  "claimed_at": "2027-01-01T08:58:15.2627717+00:00",
+  "base_commit": "aecd3f71cc23d7ad9b4cb8e950781c28a05bcc02"
+}
