@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2027-01-01T09:04:21.57679+00:00",
+  "updated_at": "2027-01-01T11:19:22.5225525+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2587,7 +2587,7 @@
     {
       "execution_unit": "auth-settings-passkey",
       "title": "auth-settings-passkey: \u30D5\u30ED\u30FCC\u5358\u4F4DS \u7B2C1\u90E8 E6a-1\uFF08F2b\u306E\u524D\u63D0\uFF09",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [
         "S0a host evidence: intents/emumet/evidence/2027-01-01-settings-probe/ (host commit aecd3f7)\u3002S0-1P\u30FBS0-1J \u306F\u54048/8\u3067\u5408\u683C\u3001S0-5 \u3082\u5408\u683C\u3002",
         "E5 auth-renewal-evaluation: ShuttlePub/Emumet#151\u3001PR #153 squash 8b4e1e6 (merged)",
@@ -2605,6 +2605,7 @@
         "number": 159,
         "url": "https://github.com/ShuttlePub/Emumet/issues/159"
       },
+      "linked_pr": "https://github.com/ShuttlePub/Emumet/pull/160",
       "worker_role": "builder",
       "review_role": "reviewer",
       "priority": "high",
