@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2027-01-01T02:23:24.2856987+00:00",
+  "updated_at": "2027-01-01T04:16:35.9097223+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2562,7 +2562,7 @@
     {
       "execution_unit": "auth-assurance-drop-strong",
       "title": "auth-assurance-drop-strong: assurance API \u304B\u3089 strong_satisfied \u3092\u9664\u304F",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [
         "E5 auth-renewal-evaluation: ShuttlePub/Emumet#151\u3001PR #153 squash 8b4e1e6 (merged)"
       ],
@@ -2578,6 +2578,7 @@
         "number": 155,
         "url": "https://github.com/ShuttlePub/Emumet/issues/155"
       },
+      "linked_pr": "https://github.com/ShuttlePub/Emumet/pull/156",
       "worker_role": "builder",
       "review_role": "reviewer",
       "priority": "high",
