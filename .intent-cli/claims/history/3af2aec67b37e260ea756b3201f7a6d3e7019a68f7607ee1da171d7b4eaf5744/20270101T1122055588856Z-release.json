@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:auth-settings-passkey",
+  "actor": "design",
+  "team": "emumet-main",
+  "recorded_at": "2027-01-01T11:22:05.5588856+00:00",
+  "reason": "PR #160 merged and host closeout completed",
+  "displaced_holder": "design",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2027-01-01T08:58:15.2627717+00:00",
+  "base_commit": "2983a61dc3c43f830960d855d6b0e048f5200acd"
+}
