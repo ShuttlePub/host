@@ -1,0 +1,67 @@
+implementation_issue_packet:
+  issue_title: "auth-settings-passkey: フローC単位S 第1部 E6a-1（F2bの前提）"
+  issue_kind: feature
+  source_execution_unit: auth-settings-passkey
+  domain: emumet
+  target_repo: ShuttlePub/Emumet
+  target_path: "kernel/src/auth_settings.rs, application/src/service/auth_settings.rs, application/src/service/auth_settings/tests.rs, driver/src/database/postgres/passkey_name.rs, migrations/, driver/src/kratos_admin.rs, kernel/src/repository/auth_account.rs, server/src/route/auth_settings.rs, server/src/auth_mail/settings_hook.rs, server/src/{handler,root_router,main}.rs, server/src/api/, server/src/schema/, server/src/auth_mail/{mod,config}.rs, server/src/openapi.rs, openapi.json, ory/kratos/kratos.yml, ory/kratos/settings-hook-passkey.jsonnet, tools/render_registration_kratos.py, tools/test_registration_kratos.py, e2e/post-relay/kratos.web.yml, e2e/registration-enforcement/prepare.py, server/src/registration_guard/kratos_e2e.rs, server/src/registration_guard/kratos_e2e/harness.rs, e2e/expected-tests.json, server/src/auth_mail/tests.rs, server/src/auth_mail/registration_tests.rs, docs/auth-settings.md, docs/auth-mail.md, docs/registration-enforcement.md, docs/container-runtime.md"
+  target_part: "フローC単位S 第1部 E6a-1（F2bの前提）として、認証済みpasskey追加の事前判定・名前保存・一覧・保存前hookを実装し、既定のE5 assurance判定を再利用する。F2b/BFF・SPAの実装は含めない。"
+  dependencies:
+    - "S0a host evidence: intents/emumet/evidence/2027-01-01-settings-probe/ (host commit aecd3f7)。S0-1P・S0-1J は各8/8で合格、S0-5 も合格。"
+    - "E5 auth-renewal-evaluation: ShuttlePub/Emumet#151、PR #153 squash 8b4e1e6 (merged)"
+    - "フローC単位S 第1部 E6a-1 詳細計画 v4 (run-01mb7wrm23c47e4b8jgkxbnz1y)、審査 (run-01mb7xt1z2f3xrshs6ddbcd4jz) の条件1〜5を反映"
+  technical_baseline:
+    - "計画 v4 §1.1・§3・§5・§6.1・§6.2・§6.3 と、plan-review §5 の確定制約 S1-C1〜C12 を本 issue の契約とする。issue body に対象部分を転記する。"
+    - "S0-5 では Kratos admin API の passkey id が padding 付き標準 Base64 であることを観測し、padding なし base64url に正規化した値が WebAuthn rawId と一致した。"
+    - "S0-1P は追加・削除の各4対照、S0-1J は追加・削除の各4条件が成立し、どちらも8/8。S0-5 は ID の対応を確認して合格した。"
+    - "計画 v4 §1.3 の順序と停止条件、§8 の S-L5・S-L8・S-L9 を維持する。質問A〜Eは E6a-1 の開始条件に加えない。"
+  intent_references:
+    - "intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md (D127、D129、D132〜D134、D137、D143、D144、改訂1)"
+    - "intents/emumet/evidence/2027-01-01-settings-probe/README.md"
+    - "計画 v4: run-01mb7wrm23c47e4b8jgkxbnz1y。確定制約の出典: plan-review §5、run-01mb7xt1z2f3xrshs6ddbcd4jz。"
+  acceptance_criteria:
+    - "SP-1: 規則の純関数とauthorize routeが計画§2.2の全行・境界・失敗時の結果を満たす。"
+    - "SP-2: passkey名の正規化・長さ・制御文字・credential_id・409・再送/upsertの規則を満たす。"
+    - "SP-3: security一覧が現存credentialだけを出し、名前・added_at・順序・E5由来の項目・403/503を計画どおり返す。"
+    - "SP-4: 保存前hookの認証・判定・拒否応答・secret・秘匿、および実DBと偽Ketoを使う本番IdentityAdminJudgeの対照を満たす。"
+    - "SP-5: D15 real_kratos_settings_passkey が製品設定で一般/admin、W境界、追加・削除の受入を満たす。開始時にset_admins(false)を明示し、(c)でtrueへ切り替える。"
+    - "SP-6: renderer と kratos.web.yml が hook契約を満たし、既存比較の例外以外を変えずに検査する。"
+    - "SP-7: 既存5本を含むD15、post-relay、lint-and-test、check_no_kratos_password.py、EA-* 回帰、OpenAPI差分と既存fixture移行を受入どおり検証する。"
+
+# G461: optional packet-time intent-maintenance metadata. OPTIONAL and
+# backward-compatible — packets that omit this whole block stay valid.
+# Fill it in or explicitly decline each part while the design context is
+# fresh; `improve` (G456 / G460) is the later safety net, not a substitute.
+intent_placement:
+  primary_intent: intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md
+  supporting_intents: []
+  new_intent_needed: false
+  placement_rationale: "既決のフローC認証判定・passkey登録・本人確認の契約を実装する分割単位で、新しい意図ノードは不要。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: true
+    target_paths:
+      - docs/auth-settings.md
+      - docs/auth-mail.md
+      - docs/registration-enforcement.md
+      - docs/container-runtime.md
+    summary: "E6a-1 の auth settings API・名前・hook・変数と、既存運用文書への接点を計画どおり記載する。"
+closeout_learning:
+  expected: "SP-1〜SP-7 と S0a の前提を満たした実装・検証結果、S-L5の扱い、計画との差分を記録する。"
+  write_back_required: false
+  write_back_targets: []
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []

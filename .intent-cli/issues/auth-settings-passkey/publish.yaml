@@ -1,0 +1,7 @@
+execution_unit: auth-settings-passkey
+publish_status: issue-created
+packet_path: "/home/turtton/Documents/ShuttlePub/host/.intent-cli/issues/auth-settings-passkey"
+issue_body_path: "/home/turtton/Documents/ShuttlePub/host/.intent-cli/issues/auth-settings-passkey/github-body.md"
+created_issue_number: 159
+created_issue_url: "https://github.com/ShuttlePub/Emumet/issues/159"
+published_label_name: null

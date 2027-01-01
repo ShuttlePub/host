@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2027-01-01T04:16:35.9097223+00:00",
+  "updated_at": "2027-01-01T09:04:21.57679+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2579,6 +2579,32 @@
         "url": "https://github.com/ShuttlePub/Emumet/issues/155"
       },
       "linked_pr": "https://github.com/ShuttlePub/Emumet/pull/156",
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "auth-settings-passkey",
+      "title": "auth-settings-passkey: \u30D5\u30ED\u30FCC\u5358\u4F4DS \u7B2C1\u90E8 E6a-1\uFF08F2b\u306E\u524D\u63D0\uFF09",
+      "state": "queued",
+      "dependencies": [
+        "S0a host evidence: intents/emumet/evidence/2027-01-01-settings-probe/ (host commit aecd3f7)\u3002S0-1P\u30FBS0-1J \u306F\u54048/8\u3067\u5408\u683C\u3001S0-5 \u3082\u5408\u683C\u3002",
+        "E5 auth-renewal-evaluation: ShuttlePub/Emumet#151\u3001PR #153 squash 8b4e1e6 (merged)",
+        "\u30D5\u30ED\u30FCC\u5358\u4F4DS \u7B2C1\u90E8 E6a-1 \u8A73\u7D30\u8A08\u753B v4 (run-01mb7wrm23c47e4b8jgkxbnz1y)\u3001\u5BE9\u67FB (run-01mb7xt1z2f3xrshs6ddbcd4jz) \u306E\u6761\u4EF61\u301C5\u3092\u53CD\u6620"
+      ],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/auth-settings-passkey/implementation.md",
+        "review_context": ".intent-cli/issues/auth-settings-passkey/review-context.md",
+        "yaml": ".intent-cli/issues/auth-settings-passkey/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/Emumet",
+        "number": 159,
+        "url": "https://github.com/ShuttlePub/Emumet/issues/159"
+      },
       "worker_role": "builder",
       "review_role": "reviewer",
       "priority": "high",
