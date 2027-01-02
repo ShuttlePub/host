@@ -465,3 +465,5 @@
 {"ts":"2027-01-02T03:50:45.5701552+00:00","execution_unit":"registration-probe-tick-drift","event":"issue-created","by":"issue-publish-flow","linked_issue":"ShuttlePub/Emumet#166","reason":"https://github.com/ShuttlePub/Emumet/issues/166"}
 {"ts":"2027-01-02T05:18:00.2834863+00:00","execution_unit":"registration-probe-tick-drift","event":"pr-merged","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":167}
 {"ts":"2027-01-02T05:18:00.2834863+00:00","execution_unit":"registration-probe-tick-drift","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":167}
+{"ts":"2027-01-02T05:33:48.4614839+00:00","execution_unit":"auth-settings-passkey-delete","event":"queue_seeded_from_packet","by":"automation queue-seed-from-packet (G363)","packet_ref":".intent-cli/issues/auth-settings-passkey-delete/"}
+{"ts":"2027-01-02T05:34:08.6892811+00:00","execution_unit":"auth-settings-passkey-delete","event":"issue-created","by":"issue-publish-flow","linked_issue":"ShuttlePub/Emumet#168","reason":"https://github.com/ShuttlePub/Emumet/issues/168"}

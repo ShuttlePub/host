@@ -1,0 +1,7 @@
+execution_unit: auth-settings-passkey-delete
+publish_status: issue-created
+packet_path: "/home/turtton/Documents/ShuttlePub/host/.intent-cli/issues/auth-settings-passkey-delete"
+issue_body_path: "/home/turtton/Documents/ShuttlePub/host/.intent-cli/issues/auth-settings-passkey-delete/github-body.md"
+created_issue_number: 168
+created_issue_url: "https://github.com/ShuttlePub/Emumet/issues/168"
+published_label_name: null

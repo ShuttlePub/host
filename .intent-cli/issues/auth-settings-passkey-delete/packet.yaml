@@ -1,0 +1,61 @@
+implementation_issue_packet:
+  issue_title: "auth-settings-passkey-delete: フローC単位S 第2部 E6a-2a（passkey の削除・admin の初回登録・登録の記録・凍結の読み取り）"
+  issue_kind: feature
+  source_execution_unit: auth-settings-passkey-delete
+  domain: emumet
+  target_repo: ShuttlePub/Emumet
+  target_path: "kernel/src/{auth_assurance,auth_settings}.rs, application/src/service/{auth_assurance,auth_settings}.rs と各 tests.rs, driver/src/database/postgres/{first_registration,security_freeze}.rs, migrations/, server/src/{handler,root_router,main}.rs, server/src/api/auth_settings.rs, server/src/route/auth_settings.rs, server/src/auth_mail/{mod,config,settings_hook,settings_persisted}.rs, server/src/schema/, openapi, ory/kratos/{kratos.yml,settings-hook-passkey.jsonnet}, 計画 §6.2 の試験構成, 計画 §3.8 の文書"
+  target_part: "E6a-2a（Emumet の passkey の側）だけ。2 段目の側（E6a-2b）と frontends は対象外。"
+  dependencies:
+    - "E6a-1 auth-settings-passkey: ShuttlePub/Emumet#159、PR #160 squash 2bb3795 (merged)"
+  technical_baseline:
+    - "計画の正本: フローC単位S 第2部 詳細計画 版5（run-01mba357mez7yhwqzkmdxw13j2 #705.0、thread lane-thread-run-01mapjq9dg4y5nnagamyr1b6sx）。issue body に、この単位の範囲・受入条件を原文のまま写した。"
+    - "審査: run-01mba9wfw7ezyz1aap0y8nj5et（版4の条件付き承認。2条件は版5に反映済み）。確定制約は審査 §6 の S2-C* の原文を issue body に写した。"
+    - "着手の条件: 計画の承認（満たしている）。S0b を待たない。Emumet に push する前に lead へ連絡する。"
+    - "許可: 起票 question-10ede69fbd64165030d112fb8f3aa0df-0、実装ブランチ・commit・push・PR question-10ede69fbd64165030d112fb8f3aa0df-1。"
+  intent_references:
+    - "intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md（D125〜D129、D137〜D145、D148、改訂1・8・10〜19）"
+    - "intents/emumet/evidence/2027-01-01-settings-probe/README.md（S0a）"
+  acceptance_criteria:
+    - "SS-1a: 【入力】L0 の規則（`passkey_add`・`passkey_remove`、凍結） 【観測する結果】**初回の admin**: `authenticated_at + W − 0.001` 秒 → 200、`+ W` → 403 `relogin_required`。最後の passkey を消した直後の admin（passkey の連なり、資格情報なし）は、W 内なら 200。**U-4 の例**（固定の時計）: t0 に passkey でログインし、t0+20 分に passkey で refresh、t0+21 分に最後の passkey を削除する（V なので 200）。t0+22 分の `passkey_add` は 200 で、t0+35 分ちょうどで `relogin_required`。**削除**: admin の最後の passkey は、V → 200、V でない → 403 `reauth_required`。Kratos にない id → 409 `state_changed`。**凍結**: `frozen_until = now + 1 ms` → 409 `frozen`、`= now` → 凍結していない。読み取りの失敗 → 503"
+    - "SS-2a: 【入力】L1 の R の repository 【観測する結果】pending に method と as_admin が入る。書くと、同じ identity の期限切れの行が消える。registered になるのは、identity・session・flow・method がすべて一致する pending だけ。R_adm の問い合わせは `as_admin` の行だけを、R_totp の問い合わせは `method = totp` の行だけを返す。identity 単位の全削除ができる"
+    - "SS-3: 【入力】L0 の E5（EA-1 に足す） 【観測する結果】資格情報なし＋R_adm → `setup`（`every_admin_entry_value` の期待を変える）。passkey＋R_adm → `enter`。一般のときに書いた行（as_admin = false）しかない admin → `enter` にしない（`reauth`）。資格情報なし＋passkey の連なり → `setup`。R は `verified_until` を変えない。`assess` が session id を渡す。ほかの EA-* の期待は変わらない"
+    - "SS-4a: 【入力】L1 の保存前 hook と保存後 hook（偽の whoami・admin API、専用の DB） 【観測する結果】**保存前**: 初回の admin の passkey → 204 と pending（passkey、as_admin）。初回でも V でもない admin → 4000101。凍結 → 4000199。`flow_id` のない body → 4000199。**保存後**: Bearer が違う → 401、送信元が違う → 403。一致する pending → registered で 204。method だけが違う pending → 書かずに 204。pending がない → 書かずに 204。DB・whoami の失敗 → 204 とログ。応答とログに cookie と Bearer が出ない"
+    - "SS-5a: 【入力】L1 の authorize の route 【観測する結果】`passkey_remove` が成功すると、その identity の R が消える。openapi の差分は、op・code・schema の追加だけ"
+    - "SS-6a: 【入力】D15 `real_kratos_settings_first_registration`（製品の設定、ソフトウェア認証器、`set_admins(true)`） 【観測する結果】資格情報のない admin が、session A と B でコードでログインする。B は options まで進める。A の passkey の提出 → 200 で、passkey が 1 つ。A の `admin_entry` は `enter` で、`verified_until` は null。A の session に registered（passkey、as_admin）が 1 行。その後の B の提出 → 4xx で 4000101、passkey は 1 つのまま、B は `reauth`"
+    - "SS-9a: 【入力】回帰 【観測する結果】D15 の既存の 6 本、Emumet 単独の post-relay、lint-and-test が通る。上の移行のほかは、期待を弱めない。`docs/auth-assurance.md` の応答項目の行に `strong_satisfied` がない。K10 の 2 行が実装と D148 のとおりで、その 2 ファイルの差分はその 2 行だけ"
+intent_placement:
+  primary_intent: intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md
+  supporting_intents: []
+  new_intent_needed: false
+  placement_rationale: "決定済みのフローCの認証手段の設定を実装する分割単位で、新しい意図ノードは不要。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: true
+    target_paths:
+      - docs/auth-settings.md
+      - docs/auth-assurance.md
+      - docs/key-operations-runbook.md
+      - docs/instance-identity.md
+      - docs/auth-mail.md
+      - docs/registration-enforcement.md
+    summary: "E6a-2a の契約（passkey の削除、初回の登録、R、hook、凍結）を書き、計画 §3.8 の K9（strong_satisfied の行・admin_entry・記録の説明）と K10（旧鍵の暗号文を消す時点の 2 行）を直す。"
+closeout_learning:
+  expected: "SS-1a〜SS-9a の結果、既存の試験の移行、追加した D15 の所要と PR の壁時計、計画との差分を記録する。"
+  write_back_required: false
+  write_back_targets: []
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []
