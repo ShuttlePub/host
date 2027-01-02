@@ -476,3 +476,5 @@
 {"ts":"2027-01-02T09:37:16.0644878+00:00","execution_unit":"visual-verify-links-flaky","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/shuttlepub-frontends","pr":78}
 {"ts":"2027-01-02T10:22:53.0193496+00:00","execution_unit":"auth-settings-passkey-delete","event":"pr-merged","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":171}
 {"ts":"2027-01-02T10:22:53.0193496+00:00","execution_unit":"auth-settings-passkey-delete","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":171}
+{"ts":"2027-01-02T10:33:16.5896672+00:00","execution_unit":"auth-renewal-frontend-passkey","event":"pr-merged","by":"intent-cli closeout pr","repo":"ShuttlePub/shuttlepub-frontends","pr":77}
+{"ts":"2027-01-02T10:33:16.5896672+00:00","execution_unit":"auth-renewal-frontend-passkey","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/shuttlepub-frontends","pr":77}

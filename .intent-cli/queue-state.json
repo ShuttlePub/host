@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2027-01-02T10:22:53.0472224+00:00",
+  "updated_at": "2027-01-02T10:33:16.6279756+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2614,7 +2614,7 @@
     {
       "execution_unit": "auth-renewal-frontend-passkey",
       "title": "auth-renewal-frontend-passkey: \u30D5\u30ED\u30FCC\u5358\u4F4DA F2b\uFF08passkey\u30FB\u65B0\u898F\u767B\u9332\u30FB\u8A2D\u5B9A\u306E passkey \u8FFD\u52A0\uFF09",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [
         "E5: ShuttlePub/Emumet#151 / PR #153\uFF08\u30DE\u30FC\u30B8\u6E08\u307F\uFF09\u3002",
         "F2a: ShuttlePub/shuttlepub-frontends#74 / PR #75\uFF08\u30DE\u30FC\u30B8\u6E08\u307F\u3001squash 42cd964\uFF09\u3002",
@@ -2633,6 +2633,7 @@
         "number": 76,
         "url": "https://github.com/ShuttlePub/shuttlepub-frontends/issues/76"
       },
+      "linked_pr": "https://github.com/ShuttlePub/shuttlepub-frontends/pull/77",
       "worker_role": "builder",
       "review_role": "reviewer",
       "priority": "high",
