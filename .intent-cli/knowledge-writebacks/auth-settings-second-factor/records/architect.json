@@ -1,0 +1,12 @@
+{
+  "artifact_kind": "knowledge-writeback-record",
+  "execution_unit": "auth-settings-second-factor",
+  "role": "architect",
+  "host_commit": "01ffaf1f97d56986761c9c5c76a235a77dbf8d1c",
+  "recorded_at": "2027-01-02T15:42:10.4143916+00:00",
+  "targets": [
+    "docs/auth-settings.md",
+    "docs/registration-enforcement.md"
+  ],
+  "note": null
+}
