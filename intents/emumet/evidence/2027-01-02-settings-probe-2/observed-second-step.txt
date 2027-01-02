@@ -1,0 +1,28 @@
+Kratos {'version': 'v1.3.1'}
+signed in by code s0b-6d584608@example.org identity 38b890df-cd7a-494b-a8e8-2a5fc8dc3021 session dd4c3f9c-d147-4f04-a31b-ca8a924d73c0 methods ['code'] credential types ['code']
+
+=== setup: code session registers lookup (the confirm makes it aal2) ===
+setup: session dd4c3f9c-d147-4f04-a31b-ca8a924d73c0 aal aal1 authenticated_at 2027-01-02T05:40:45.615709Z authentication_methods [('code', 'aal1', '2027-01-02T05:40:45.615704653Z')]
+setup flow 22ba27c8-955c-456a-925c-d364599173a9 nodes totp ['totp_qr', 'totp_secret_key', 'totp_code', 'method'] lookup_secret ['lookup_secret_regenerate']
+ submit ['lookup_secret_regenerate', 'method'] -> Kratos 200 state show_form messages [] error None hooks []
+ after submit: session dd4c3f9c-d147-4f04-a31b-ca8a924d73c0 aal aal1 authenticated_at 2027-01-02T05:40:45.615709Z authentication_methods [('code', 'aal1', '2027-01-02T05:40:45.615704653Z')]
+setup regenerate response: lookup_secret nodes ['lookup_secret_codes', 'lookup_secret_confirm']
+setup regenerate response: nodes json [{"attributes": {"id": "lookup_secret_codes", "node_type": "text", "text": {"context": {"secrets": [{"context": {"secret": "7vbla74r"}, "id": 1050009, "text": "7vbla74r", "type": "info"}, {"context": {"secret": "i2ec8dnt"}, "id": 1050009, "text": "i2ec8dnt", "type": "info"}, {"context": {"secret": "gqww5gli"}, "id": 1050009, "text": "gqww5gli", "type": "info"}, {"context": {"secret": "milgtmww"}, "id": 1050009, "text": "milgtmww", "type": "info"}, {"context": {"secret": "a2piwpqq"}, "id": 1050009, "text": "a2piwpqq", "type": "info"}, {"context": {"secret": "pfmtpr8o"}, "id": 1050009, "text": "pfmtpr8o", "type": "info"}, {"context": {"secret": "fpo87jdn"}, "id": 1050009, "text": "fpo87jdn", "type": "info"}, {"context": {"secret": "vntv5kyj"}, "id": 1050009, "text": "vntv5kyj", "type": "info"}, {"context": {"secret": "hjd813fs"}, "id": 1050009, "text": "hjd813fs", "type": "info"}, {"context": {"secret": "ngx3lxy3"}, "id": 1050009, "text": "ngx3lxy3", "type": "info"}, {"context": {"secret": "mjtjk8z4"}, "id": 1050009, "text": "mjtjk8z4", "type": "info"}, {"context": {"secret": "a6bxjppf"}, "id": 1050009, "text": "a6bxjppf", "type": "info"}]}, "id": 1050015, "text": "7vbla74r, i2ec8dnt, gqww5gli, milgtmww, a2piwpqq, pfmtpr8o, fpo87jdn, vntv5kyj, hjd813fs, ngx3lxy3, mjtjk8z4, a6bxjppf", "type": "info"}}, "group": "lookup_secret", "messages": [], "meta": {"label": {"id": 1050010, "text": "These are your back up recovery codes. Please keep them in a safe place!", "type": "info"}}, "type": "text"}, {"attributes": {"disabled": false, "name": "lookup_secret_confirm", "node_type": "input", "type": "submit", "value": "true"}, "group": "lookup_secret", "messages": [], "meta": {"label": {"id": 1050011, "text": "Confirm backup recovery codes", "type": "info"}}, "type": "input"}]
+setup shown codes ['7vbla74r', 'a2piwpqq', 'a6bxjppf', 'fpo87jdn', 'gqww5gli', 'hjd813fs', 'i2ec8dnt', 'milgtmww', 'mjtjk8z4', 'ngx3lxy3', 'pfmtpr8o', 'vntv5kyj'] none of them among the old ones True
+setup admin unchanged before confirm True
+ hook /auth-settings/hook method lookup_secret keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply 204 admin none whoami 200 identity_match True session_match True flow_match True
+ submit ['lookup_secret_confirm', 'method'] -> Kratos 200 state success messages [1050001] error None hooks ['/auth-settings/hook']
+ after submit: session dd4c3f9c-d147-4f04-a31b-ca8a924d73c0 aal aal2 authenticated_at 2027-01-02T05:40:45.615709Z authentication_methods [('code', 'aal1', '2027-01-02T05:40:45.615704653Z'), ('lookup_secret', 'aal2', '2027-01-02T05:40:45.683050853Z')]
+setup after confirm: admin lookup_secret(12 codes, 0 used) unused ['7vbla74r', 'a2piwpqq', 'a6bxjppf', 'fpo87jdn', 'gqww5gli', 'hjd813fs', 'i2ec8dnt', 'milgtmww', 'mjtjk8z4', 'ngx3lxy3', 'pfmtpr8o', 'vntv5kyj']
+setup confirm status 200 saved equals shown True old unused codes left []
+
+=== (1) ?aal=aal2 without refresh ===
+1 GET /self-service/login/browser?aal=aal2 -> 400 {"error": {"code": 400, "id": "session_already_available", "message": "you are already logged in", "reason": "A valid session was detected and thus login is not possible. Did you forget to set `?refresh=true`?", "status": "Bad Request"}}
+1 after: session dd4c3f9c-d147-4f04-a31b-ca8a924d73c0 aal aal2 authenticated_at 2027-01-02T05:40:45.615709Z authentication_methods [('code', 'aal1', '2027-01-02T05:40:45.615704653Z'), ('lookup_secret', 'aal2', '2027-01-02T05:40:45.683050853Z')]
+
+=== (2) refresh=true by mailed code, then ?aal=aal2 with a recovery code ===
+2 refresh GET /self-service/login/browser?refresh=true -> 200 requested_aal aal1 refresh True node groups ['code', 'default']
+2 refresh submit ['identifier', 'method'] -> 400 state sent_email messages [1010014] error null
+2 refresh submit ['code', 'identifier', 'method'] -> 200 state None messages [] error null
+2 after refresh: session dd4c3f9c-d147-4f04-a31b-ca8a924d73c0 aal aal2 authenticated_at 2027-01-02T05:40:46.618813Z authentication_methods [('code', 'aal1', '2027-01-02T05:40:45.615704653Z'), ('lookup_secret', 'aal2', '2027-01-02T05:40:45.683050853Z'), ('code', 'aal1', '2027-01-02T05:40:46.618807907Z')]
+2 second GET /self-service/login/browser?aal=aal2 -> 400 {"error": {"code": 400, "id": "session_already_available", "message": "you are already logged in", "reason": "A valid session was detected and thus login is not possible. Did you forget to set `?refresh=true`?", "status": "Bad Request"}}

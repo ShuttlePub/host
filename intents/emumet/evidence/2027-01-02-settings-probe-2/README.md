@@ -108,7 +108,8 @@ lookup→totp の順に `DELETE /admin/identities/{id}/credentials/{type}` を�
 bash ./run.sh /absolute/path/to/Emumet reissue
 ```
 
-`probe.py` には `observed.txt` の実行後にこの節を足した（引数なしで動く内容は、ログインの関数を分けた以外は同じ）。
+`probe.py` には `observed.txt` の実行後にこの節を足した（引数なしで動く内容は、ログインの関数を分け、
+whoami の失敗を止めずに表示するようにした以外は同じ）。
 identity は 1 つで、TOTP は付けずリカバリーコードだけを登録する。受け手の応答はすべて 204。
 
 | 項目 | 観測 |
@@ -139,10 +140,47 @@ identity は 1 つで、TOTP は付けずリカバリーコードだけを登録
   `authenticated_at` より後の記録を除く（`application/src/service/auth_assurance.rs` の `chain_of`）ので、
   コードを読む限り、確定の直後の判定は変わらない（実製品では確かめていない）。
 
+## 追加: 確定で aal2 になった session の 2 段目
+
+計画 SS-6b (2)・(5)（作成した session で 2 段目の本人確認）の前提を確かめた。同じ許可・同じ compose。
+実測は [observed-second-step.txt](observed-second-step.txt)。`flowc-s0b-1798868439-90686`、終了コード 0、全種残存なし。
+
+```sh
+bash ./run.sh /absolute/path/to/Emumet second-step
+```
+
+`probe.py` には上の 2 つの実行の後にこの節を足した。identity は 1 つ。コードでログインし、
+リカバリーコードを regenerate → confirm（受け手は 204）して session を aal2 にしてから、順に呼ぶ。
+
+| 手順 | 観測 | `authenticated_at` / AAL / `authentication_methods` |
+|---|---|---|
+| 確定の直後 | — | ログインの時刻のまま / aal2 / code、lookup_secret |
+| (1) refresh なしの `?aal=aal2` | **400 `session_already_available`**（reason: `Did you forget to set ?refresh=true?`） | 変わらない |
+| (2) コードの `refresh=true` | 200（同じ session） | 進む / aal2 のまま / 末尾に code（aal1）が足される |
+| (2) その後の `?aal=aal2` | **400 `session_already_available`**（(1) と同じ本文）。flow ができないので、コードは提出していない | — |
+
+**SS-6b (2) の「作成した session で `?aal=aal2`」は、コードの refresh を挟んでも通らない。**
+
+### 成り立つ手順
+
+`?aal=aal2` を `?refresh=true&aal=aal2` に替える。今回は実行していないが、単位 A の実証
+（[2026-12-29-auth-probe](../2026-12-29-auth-probe/README.md) の X-P1、同じ Kratos v1.3.1）で、
+aal2 の session からの `refresh=true&aal=aal2` とリカバリーコードが 200 になり、`authenticated_at` が進んだ
+（コードの refresh を挟む場合も挟まない場合も通った）。その session は login の 2 段目で aal2 になったもので、
+lookup の確定で aal2 になった session では実行していない。
+
+- (2): 作成した session で、`?refresh=true&aal=aal2` にリカバリーコードを 1 個提出する。
+  コードの refresh は要らない（最初のコードのログインから 900 秒以内なら、
+  `auth_assurance.rs` の `chain_of` はコード＋2 段目と読む。コードを読んだ結果で、実製品では未確認）。
+- (5): (4) の session は、確定が拒否された session。拒否の後の AAL は観測していない。
+  aal1 の session への `refresh=true&aal=aal2` も観測していない。
+  観測済みの経路に寄せるなら、コードで入り直して（新しい aal1 の session）から `?aal=aal2` を使う
+  （上の (c) と同じ。(2) もこの形にできる）。
+
 ## 未確認
 
-- 確定で aal2 になった session に、refresh なしの `?aal=aal2` の login flow を作れるか
-  （(c) の 2 段目は、入り直した aal1 の session で行った）。
+- 確定で aal2 になった session での `refresh=true&aal=aal2`。
+- 確定が拒否された後の session の AAL と `authentication_methods`。
 - TOTP の link でも session が同じように変わるか。
 - 確定の後の Emumet の判定（V・入場）。
 - 再発行で保存前 hook が拒否した場合（確定の拒否は S0-1T の初回の作成で確かめた）。

@@ -215,7 +215,7 @@ def submit(flow, reply=204, **body):
     print(" submit", sorted(body), "-> Kratos", status, "state", data.get("state"),
           "messages", messages(data), "error", data.get("error", {}).get("id"),
           "hooks", [e["path"] for e in events])
-    if sys.argv[1:] == ["reissue"]:
+    if sys.argv[1:]:
         whoami(" after submit:")
     return status, data
 
@@ -448,7 +448,9 @@ def shown(label):
 
 def whoami(label):
     status, who, _ = request("/sessions/whoami", cookies={session: current})
-    assert status == 200, (status, who)
+    if status != 200:
+        print(label, "whoami", status, dump(who.get("error")))
+        return
     print(label, "session", who["id"], "aal", who["authenticator_assurance_level"],
           "authenticated_at", who["authenticated_at"], "authentication_methods",
           [(m["method"], m.get("aal"), m.get("completed_at")) for m in who["authentication_methods"]])
@@ -522,6 +524,54 @@ def reissue():
     lookup_nodes("c after second step:", flow.data)
 
 
+def login_flow(label, query):
+    status, data, jar = request("/self-service/login/browser" + query, cookies={session: current})
+    if status != 200:
+        print(label, "GET /self-service/login/browser" + query, "->", status, dump(data))
+        return None, None
+    print(label, "GET /self-service/login/browser" + query, "->", status,
+          "requested_aal", data.get("requested_aal"), "refresh", data.get("refresh"),
+          "node groups", sorted({n["group"] for n in nodes(data)}))
+    cookies = {session: current, **{k: v for k, v in jar.items() if k.startswith("csrf")}}
+    return data, cookies
+
+
+def login_submit(label, flow, cookies, **body):
+    global current
+    status, data, jar = request("/self-service/login?flow=" + flow["id"],
+                                dict(body, csrf_token=token(flow)), cookies)
+    current = jar.get(session, current)
+    print(label, "submit", sorted(body), "->", status, "state", data.get("state"),
+          "messages", messages(data), "error", dump(data.get("error")))
+    return status, data
+
+
+def second_step():
+    print("\n=== setup: code session registers lookup (the confirm makes it aal2) ===")
+    whoami("setup:")
+    replace(settings_flow("setup"), "setup")
+
+    print("\n=== (1) ?aal=aal2 without refresh ===")
+    login_flow("1", "?aal=aal2")
+    whoami("1 after:")
+
+    print("\n=== (2) refresh=true by mailed code, then ?aal=aal2 with a recovery code ===")
+    flow, cookies = login_flow("2 refresh", "?refresh=true")
+    fields = dict(method="code", identifier=emails[-1])
+    status, data = login_submit("2 refresh", flow, cookies, **fields)
+    assert data.get("state") == "sent_email", (status, data)
+    status, data = login_submit("2 refresh", flow, cookies, code=take_code(emails[-1]), **fields)
+    assert status == 200, (status, data)
+    whoami("2 after refresh:")
+    flow, cookies = login_flow("2 second", "?aal=aal2")
+    if flow:
+        code = unused_codes()[0]
+        print("2 second recovery code", code)
+        login_submit("2 second", flow, cookies, method="lookup_secret", lookup_secret=code)
+        whoami("2 after second step:")
+        shown("2 after second step:")
+
+
 server = HTTPServer(("", 8080), Sink)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 checks_1t, checks_6, checks_10 = [], {}, []
@@ -543,6 +593,11 @@ print("Kratos", request("/admin/version", admin=True)[1])
 if sys.argv[1:] == ["reissue"]:
     current, identity, session_id = sign_in()
     reissue()
+    sys.exit()
+
+if sys.argv[1:] == ["second-step"]:
+    current, identity, session_id = sign_in()
+    second_step()
     sys.exit()
 
 current, identity, session_id = sign_in()
