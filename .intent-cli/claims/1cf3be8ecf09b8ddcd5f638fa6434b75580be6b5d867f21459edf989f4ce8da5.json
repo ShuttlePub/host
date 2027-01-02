@@ -1,0 +1,8 @@
+{
+  "schema_version": "1",
+  "scope": "execution-unit:auth-renewal-frontend-admin-gate",
+  "actor": "design",
+  "team": "emumet-main",
+  "claimed_at": "2027-01-02T15:55:02.5029768+00:00",
+  "base_commit": "f39c14aab1e43f0cafe614ee473ab3df35568657"
+}
