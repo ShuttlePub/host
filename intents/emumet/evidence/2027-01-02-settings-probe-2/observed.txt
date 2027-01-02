@@ -1,0 +1,157 @@
+Kratos {'version': 'v1.3.1'}
+signed in by code s0b-18257c67@example.org identity 5f93c217-2147-43d2-aa38-dbdc6dc71729 session 91197deb-ad12-4ece-9087-6c0536c85aa8 methods ['code'] credential types ['code']
+
+=== S0-1T: totp link / unlink, lookup confirm ===
+link reply=reauth flow 65efc795-e7b7-4587-842d-4b8280a1358a nodes totp ['totp_qr', 'totp_secret_key', 'totp_code', 'method'] lookup_secret ['lookup_secret_regenerate']
+ hook /auth-settings/hook method totp keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply reauth admin none whoami 200 identity_match True session_match True flow_match True
+ submit ['method', 'totp_code'] -> Kratos 400 state show_form messages [4000101] error None hooks ['/auth-settings/hook']
+ judge link reauth {"admin": "none -> none", "messages": [4000101], "reached": true, "status": 400, "unchanged": true} PASS
+link reply=other flow f40a43a5-3858-4fa5-a0cc-4ea2a94c4008 nodes totp ['totp_qr', 'totp_secret_key', 'totp_code', 'method'] lookup_secret ['lookup_secret_regenerate']
+ hook /auth-settings/hook method totp keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply other admin none whoami 200 identity_match True session_match True flow_match True
+ submit ['method', 'totp_code'] -> Kratos 400 state show_form messages [4000199] error None hooks ['/auth-settings/hook']
+ judge link other {"admin": "none -> none", "messages": [4000199], "reached": true, "status": 400, "unchanged": true} PASS
+link reply=401 flow 65f584e0-2d2e-4ba1-9698-48f1e52a9e84 nodes totp ['totp_qr', 'totp_secret_key', 'totp_code', 'method'] lookup_secret ['lookup_secret_regenerate']
+ hook /auth-settings/hook method totp keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply 401 admin none whoami 200 identity_match True session_match True flow_match True
+ submit ['method', 'totp_code'] -> Kratos 400 state None messages [] error None hooks ['/auth-settings/hook']
+ judge link 401 {"admin": "none -> none", "messages": [], "reached": true, "status": 400, "unchanged": true} PASS
+link reply=404 flow 51d1ed48-f353-485c-84f6-c5e7c44a0699 nodes totp ['totp_qr', 'totp_secret_key', 'totp_code', 'method'] lookup_secret ['lookup_secret_regenerate']
+ hook /auth-settings/hook method totp keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply 404 admin none whoami 200 identity_match True session_match True flow_match True
+ submit ['method', 'totp_code'] -> Kratos 400 state None messages [] error None hooks ['/auth-settings/hook']
+ judge link 404 {"admin": "none -> none", "messages": [], "reached": true, "status": 400, "unchanged": true} PASS
+link reply=204 flow 76b8b41b-b2fe-4b94-95db-5b21c2000697 nodes totp ['totp_qr', 'totp_secret_key', 'totp_code', 'method'] lookup_secret ['lookup_secret_regenerate']
+ hook /auth-settings/hook method totp keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply 204 admin none whoami 200 identity_match True session_match True flow_match True
+ hook /auth-settings/hook/persisted method totp keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply 204 admin totp whoami 200 identity_match True session_match True flow_match True
+ submit ['method', 'totp_code'] -> Kratos 200 state success messages [1050001] error None hooks ['/auth-settings/hook', '/auth-settings/hook/persisted']
+ judge link 204 {"admin": "none -> totp", "messages": [1050001], "reached": true, "saved": true, "status": 200, "unchanged": false} PASS
+unlink reply=reauth flow a1cf1b2c-5ebc-41d6-af56-c6ffa8536161 nodes totp ['totp_unlink'] lookup_secret ['lookup_secret_regenerate']
+ hook /auth-settings/hook method totp keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply reauth admin totp whoami 200 identity_match True session_match True flow_match True
+ submit ['method', 'totp_unlink'] -> Kratos 400 state show_form messages [4000101] error None hooks ['/auth-settings/hook']
+ judge unlink reauth {"admin": "totp -> totp", "messages": [4000101], "reached": true, "status": 400, "unchanged": true} PASS
+unlink reply=other flow 8162e1d4-8e7f-4b78-b62e-8ca36efe9f59 nodes totp ['totp_unlink'] lookup_secret ['lookup_secret_regenerate']
+ hook /auth-settings/hook method totp keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply other admin totp whoami 200 identity_match True session_match True flow_match True
+ submit ['method', 'totp_unlink'] -> Kratos 400 state show_form messages [4000199] error None hooks ['/auth-settings/hook']
+ judge unlink other {"admin": "totp -> totp", "messages": [4000199], "reached": true, "status": 400, "unchanged": true} PASS
+unlink reply=401 flow 49243472-f8fb-40c6-af4e-eda1511112ab nodes totp ['totp_unlink'] lookup_secret ['lookup_secret_regenerate']
+ hook /auth-settings/hook method totp keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply 401 admin totp whoami 200 identity_match True session_match True flow_match True
+ submit ['method', 'totp_unlink'] -> Kratos 400 state None messages [] error None hooks ['/auth-settings/hook']
+ judge unlink 401 {"admin": "totp -> totp", "messages": [], "reached": true, "status": 400, "unchanged": true} PASS
+unlink reply=404 flow 626c49a8-7a37-4200-8cc2-c28a5e24edba nodes totp ['totp_unlink'] lookup_secret ['lookup_secret_regenerate']
+ hook /auth-settings/hook method totp keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply 404 admin totp whoami 200 identity_match True session_match True flow_match True
+ submit ['method', 'totp_unlink'] -> Kratos 400 state None messages [] error None hooks ['/auth-settings/hook']
+ judge unlink 404 {"admin": "totp -> totp", "messages": [], "reached": true, "status": 400, "unchanged": true} PASS
+unlink reply=204 flow 8bddfada-ad73-475b-8e24-ba830d9b8d7f nodes totp ['totp_unlink'] lookup_secret ['lookup_secret_regenerate']
+ hook /auth-settings/hook method totp keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply 204 admin totp whoami 200 identity_match True session_match True flow_match True
+ hook /auth-settings/hook/persisted method totp keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply 204 admin none whoami 200 identity_match True session_match True flow_match True
+ submit ['method', 'totp_unlink'] -> Kratos 200 state success messages [1050001] error None hooks ['/auth-settings/hook', '/auth-settings/hook/persisted']
+ judge unlink 204 {"admin": "totp -> none", "messages": [1050001], "reached": true, "saved": true, "status": 200, "unchanged": false} PASS
+confirm reply=reauth flow f2645fc5-f791-42fb-af10-fd0a0e42074c nodes totp ['totp_qr', 'totp_secret_key', 'totp_code', 'method'] lookup_secret ['lookup_secret_regenerate']
+ submit ['lookup_secret_regenerate', 'method'] -> Kratos 200 state show_form messages [] error None hooks []
+ codes 12 ['zrj3dkfo', 'eldatggv', 'zqline1j', 'j10iwdpf', '8fzzbrsg', 'e7n35nc5', 'yponhn24', '345snvrv', '4gabhz0x', 'y9ne7y3z', '7y505tjv', 'y2ncmwwc'] nodes after regenerate ['lookup_secret_codes', 'lookup_secret_confirm']
+ hook /auth-settings/hook method lookup_secret keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply reauth admin none whoami 200 identity_match True session_match True flow_match True
+ submit ['lookup_secret_confirm', 'method'] -> Kratos 400 state show_form messages [4000101] error None hooks ['/auth-settings/hook']
+ judge confirm reauth {"admin": "none -> none", "messages": [4000101], "reached": true, "status": 400, "unchanged": true} PASS
+confirm reply=other flow 7ad12cb9-168d-4179-b0b9-775dcef9ddb5 nodes totp ['totp_qr', 'totp_secret_key', 'totp_code', 'method'] lookup_secret ['lookup_secret_regenerate']
+ submit ['lookup_secret_regenerate', 'method'] -> Kratos 200 state show_form messages [] error None hooks []
+ codes 12 ['9me7jxjp', 'bscu3jwb', '0pw70nc5', 'hmhaw7b3', '0u3fvib4', 'wkwbl1wk', 'j2p6cbdb', 'emziex5z', 'zjpnd2u2', 'olwjflta', 'ogo7wlme', 'd6yditna'] nodes after regenerate ['lookup_secret_codes', 'lookup_secret_confirm']
+ hook /auth-settings/hook method lookup_secret keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply other admin none whoami 200 identity_match True session_match True flow_match True
+ submit ['lookup_secret_confirm', 'method'] -> Kratos 400 state show_form messages [4000199] error None hooks ['/auth-settings/hook']
+ judge confirm other {"admin": "none -> none", "messages": [4000199], "reached": true, "status": 400, "unchanged": true} PASS
+confirm reply=401 flow 14ae4a9d-1afb-486f-907e-0f661ea28e69 nodes totp ['totp_qr', 'totp_secret_key', 'totp_code', 'method'] lookup_secret ['lookup_secret_regenerate']
+ submit ['lookup_secret_regenerate', 'method'] -> Kratos 200 state show_form messages [] error None hooks []
+ codes 12 ['u8egsn1d', 'ga5twy5t', 'umqk6ru7', 'v41hv6fe', 'kmdch1c2', 'sybvi27n', 'sbq7mywn', 'vwubb5ew', '3kwbhhe1', '3vc9z5er', 'kmp7wfm4', '05e6ikhn'] nodes after regenerate ['lookup_secret_codes', 'lookup_secret_confirm']
+ hook /auth-settings/hook method lookup_secret keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply 401 admin none whoami 200 identity_match True session_match True flow_match True
+ submit ['lookup_secret_confirm', 'method'] -> Kratos 400 state None messages [] error None hooks ['/auth-settings/hook']
+ judge confirm 401 {"admin": "none -> none", "messages": [], "reached": true, "status": 400, "unchanged": true} PASS
+confirm reply=404 flow 14586a85-7a10-4475-ba8d-a94a41096668 nodes totp ['totp_qr', 'totp_secret_key', 'totp_code', 'method'] lookup_secret ['lookup_secret_regenerate']
+ submit ['lookup_secret_regenerate', 'method'] -> Kratos 200 state show_form messages [] error None hooks []
+ codes 12 ['fq7k2mg2', '0466hn1t', 'nhtdlids', 'd3gl674v', '6r3iv98v', 'y831ovdn', 'bd3lap8b', '1nrfi40x', 'gefdc763', '3kb142ns', 's4nag07k', '5yvb1tsu'] nodes after regenerate ['lookup_secret_codes', 'lookup_secret_confirm']
+ hook /auth-settings/hook method lookup_secret keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply 404 admin none whoami 200 identity_match True session_match True flow_match True
+ submit ['lookup_secret_confirm', 'method'] -> Kratos 400 state None messages [] error None hooks ['/auth-settings/hook']
+ judge confirm 404 {"admin": "none -> none", "messages": [], "reached": true, "status": 400, "unchanged": true} PASS
+confirm reply=204 flow 61a4ea3a-9b0a-4832-9a29-c49c2855e76c nodes totp ['totp_qr', 'totp_secret_key', 'totp_code', 'method'] lookup_secret ['lookup_secret_regenerate']
+ submit ['lookup_secret_regenerate', 'method'] -> Kratos 200 state show_form messages [] error None hooks []
+ codes 12 ['8qnmwdca', 'bzwsmxys', 'i16eef1u', 'ats6l9z4', 'kpebkwke', '04megus8', 'cmgetevi', 'skvv3ebl', 'nrwwho2w', '60ivdm86', 'jtilrthk', '489u6xb6'] nodes after regenerate ['lookup_secret_codes', 'lookup_secret_confirm']
+ hook /auth-settings/hook method lookup_secret keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply 204 admin none whoami 200 identity_match True session_match True flow_match True
+ submit ['lookup_secret_confirm', 'method'] -> Kratos 200 state success messages [1050001] error None hooks ['/auth-settings/hook']
+ judge confirm 204 {"admin": "none -> lookup_secret(12 codes, 0 used)", "messages": [1050001], "reached": true, "saved": true, "status": 200, "unchanged": false} PASS
+ saved codes equal the shown codes True
+
+=== S0-2: lookup_secret_disable (record only) ===
+disable reply=reauth flow ead3700f-cad6-4f6a-b3b2-1410d632b93a nodes totp ['totp_qr', 'totp_secret_key', 'totp_code', 'method'] lookup_secret ['lookup_secret_reveal', 'lookup_secret_disable']
+ disable node {"attributes": {"disabled": false, "name": "lookup_secret_disable", "node_type": "input", "type": "submit", "value": "true"}, "group": "lookup_secret", "messages": [], "meta": {"label": {"id": 1050016, "text": "Disable this method", "type": "info"}}, "type": "input"}
+ hook /auth-settings/hook method lookup_secret keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply reauth admin lookup_secret(12 codes, 0 used) whoami 200 identity_match True session_match True flow_match True
+ submit ['lookup_secret_disable', 'method'] -> Kratos 400 state show_form messages [4000101] error None hooks ['/auth-settings/hook']
+ hook methods ['lookup_secret'] admin lookup_secret(12 codes, 0 used) -> lookup_secret(12 codes, 0 used)
+disable reply=204 flow 118e7f42-7c5b-46f3-ba7c-7e3d2cdd0e7d nodes totp ['totp_qr', 'totp_secret_key', 'totp_code', 'method'] lookup_secret ['lookup_secret_reveal', 'lookup_secret_disable']
+ disable node {"attributes": {"disabled": false, "name": "lookup_secret_disable", "node_type": "input", "type": "submit", "value": "true"}, "group": "lookup_secret", "messages": [], "meta": {"label": {"id": 1050016, "text": "Disable this method", "type": "info"}}, "type": "input"}
+ hook /auth-settings/hook method lookup_secret keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply 204 admin lookup_secret(12 codes, 0 used) whoami 200 identity_match True session_match True flow_match True
+ submit ['lookup_secret_disable', 'method'] -> Kratos 200 state success messages [1050001] error None hooks ['/auth-settings/hook']
+ hook methods ['lookup_secret'] admin lookup_secret(12 codes, 0 used) -> none
+signed in by code s0b-ece3c5c2@example.org identity cb2df490-bfac-4001-8b6e-287a5e6f68e8 session f7a0d87c-f422-4c78-a6ed-f669fadf3cb7 methods ['code'] credential types ['code']
+
+=== S0-6 / S0-4T: product jsonnet, one identity ===
+fresh identity flow a1acd5e0-fa8b-4166-82b0-e90f4b7c87ad nodes totp ['totp_qr', 'totp_secret_key', 'totp_code', 'method'] lookup_secret ['lookup_secret_regenerate']
+ totp nodes [{"attributes": {"height": 256, "id": "totp_qr", "node_type": "img", "src": "data:image/png;base64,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", "width": 256}, "group": "totp", "messages": [], "meta": {"label": {"id": 1050005, "text": "Authenticator app QR code", "type": "info"}}, "type": "img"}, {"attributes": {"id": "totp_secret_key", "node_type": "text", "text": {"context": {"secret": "RMAAV6IKZDN6MVYN2BV6URGV54VKZMZT"}, "id": 1050006, "text": "RMAAV6IKZDN6MVYN2BV6URGV54VKZMZT", "type": "info"}}, "group": "totp", "messages": [], "meta": {"label": {"id": 1050017, "text": "This is your authenticator app secret. Use it if you can not scan the QR code.", "type": "info"}}, "type": "text"}, {"attributes": {"disabled": false, "name": "totp_code", "node_type": "input", "required": true, "type": "text"}, "group": "totp", "messages": [], "meta": {"label": {"id": 1070006, "text": "Verify code", "type": "info"}}, "type": "input"}, {"attributes": {"disabled": false, "name": "method", "node_type": "input", "type": "submit", "value": "totp"}, "group": "totp", "messages": [], "meta": {"label": {"id": 1070003, "text": "Save", "type": "info"}}, "type": "input"}]
+-- wrong code
+ submit ['method', 'totp_code'] -> Kratos 400 state show_form messages [4000008] error None hooks []
+ wrong-code response shape {"keys": ["expires_at", "id", "identity", "issued_at", "request_url", "state", "type", "ui"], "node_messages": {"totp_code": [{"id": 4000008, "text": "The provided authentication code is invalid, please try again.", "type": "error"}]}, "same_flow": true, "same_secret": true, "state": "show_form", "status": 400, "totp_nodes": ["totp_qr", "totp_secret_key", "totp_code", "method"], "ui_messages": null}
+ admin none
+-- rejected by the pre-persist hook
+rejected flow 0e9fc95c-613b-4ddb-a3a9-ebfaead27598 nodes totp ['totp_qr', 'totp_secret_key', 'totp_code', 'method'] lookup_secret ['lookup_secret_regenerate']
+ hook /auth-settings/hook method totp keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply reauth admin none whoami 200 identity_match True session_match True flow_match True
+ submit ['method', 'totp_code'] -> Kratos 400 state show_form messages [4000101] error None hooks ['/auth-settings/hook']
+ admin none
+-- link
+link flow 9594a8d3-2f31-451e-8f06-1e61bde293ec nodes totp ['totp_qr', 'totp_secret_key', 'totp_code', 'method'] lookup_secret ['lookup_secret_regenerate']
+ hook /auth-settings/hook method totp keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply 204 admin none whoami 200 identity_match True session_match True flow_match True
+ hook /auth-settings/hook/persisted method totp keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply 204 admin totp whoami 200 identity_match True session_match True flow_match True
+ submit ['method', 'totp_code'] -> Kratos 200 state success messages [1050001] error None hooks ['/auth-settings/hook', '/auth-settings/hook/persisted']
+ body /auth-settings/hook {"flow_id": "9594a8d3-2f31-451e-8f06-1e61bde293ec", "identity_id": "cb2df490-bfac-4001-8b6e-287a5e6f68e8", "method": "totp", "session_cookie": "MTc5ODg2NzM1OHw4WXFIVkhXMGU3dUZ2VXc4a21tTmF6SlNNWGZvZGZNOUE4THFrLWhFSmZWZ3Rxa2RZUnZ4eEFTRVIxcDltNWNoeUJlTENFdEM0VU9hTHU5RW5lNFJ6Y01NMkRjRk1WOUNiOUw2S25aSFdNR1dJX2ozMzhGZGt3VnJYUTc2TUlObzNmemo2TE4xQmFBdDZnaGtxWlY1YkJta285THFQNmtLdThtRUUzLXE2eHVJWWh5VDdtLVZfX1Rqb3k3MURUQ1Z6c3VoUmZKdWFLa19NUzBfX21YdG11MUdpQnV6WGhKN255bG5WUHB6cFVUUUNiQmRocnd4OTU1RV85VTVncEVlYlRITXFzVko5cmNNUXVNbE9WcTR81f5TZ-HlEO95BVe94ma8da6a-tdVWZftBjRUpPwWV_c="}
+ body /auth-settings/hook/persisted {"flow_id": "9594a8d3-2f31-451e-8f06-1e61bde293ec", "identity_id": "cb2df490-bfac-4001-8b6e-287a5e6f68e8", "method": "totp", "session_cookie": "MTc5ODg2NzM1OHw4WXFIVkhXMGU3dUZ2VXc4a21tTmF6SlNNWGZvZGZNOUE4THFrLWhFSmZWZ3Rxa2RZUnZ4eEFTRVIxcDltNWNoeUJlTENFdEM0VU9hTHU5RW5lNFJ6Y01NMkRjRk1WOUNiOUw2S25aSFdNR1dJX2ozMzhGZGt3VnJYUTc2TUlObzNmemo2TE4xQmFBdDZnaGtxWlY1YkJta285THFQNmtLdThtRUUzLXE2eHVJWWh5VDdtLVZfX1Rqb3k3MURUQ1Z6c3VoUmZKdWFLa19NUzBfX21YdG11MUdpQnV6WGhKN255bG5WUHB6cFVUUUNiQmRocnd4OTU1RV85VTVncEVlYlRITXFzVko5cmNNUXVNbE9WcTR81f5TZ-HlEO95BVe94ma8da6a-tdVWZftBjRUpPwWV_c="}
+ same cookie in both bodies True
+-- lookup regenerate and confirm
+regenerate flow 7633db47-5087-4d62-8d69-500c3cd44cee nodes totp ['totp_unlink'] lookup_secret ['lookup_secret_regenerate']
+ lookup nodes [{"attributes": {"disabled": false, "name": "lookup_secret_regenerate", "node_type": "input", "type": "submit", "value": "true"}, "group": "lookup_secret", "messages": [], "meta": {"label": {"id": 1050008, "text": "Generate new backup recovery codes", "type": "info"}}, "type": "input"}]
+ submit ['lookup_secret_regenerate', 'method'] -> Kratos 200 state show_form messages [] error None hooks []
+ lookup nodes after regenerate [{"attributes": {"id": "lookup_secret_codes", "node_type": "text", "text": {"context": {"secrets": [{"context": {"secret": "rh6a1923"}, "id": 1050009, "text": "rh6a1923", "type": "info"}, {"context": {"secret": "qgia49vs"}, "id": 1050009, "text": "qgia49vs", "type": "info"}, {"context": {"secret": "khgp7zux"}, "id": 1050009, "text": "khgp7zux", "type": "info"}, {"context": {"secret": "tnm8pxys"}, "id": 1050009, "text": "tnm8pxys", "type": "info"}, {"context": {"secret": "hrpl72gf"}, "id": 1050009, "text": "hrpl72gf", "type": "info"}, {"context": {"secret": "4qxfwhmx"}, "id": 1050009, "text": "4qxfwhmx", "type": "info"}, {"context": {"secret": "4utwht8r"}, "id": 1050009, "text": "4utwht8r", "type": "info"}, {"context": {"secret": "gwbtgidy"}, "id": 1050009, "text": "gwbtgidy", "type": "info"}, {"context": {"secret": "6k9v2c8g"}, "id": 1050009, "text": "6k9v2c8g", "type": "info"}, {"context": {"secret": "wdnz1vo6"}, "id": 1050009, "text": "wdnz1vo6", "type": "info"}, {"context": {"secret": "ekl3n5rj"}, "id": 1050009, "text": "ekl3n5rj", "type": "info"}, {"context": {"secret": "xjbjkkxf"}, "id": 1050009, "text": "xjbjkkxf", "type": "info"}]}, "id": 1050015, "text": "rh6a1923, qgia49vs, khgp7zux, tnm8pxys, hrpl72gf, 4qxfwhmx, 4utwht8r, gwbtgidy, 6k9v2c8g, wdnz1vo6, ekl3n5rj, xjbjkkxf", "type": "info"}}, "group": "lookup_secret", "messages": [], "meta": {"label": {"id": 1050010, "text": "These are your back up recovery codes. Please keep them in a safe place!", "type": "info"}}, "type": "text"}, {"attributes": {"disabled": false, "name": "lookup_secret_confirm", "node_type": "input", "type": "submit", "value": "true"}, "group": "lookup_secret", "messages": [], "meta": {"label": {"id": 1050011, "text": "Confirm backup recovery codes", "type": "info"}}, "type": "input"}]
+ hook /auth-settings/hook method lookup_secret keys ['flow_id', 'identity_id', 'method', 'session_cookie'] reply 204 admin totp whoami 200 identity_match True session_match True flow_match True
+ submit ['lookup_secret_confirm', 'method'] -> Kratos 200 state success messages [1050001] error None hooks ['/auth-settings/hook']
+ body /auth-settings/hook {"flow_id": "7633db47-5087-4d62-8d69-500c3cd44cee", "identity_id": "cb2df490-bfac-4001-8b6e-287a5e6f68e8", "method": "lookup_secret", "session_cookie": "MTc5ODg2NzM1OHw5Uk5OMlFPMFlRa1hoOWZvREFQUWl0WjR2VW5DUmptY3hzNXpDcGwxV3lHeExWdXdYMlZLd2hqTm42cWRXX1FNMUh6MlFXakJnU2stQ1p2NmViY3RSYlRZbkxoQkV4ajFsUFNHcUNGMjZvVmVhLXFGQU51WC1Zekp1clJENkFGQXBvc3dQdW9SX3pWOGFnVmtpOGlmYWNKcUd2c3VfZ2hFRURpUG1XTjYyQlRMTDhhSUh0cVp3OWRLRXZYSFV6YnpxVFM4ck9ZdXB4VHBMdVJ1MHVwM0hCbVpSU084WkNBWDJmcjBHVTZvd3U0ckw0TlR1NGlabE16c0NWN2xnMFpyU19nVzNCOFBYVU04U2hndnyDSvuZoD2ZcIu-JJdCY3ZxvHs8boU-iSQmSHzsefeb4Q=="}
+ confirm status 200 saved codes equal the shown codes True
+configured flow c9c6c378-8e29-4158-aefc-8c458dc0d8d8 nodes totp ['totp_unlink'] lookup_secret ['lookup_secret_reveal', 'lookup_secret_disable']
+
+=== S0-10: admin API DELETE, lookup then totp ===
+ linked at (probe clock) 2027-01-02T05:22:38.782442+00:00
+ totp without include_credential {"created_at": "2027-01-02T05:22:38.774203Z", "identifiers": ["cb2df490-bfac-4001-8b6e-287a5e6f68e8"], "type": "totp", "updated_at": "2027-01-02T05:22:38.800907Z", "version": 0}
+ totp with include_credential {"config": {"totp_url": "otpauth://totp/Emumet:s0b-ece3c5c2@example.org?algorithm=SHA1&digits=6&issuer=Emumet&period=30&secret=M6BXCOEZFGYJBLICI6HNPRDPWQALSEAQ"}, "created_at": "2027-01-02T05:22:38.774203Z", "identifiers": ["cb2df490-bfac-4001-8b6e-287a5e6f68e8"], "type": "totp", "updated_at": "2027-01-02T05:22:38.800907Z", "version": 0}
+ lookup_secret {"config": {"recovery_codes": [{"code": "rh6a1923", "used_at": null}, {"code": "qgia49vs", "used_at": null}, {"code": "khgp7zux", "used_at": null}, {"code": "tnm8pxys", "used_at": null}, {"code": "hrpl72gf", "used_at": null}, {"code": "4qxfwhmx", "used_at": null}, {"code": "4utwht8r", "used_at": null}, {"code": "gwbtgidy", "used_at": null}, {"code": "6k9v2c8g", "used_at": null}, {"code": "wdnz1vo6", "used_at": null}, {"code": "ekl3n5rj", "used_at": null}, {"code": "xjbjkkxf", "used_at": null}]}, "created_at": "2027-01-02T05:22:38.800908Z", "identifiers": ["cb2df490-bfac-4001-8b6e-287a5e6f68e8"], "type": "lookup_secret", "updated_at": "2027-01-02T05:22:38.800908Z", "version": 0}
+-- present
+ credential types ['code', 'lookup_secret', 'totp']
+ DELETE lookup_secret -> 204 (no content type) (empty body)
+ credential types ['code', 'totp']
+ DELETE totp -> 204 (no content type) (empty body)
+ credential types ['code']
+-- absent
+ DELETE lookup_secret -> 404 application/json {"error":{"code":404,"status":"Not Found","reason":"You tried to remove a lookup_secret but this user have no lookup_secret set up.","message":"The requested resource could not be found"}}
+
+ DELETE totp -> 404 application/json {"error":{"code":404,"status":"Not Found","reason":"You tried to remove a totp but this user have no totp set up.","message":"The requested resource could not be found"}}
+
+ credential types ['code']
+-- unknown identity
+ DELETE lookup_secret -> 404 application/json {"error":{"code":404,"status":"Not Found","message":"Unable to locate the resource"}}
+
+ DELETE totp -> 404 application/json {"error":{"code":404,"status":"Not Found","message":"Unable to locate the resource"}}
+
+  lookup_secret absent (404, 'The requested resource could not be found', 'You tried to remove a lookup_secret but this user have no lookup_secret set up.') | unknown identity (404, 'Unable to locate the resource', None) | distinguishable True
+  totp absent (404, 'The requested resource could not be found', 'You tried to remove a totp but this user have no totp set up.') | unknown identity (404, 'Unable to locate the resource', None) | distinguishable True
+
+=== summary ===
+S0-1T link [('reauth', True), ('other', True), (401, True), (404, True), (204, True)] PASS
+S0-1T unlink [('reauth', True), ('other', True), (401, True), (404, True), (204, True)] PASS
+S0-1T confirm [('reauth', True), ('other', True), (401, True), (404, True), (204, True)] PASS
+S0-6 1 bodies match (identity, flow_id, method) PASS
+S0-6 2 both cookies: same identity and session PASS
+S0-6 3 admin API has totp at the persisted hook PASS
+S0-6 4 wrong code / rejected: no persisted hook, no totp PASS
+S0-6 5 regenerate: no hook; confirm: pre-persist only PASS
+S0-10 (1) present: 2xx and the type is gone (lookup_secret, totp) [True, True] PASS
