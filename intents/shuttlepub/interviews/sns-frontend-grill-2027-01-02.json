@@ -141,6 +141,16 @@
       "id": "question-107b1c1f78f6f3abf898b177842043ef-1",
       "prompt": "\u6295\u7A3F\u30DC\u30BF\u30F3\u3092\u6C7A\u3081\u305F\u5F8C\u306E v7 \u306E\u627F\u8A8D",
       "answer": "\u3054\u3081\u3093\u6700\u5F8C\u306Bdesktop\u306E\u53C2\u52A0\u30DC\u30BF\u30F3\u306F\u6295\u7A3F\u30DC\u30BF\u30F3\u306E\u4F4D\u7F6E\u306B\u79FB\u52D5\u3055\u305B\u3066\u304A\u3044\u3066\u3002\u901A\u77E5\u304C\u7121\u3044\u5206\u884C\u304C\u305A\u308C\u308B\u3053\u3068\u306F\u8A31\u5BB9\u3059\u308B"
+    },
+    {
+      "id": "question-3e2640de8bd425b41d7e01dd019d1ce9-0",
+      "prompt": "\u30D8\u30C3\u30C0\u30FC\u306E\u901A\u77E5\u30D9\u30EB\uFF08Q48\uFF09",
+      "answer": "\u306A\u304F\u3059\uFF08\u63A8\u5968\uFF09"
+    },
+    {
+      "id": "question-3e2640de8bd425b41d7e01dd019d1ce9-1",
+      "prompt": "v8 \u306E\u627F\u8A8D",
+      "answer": "\u627F\u8A8D"
     }
   ]
 }
