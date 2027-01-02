@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:auth-renewal-frontend-passkey",
+  "actor": "design",
+  "team": "emumet-main",
+  "recorded_at": "2027-01-02T10:38:39.3307835+00:00",
+  "reason": "PR #77 squash merged and host closeout recorded",
+  "displaced_holder": "design",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2027-01-02T02:23:22.7363595+00:00",
+  "base_commit": "5481576df3f54af1a449102988caf4a51208188d"
+}
