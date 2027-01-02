@@ -306,7 +306,7 @@ h1.page { font-size: 1.5rem; line-height: 2rem; }
     <div class="rec"><b>推奨: 1</b> — <b>v1 から一部変更</b>: v1 にあった「小文字にする →」ボタンは削除し、エラーは「a〜z、0〜9、. _ - が使えます」の 1 行にまとめた（Misskey と同じ粒度）。</div></div>
 
   <div class="issue"><h3><span class="pin">5</span>ユーザー名未設定の既存 Profile への導線の強さ</h3>
-    <ol><li>一覧に「ユーザー名未設定」と表示し、詳細の先頭に 1 行の注意＋［設定する］を出す。設定は Profile 欄の行からモーダルで行う。</li><li>ログイン直後にモーダルで設定を求める。</li><li>設定するまで他の操作をできなくする。</li></ol>
+    <ol><li>一覧に「ユーザー名未設定」と表示し、詳細の先頭に 1 行の注意＋［設定］を出す。設定は Profile 欄の行からモーダルで行う。</li><li>ログイン直後にモーダルで設定を求める。</li><li>設定するまで他の操作をできなくする。</li></ol>
     <div class="rec"><b>推奨: 1</b> — <b>v1 から一部変更</b>: v1 は詳細の先頭に説明文付きのカードを置き、その中で入力させていた。v2 では注意を 1 行（Misskey の管理画面の注意と同じ形）にし、入力はモーダルに移した。</div></div>
 
   <div class="issue"><h3><span class="pin">6</span>予約語・使用済みのときに代わりの候補を出すか</h3>
@@ -406,7 +406,7 @@ function newView() {
 }
 function detailView(set) {
   const un = S.created;
-  return `${set ? '' : `<div class="info" role="status">${pin(5, '未設定への導線')}<span class="grow">⚠ ユーザー名が未設定です</span><a href="#" data-act="openSet">設定する</a></div>`}
+  return `${set ? '' : `<div class="info" role="status">${pin(5, '未設定への導線')}<span class="grow">⚠ ユーザー名が未設定です</span><a href="#" data-act="openSet">設定</a></div>`}
     <div class="stack-sm"><div class="banner"></div><div class="phead"><div class="avatar">${set ? 'A' : 'W'}</div><div style="padding-bottom:.25rem;min-width:0">
       <h1>${set ? 'Alice' : '仕事用'}</h1><div class="handle">${pin(1, '@ 表示に使う名前')}${set ? `@${esc(un)}@${HOST}` : '<span class="tone-warning" style="font-family:inherit">ユーザー名未設定</span>'}</div></div></div></div>
     <section class="surface p5"><div class="row between" style="margin-bottom:.5rem"><h2 class="card-title">Profile</h2><button class="btn btn-outline btn-sm" data-act="noop">Edit</button></div>

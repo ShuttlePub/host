@@ -245,6 +245,8 @@ packet 起こしは `architecture-foundation` から。
   設定 (メールの変更、passkey、2 段目の変更) は本人確認の後にだけできる。ログイン通知、リカバリーコード、メール変更 (7 日間の取り消し)、心当たりがないときの操作を含む。本人確認の手段は未決 (C9)。
   製品上の 2 段階認証と NIST の AAL は分けて書く。「メール＋TOTP」を NIST AAL2 と書かない (D132)。
   現状は、Kratos が password と code だけで、AAL・MFA・step-up は未実装 (`ory/kratos/kratos.yml:49-63`、`driver/src/kratos.rs:93-101`、`server/src/auth.rs:56-61`)。
+- **追記 (2027-01-02、単位 S 第 2 部の計画 版 5)**: 設定画面の段 F3 を、F3a (認証手段の設定。単位 S) と F3b (通知とメールの行、C-80〜C-84。単位 M・V) に分ける。両方がそろうまで F3 を完了にしない。設定画面の統合の確認 IT-3 と、この単位の完了点は変えない。
+  分け方のほかの決定: [改訂 19](../../shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md)。
 - **出どころ**: grill session `key-lifecycle` の Q8 ([key-lifecycle.json](../interviews/key-lifecycle.json))、および 2026-12-19 のフロー C の確定 (D122〜D132)。旧記述の「admin の MFA (AAL2)」は、D125・D132 で読み替える。
 - **完了条件**: 未定。
 

@@ -502,3 +502,68 @@ D126〜D134、D136〜D147、D149 は E1 の範囲ではない。
 - **tombstone と D85**: 即時ローテーションの後に新しい鍵で署名した Delete を Mastodon が受け入れ、投稿が消え、tombstone の行ができた。D85 を変える理由は見つかっていない。deletion marker は `signing-api` で作るので、ローテーションとの組み合わせはまだ確かめていない。
 - **未確認**: Misskey と GoToSocial が RSA-3072 の鍵を受け入れるか。
 - **intent node**: 鍵運用の node [key-management](../../emumet/features/key-management/overview.md) を新設した。根拠: question-738d482e22773337891aa4294a4fcf45-0。
+
+## 追記: 2027-01-02 の記録 (単位 S 第 2 部の計画への回答と、実装中の回答)
+
+この節は、改訂 11 の後に出た回答を記録する。上の決定と食い違うときは、この節を優先する。旧記述の本文は消さない。
+改訂の番号は引き継ぐ (12〜19)。D 番号は付けない (採番は未決)。
+単位 S 第 2 部の計画は版 5 (run-01mba357mez7yhwqzkmdxw13j2)、審査と確定制約は run-01mba9wfw7ezyz1aap0y8nj5et。
+
+### 改訂 12: C-65 の「追加」の行き先
+
+- F2b では、登録用の名前入力画面 C-62 (`/signup/passkey`) へ進める。ここで実際に passkey を追加できる。取消なら C-62 に留まり、戻ると C-65。
+- F3a で、行き先を設定の名前入力画面 C-72 に差し替える。
+- 根拠: question-9832b31be5c075591ce2b924ac82961a-0。
+
+### 改訂 13: モックにない設定画面の行 (U-1)
+
+- 認証アプリはあるが、リカバリーコードがない (C-76 で確定する前に離れた): 「リカバリーコード 未発行」と「発行」ボタン (C-76 へ)。
+- passkey だけの admin と、リカバリーコードだけの一般ユーザーの「認証アプリ」の行: C-79 と同じ「未設定」と「設定」ボタン (C-75 へ)。
+- リカバリーコードを使い切った: 「残り 0」と「再発行」ボタン (既存の行と同じ形)。
+- 根拠: question-c95bc8fe1f1dfff9e621e26affefd4cc-0。ボタンの文言から「する」を除くのは、同じ回答の補足 (範囲は改訂 16)。
+
+### 改訂 14: C-40 の 15 分 (U-2・U-4)
+
+- 15 分を過ぎたかは、C-40 を表示したときと、ボタンを押したときの両方で確かめる。根拠: question-c95bc8fe1f1dfff9e621e26affefd4cc-1。
+- 15 分は、最後に本人確認した時刻 (`authenticated_at`) から数える。D143 と同じ数え方。例: ログインの 20 分後に passkey で本人確認をして最後の passkey を消した admin は、C-40 ですぐに登録できる。根拠: question-00bd00ffb83e6604326bfb256d14d698-0。
+- 改訂 10 の B の「ログインから 15 分」と E の「15 分」は、この数え方で読む。
+
+### 改訂 15: C-76 の照合が外れたとき (U-3)
+
+- 表示中の 12 個を消し、呼び出し元の画面へ戻して「もう一度発行してください」の帯を出す。
+- 改訂 10 の C の「もう一度お試しください」を、この帯に置き換える。確定しないことと、サーバーに記録を持たないことは変えない。
+- 根拠: question-c95bc8fe1f1dfff9e621e26affefd4cc-2。
+
+### 改訂 16: ボタンの「設定する」を「設定」にそろえる (U-5)
+
+- 対象 (a): フロー C の認証設定画面。C-79 の認証アプリの行と、認証アプリを入れ替えるときに C-75 へ進むボタン。モック C v11 と改訂 10 の A にある同じボタンの「設定する」は、「設定」と読む。
+- 対象 (b): ユーザー名が未設定の Profile の詳細画面で、注意文「⚠ ユーザー名が未設定です」に付くボタン (実装済み)。
+- 「〜を設定すると」などの説明文は変えない。
+- (b) の実装 (shuttlepub-frontends の `AccountDetail.purs` と、試験の期待する文言) は F3a の PR で直す (lead の判断)。それまで、画面のボタンは「設定する」のまま。host の仕様とモック ([profile-federation](../../emumet/features/profile-federation/) の `ui-username-spec.md`・`acceptance.md`・`mocks/username3.html`) は、この記録と一緒に直した。
+- 根拠: question-099c0fcd7724850aebd6a9b2b7db3e79-0。
+
+### 改訂 17: 試験 ST-4 でのメールの間隔の解除 (S2-L9)
+
+- shuttlepub-frontends の E2E で `permitReset` を使える試験の一覧 (`e2e/check-helpers.sh`) に、F3a の ST-4 を足す。前のメールが届いた後、次の送信の直前にだけ呼ぶ (2 回)。
+- 送信の上限を確かめる試験には足さない。製品の間隔・上限・期限は変えない。
+- 根拠: question-67cc26705f0face59897afea479f629e-0。
+
+### 改訂 18: 登録 gate の probe の欠陥を、別の単位で先に直す
+
+- probe が tick の数ミリ秒のずれで 1 回飛び、登録 gate が停止 (`enforcement_lost_latch`) に固定される欠陥を、単位 S 第 2 部に含めず、unit `registration-probe-tick-drift` で先に直す。
+- 実施済み: Emumet#166、PR #167、squash `7dd4bea`。
+- 根拠: question-8250916049769f75c11b568fdcacab62-0。
+
+### 改訂 19: 単位 S 第 2 部の分け方と、承認された変更 (S2-L1・L2・L6・L7)
+
+ユーザー回答ではなく、lane・lead・Reviewer の決定。
+
+| ID | 決めた主体 | 内容 |
+|---|---|---|
+| S2-L1 | lane | E6a-2 を、E6a-2a (passkey の側) と E6a-2b (2 段目の側。S0b の合格の後) に分ける |
+| S2-L2 | lead | F1 を、F1-A (単位 A の分) と F1-S (単位 S の分) の 2 つの PR に分ける |
+| S2-L6 | Reviewer | E5 の `admin_entry` は、資格情報のない admin を、強い本人確認や登録の記録より先に `setup` と判定する。改訂 10 の B に要る変更 |
+| S2-L7 | Reviewer | 2 段目の削除は、要求の中で同期で行う。リカバリーコード、TOTP の順に消し、途中で失敗したら、やり直しで残りを消す |
+
+- 根拠: S2-L1 は run-01mba5p7kxctcv6kpk6pspn0h4 #91.0、S2-L2 は run-01mapjq9dg4y5nnagamyr1b6sx #954.0、S2-L6・L7 は版 2 の審査 run-01mba5p7kxctcv6kpk6pspn0h4 #183.3。
+- 4 件とも版 5 に入っている。S2-L1・L2 は確定制約 S2-C15、S2-L6 は S2-C4 の根拠でもある。
