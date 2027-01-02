@@ -535,11 +535,13 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 - E3 U1: 本番 identity がない。
 - N9 (改訂 1 で撤回した部分を除く)。
 - flaky: `a_worker_that_lost_its_lease_while_signing_does_not_send` が不安定。
+  **解決: Emumet PR #141** (squash `83bb478`): 各 worker が 1 回に 1 件だけ job を取るよう試験を直した。
 - E4-OBS (lane 判断)。
 - Mastodon の挙動: 即時ローテーションの直後、キャッシュしたアクターを最長約 1 日取り直さず、新鍵署名の配送が 401 になり得る (E1 K2-09)。製品対策は未追加。
 - (2027-01-02 追記、**推測**) 鍵ローテーション直後、Mastodon の RefollowWorker (再フォローの Follow→Accept) が完了する前に届いた投稿は、フォロー関係なしとして捨てられうる (E1 K2-09 の近く)。CI lane の手元再現 (Key rotation 試験の失敗: 受信は 202、401 なし、180 秒後も DB に投稿なし) からの見立てで、捨てた記録は確認していない。実際の運用の投稿にも起き得るかは推測。
 - Post-relay E2E の 401 (`no JWKS key found for kid`) が JWKS の warm-up で直ったかは未確定。
 - Post-relay E2E `leak::case30` が待機の競合で不安定。PR #141 の CI で 1 回失敗し、再実行で成功。見立ては Reviewer run-01map6dkvfyhw19n38b9w89mya。
+  **解決: Emumet PR #154** (squash `7f04653`): 再試行の結果が記録されるのを待ってから前倒しするよう試験を直した。
 - E1 の状態表示: W が足りない準備が残る間は、別の段が進んでも `interrupted(version_missing)` のまま表示する。後続の状態表示の仕様で扱う。
 - reencrypt runner の acquire: W を失った lease 保持者で早期に return し、満了まで待つ可能性。Advisor run-01many991jmsr72w0hejdzfqb9 の指摘。再現は未確認。
 - intent-cli 改善候補: closeout の実行審査で証拠を求められる件。
