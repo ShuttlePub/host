@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:visual-verify-links-flaky",
+  "actor": "design",
+  "team": "emumet-main",
+  "recorded_at": "2027-01-02T09:39:14.1974179+00:00",
+  "reason": "PR #78 squash-merged; host closeout committed and pushed",
+  "displaced_holder": "design",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2027-01-02T08:49:03.5458036+00:00",
+  "base_commit": "64ff7463d3c9b09f621dbaf5dfd203ef40ad7108"
+}
