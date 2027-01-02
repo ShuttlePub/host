@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:auth-settings-second-factor",
+  "actor": "design",
+  "team": "emumet-main",
+  "recorded_at": "2027-01-02T15:44:21.4001716+00:00",
+  "reason": "PR #174 merged; host closeout and docs writeback recorded",
+  "displaced_holder": "design",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2027-01-02T05:34:53.7210491+00:00",
+  "base_commit": "64c7b76ea76187cf1626f1c9069c691120eae36e"
+}
