@@ -1,8 +1,8 @@
 # auth-settings-second-factor Review Context
 
-フロー C 単位 S 第 2 部の E6a-2b（2 段目の側）が、github-body.md に写した計画 版 5 の範囲・受入条件（SS-1b・4b・5b・6b・8・9b）と、確定制約 S2-C* を満たすことを確かめる。
+フロー C 単位 S 第 2 部の E6a-2b（2 段目の側）が、github-body.md に写した計画（版 5 ＋ 版 7 の差分）の範囲・受入条件（SS-1b・4b・5b・6b・8・9b）と、確定制約 S2-C* を満たすことを確かめる。
 
-再発行の前提（登録済みの状態で `lookup_secret_regenerate` を送れるか）は、起票の時点で S0b の追加の確認を待っている。計画が改訂されていれば、改訂後の issue と packet に照らす。
+再発行の前提（登録済みの状態で `lookup_secret_regenerate` を送れること）は、S0b（host `d4521fa`・`ad4b7ce`・`0a719f4`）で確認済み。issue と packet は計画の版 7 に合わせて改訂してある。
 
 Flag findings if the implementation:
 

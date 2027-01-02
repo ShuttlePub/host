@@ -1,6 +1,6 @@
 ## Goal
 
-フロー C 単位 S 第 2 部の E6a-2b（2 段目の側）を、確定計画 版 5 と確定制約 S2-C* に従って実装する。認証アプリ（TOTP）の登録、リカバリーコードの作成と確定、一般ユーザーの 2 段目の削除の、事前判定・hook・経路を含む。
+フロー C 単位 S 第 2 部の E6a-2b（2 段目の側）を、確定計画（版 5 ＋ 版 7 の差分）と確定制約 S2-C* に従って実装する。認証アプリ（TOTP）の登録、リカバリーコードの作成と確定、一般ユーザーの 2 段目の削除の、事前判定・hook・経路を含む。
 
 ## Why This Slice Exists Now
 
@@ -8,9 +8,9 @@ E6a-2a（unit `auth-settings-passkey-delete`、ShuttlePub/Emumet#168）で作る
 
 ## Current Observed State
 
-本文の「計画」は、フロー C 単位 S 第 2 部 詳細計画 版 5（run-01mba357mez7yhwqzkmdxw13j2 #705.0）を指す。§ の番号は計画の節番号。「原文」と書いた節は、計画または審査の文をそのまま写した（表は、この単位に関係する行だけを残した）。
+本文の「計画」は、フロー C 単位 S 第 2 部 詳細計画の版 5（run-01mba357mez7yhwqzkmdxw13j2 #705.0）に、版 7 の差分（同じ run の #736.1）を当てたものを指す。§ の番号は計画の節番号、D1〜D13 は版 7 の変更の番号。「原文」と書いた節は、計画または審査の文をそのまま写した（表は、この単位に関係する行だけを残した）。版 7 で変わった文は、版 7 の文に置き換えた。
 
-**注記（再発行の前提は確認待ち）**: S0b で、リカバリーコードが登録済みの settings の flow に `lookup_secret_regenerate` の node がないことが分かった。登録済みの状態で regenerate を送れるかは未確認。計画の作り直し（C-76、SS-6b (3)、ST-5r）は、これを前提にしている。再発行の前提は S0b の追加の確認待ちで、計画の改訂がありうる。下の写しは版 5 のまま。改訂されたら、この issue と packet を直す。
+**注記（再発行の前提は S0b で確認済み。host `d4521fa`・`ad4b7ce`・`0a719f4`）**: リカバリーコードが登録済みの settings の flow には `lookup_secret_regenerate` の node がないが、reveal せずに regenerate を送ると Kratos v1.3.1 は受け付け、確定で新しい 12 個に入れ替わる。確定の前は前の世代のまま。確定すると session は aal2 になり、そのままでは `?aal=aal2` が 400 になるので、SS-6b (2) はコードでログインし直してから本人確認する。S0b で確かめたのは Kratos の動きで、確定の後の Emumet の判定は SS-4b・SS-6b で確かめる。
 
 計画が Emumet `1fb0a2e` を読んで確かめた事実（計画 §0.1 の原文。この単位に関係する行）。E6a-2a のマージの後は、K2・K4 は変わっている。
 
@@ -26,8 +26,8 @@ E6a-2a（unit `auth-settings-passkey-delete`、ShuttlePub/Emumet#168）で作る
 ## Accepted Baseline You May Assume
 
 - E6a-2a（ShuttlePub/Emumet#168）がマージ済みであること。起票の時点では未着手。
-- S0b は合格（S0-1T・S0-6・S0-10）。記録は host の `intents/emumet/evidence/2027-01-02-settings-probe-2/`（commit `d4521fa`）。
-- 計画の正本: 版 5。審査は run-01mba9wfw7ezyz1aap0y8nj5et（版 4 の条件付き承認。2 条件は版 5 に反映し、親が確認した）。確定制約は審査 §6 を末尾に写した。
+- S0b は合格（S0-1T・S0-6・S0-10）。記録は host の `intents/emumet/evidence/2027-01-02-settings-probe-2/`（commit `d4521fa`。追加の観測は `ad4b7ce`・`0a719f4`）。
+- 計画の正本: 版 5 ＋ 版 7 の差分。版 6 の審査（run-01mbaf2wt2mhwzymvweqeerv8j、条件付き承認）の 2 条件は版 7 に反映し、計画は確定した。確定制約は、この審査の §6 を末尾に写した（版 4 の審査の一覧を置き換える）。
 - 着手の条件: **E6a-2a がマージされるまで着手しない**（計画 §2）。S0b（S2-C12）は合格した。Emumet に push する前に lead へ連絡する。
 
 ## Target Repo / Path / Part
@@ -45,7 +45,7 @@ Target part: E6a-2b（Emumet の 2 段目の側）だけ。passkey の側（E6a-
 | 単位 | repo | 内容 | 着手の条件 | マージの依存 |
 |---|---|---|---|---|
 | S0b | host evidence | TOTP と lookup の hook、削除の実証（§4） | 計画の承認、S2-L4 | — |
-| E6a-2b | Emumet | 2 段目の側。`totp_add`・`recovery_codes`・2 段目の削除、totp・lookup_secret の保存前 hook、totp の保存後 hook、一覧の TOTP の登録日（S0-10 で取得元が分かった場合だけ）、D15 の 1 本 | S0b の合格 | E6a-2a |
+| E6a-2b | Emumet | 2 段目の側。`totp_add`・`recovery_codes`・2 段目の削除、totp・lookup_secret の保存前 hook、totp の保存後 hook、一覧の TOTP の登録日（admin API の `created_at`。§3.5）、D15 の 1 本 | S0b の合格 | E6a-2a |
 
 **順序**
 
@@ -93,7 +93,7 @@ S0b ∥ E6a-2a → E6a-2b ／ F2b（実装中）→ F1-A → F1-S → F3a →（
 | passkey（追加・削除とも） | V、または初回（admin）。初回なら pending（passkey、as_admin）を書く | `reauth`（4000101） |
 | totp で、今 TOTP がある（= unlink） | 許さない（製品に経路がない。回答 A・案 B） | `other`（4000199） |
 | totp で、今 TOTP がない（= link） | V、または初回。初回なら pending（totp、その時の admin の判定）を書く | `reauth` |
-| lookup_secret（確定。regenerate では呼ばれない: S1 §4） | V、または（R_totp ∧ TOTP あり ∧ lookup なし） | `reauth` |
+| lookup_secret（確定と disable。本文が同じで区別できない。regenerate・reveal では呼ばれない） | V、または（R_totp ∧ TOTP あり ∧ lookup なし）。disable は受信の時点で lookup があるので、V のときだけ許す | `reauth` |
 | 共通 | — | 凍結中、cookie がない、whoami の失敗、identity の不一致、admin・凍結・R の読み取りの失敗、5 秒の期限切れ → `other` |
 
 - lookup の hook は、V なら credential の前提を見ない（前提は事前判定だけ。K5 の helper は変えず、lookup だけの作成は BFF が拒む: SM-1）。message id は足さない。
@@ -121,8 +121,8 @@ S0b ∥ E6a-2a → E6a-2b ／ F2b（実装中）→ F1-A → F1-S → F3a →（
 | 対象 | 単位 | 内容 |
 |---|---|---|
 | `POST /api/v1/auth/settings/authorize` | 2a・2b | op に `passkey_remove`（2a）と `totp_add`・`recovery_codes`（2b）を足す。`passkey_remove` の形は `{op, passkey_remove: {credential_id}}`。拒否の code に `relogin_required`・`state_changed`・`frozen`・`admin_second_step_required` を足す |
-| `POST /api/v1/auth/settings/second-step/delete` | 2b | 成功は 204。Kratos admin API の `DELETE /admin/identities/{id}/credentials/{type}` を、lookup_secret、totp の順に呼ぶ。途中の失敗は 503 で、やり直すと残りを消す。「ない」の応答を済みとする条件は S0-10 に合わせる。同期で行う（S2-L7） |
-| `GET /api/v1/auth/security` | 2b | `totp_registered_at`（RFC 3339 か null）を足す。`created_at` を取れなければ足さず、既知の差にする |
+| `POST /api/v1/auth/settings/second-step/delete` | 2b | 成功は 204。Kratos admin API の `DELETE /admin/identities/{id}/credentials/{type}` を、lookup_secret、totp の順に呼ぶ。途中の失敗は 503 で、やり直すと残りを消す。「ない」は、`error.reason`（`You tried to remove a <type> but this user have no <type> set up.`）のある 404 だけを済みとする。`reason` のない 404（`error.message` が `Unable to locate the resource`。identity がない）は 503。同期で行う（S2-L7） |
+| `GET /api/v1/auth/security` | 2b | `totp_registered_at`（RFC 3339 か null）を足す。値は Kratos admin API の `credentials.totp.created_at`。設定の一覧側で取得し、`include_credential=totp` は付けない。登録日を渡すために E5 の port・判定結果・認証履歴の評価は変更しない（S2-C4）。 |
 | `POST /auth-settings/hook` | 2a・2b | body を `{method, identity_id, session_cookie, flow_id}` にする（`flow_id` は `ctx.flow.id`）。method に `totp`・`lookup_secret` を足す（2b） |
 | `ory/kratos/kratos.yml` | 2a・2b | 2a: `after.passkey` に保存後の web_hook を足す（`parse: false`、`ignore: false`）。2b: `after.totp` に保存前と保存後、`after.lookup_secret` に保存前を足す |
 | jsonnet | 2a・2b | 2a: `settings-hook-passkey.jsonnet` に `flow_id` を足す。2b: `settings-hook-totp.jsonnet`・`settings-hook-lookup-secret.jsonnet` を新設する |
@@ -133,7 +133,9 @@ S0b ∥ E6a-2a → E6a-2b ／ F2b（実装中）→ F1-A → F1-S → F3a →（
 - `docs/auth-settings.md`: 「Not yet covered」を本文にし（§3.2〜3.6 の契約、R の用途、hook、削除、凍結）、setup の admin の行を差し替える。
 - `docs/auth-mail.md` に `/auth-settings/hook/persisted`、`docs/registration-enforcement.md` に renderer が検査する hook を足す。「メール＋TOTP」を NIST AAL2 と書かない（CC-3）。
 
-### S0b の合否と停止の範囲（計画 §4 の原文。結果は host `d4521fa`）
+### S0b の合否と停止の範囲（計画 §4 の原文。D7 の結果の行を足した）
+
+**結果**: S0-1T・S0-6・S0-10 は合格、S0-2・S0-4T は記録（host d4521fa。追加の観測は ad4b7ce・0a719f4）。E6a-2b の着手条件の S0b は満たした。H-1 は済み。
 
 - 環境は S0a と同じ（隔離した Docker、Kratos v1.3.1 の同じ digest、使い捨ての identity、`down -v`）。TOTP のコードはコンテナの中の probe が計算する（D145・改訂 1）。置き場所は `intents/emumet/evidence/<日付>-settings-probe-2/`。受け手は S0a の 4 つの応答に 403＋`other`（4000199）を足す。
 
@@ -168,7 +170,7 @@ S0b ∥ E6a-2a → E6a-2b ／ F2b（実装中）→ F1-A → F1-S → F3a →（
 
 - setup の admin のメールを奪われると、他人が C-40 で登録できます（D125 の前提）。
 - 2 つの端末がほぼ同時に初回の登録を提出して、両方とも保存されると、両方に R ができます。
-- hook を通らない経路（Kratos admin API を直接使う運用、E7b、D134 に反する配備、BFF を迂回した lookup の単独作成・disable）。
+- hook を通らない経路（Kratos admin API を直接使う運用、E7b、D134 に反する配備）。D134 に反して BFF を迂回した提出のうち、reveal と regenerate は hook を呼ばない（reveal は今のコードを表示する）。lookup の単独作成と disable は保存前 hook を通り、V なら許される（確定と disable は本文で区別できない）。
 - リカバリーコードを使い切り、TOTP も passkey もない人は、自分では直せません（A §11 と同じ。回復は E7b）。
 - 凍結が始まるのと保存との間の競合（SC-3 の F1 は M が決める）。
 - Kratos の admin API の中のコードの並び順（確かめるのは集合・個数・未使用・旧世代の失効だけ）。
@@ -179,7 +181,7 @@ S0b の合格と E6a-2a のマージの後に、`ShuttlePub/Emumet` の main に
 
 ## Acceptance Criteria
 
-計画 §5 と §5.2 の原文。SS-6b (3) の再発行の前提は確認待ち（「Current Observed State」の注記）。
+計画 §5 と §5.2 の原文。SS-4b・SS-5b・SS-6b・SS-9b は版 7 の文（D8〜D11）。`obs` は、S0b の evidence の observed.txt（数字は行）。
 
 - 層（K8）: L0 は固定の時計、L1 は `IsolatedDatabase` と偽の Kratos・Keto。D15 は L3 で、doc comment に「E2E でだけ保証すること」と下位層の対応する試験を書く。
 
@@ -189,11 +191,28 @@ S0b の合格と E6a-2a のマージの後に、`ShuttlePub/Emumet` の main に
 | ID | 入力 | 観測する結果 |
 |---|---|---|
 | SS-1b | L0 の規則（`totp_add`・`recovery_codes`・削除） | **`totp_add`**: 初回の admin は W 内 → 200、W → `relogin_required`。passkey だけの admin は V → 200、V でない → `reauth_required`。TOTP あり → 409。2 段目を消した直後の一般ユーザー（コード＋2 段目の連なり、W 内）→ 200（初回）。lookup だけの一般ユーザーで V でない → 403。**`recovery_codes`**: どちらもない → 409。V → 200。同じ session の R_totp ∧ TOTP ∧ lookup なし → 200（as_admin は問わない）。lookup あり → V が要る。R_pk だけ ∧ TOTP あり ∧ lookup なし ∧ V でない → 403 `reauth_required`（審査の順次操作）。別の session の R_totp → 403。R_totp の `expires_at` ちょうど → 403。削除の後、別の session で登録し直したとき、古い session の R_totp → 403。**削除**: admin → 409 `admin_second_step_required`。一般で V → 許可、V でない → 403、何もない → 409。凍結 → 409 |
-| SS-4b | L1 の hook（totp・lookup）と E5（実 Kratos の動きは S0b が前提） | (a) TOTP があるときの totp → 4000199。(b) link は V か初回で 204。初回なら pending（totp、その時の as_admin）。(c) 保存後の totp → registered。(d) lookup: V → 204。R_totp ∧ TOTP ∧ lookup なし → 204。R_totp ∧ lookup あり → 4000101。(e) 審査の順次操作: A に R_pk だけ、TOTP は別の session B が V で足した（B に R はない）、A は V でない → A の lookup の hook は 4000101。(f) 初回の admin の TOTP: 資格情報のない admin の session A（コードだけ、W 内）で、`totp_add` 200 → 保存前 hook 204 → 保存後 hook → A の `/api/v1/auth/assurance` は `admin_entry = enter`、`verified_until = null` → `recovery_codes` 200 → lookup の hook 204 → assurance は `enter` のまま、`verified_until = null` |
-| SS-5b | L1 の削除の経路（偽の Kratos admin、専用の DB） | lookup、totp の順に DELETE して 204 で、R も消える。lookup の後に totp が 5xx → 503。やり直すと totp だけを消し、204 になる（lookup の「ない」は S0-10 の条件で済みとする）。admin → 409 で、何も消さない |
-| SS-6b | D15 `real_kratos_settings_second_step`（TOTP を使わない。S2C-R1） | (1) 一般の identity（`set_admins(false)`）がコードでログインし、lookup を作成して確定 → 200（2 段目がないので V）。admin API のコードが、表示した 12 個と同じ集合で未使用。(2) ここで lookup があるので、コードだけの session は V でない（K11）。既存の手順（`kratos_e2e.rs:1582-1624` の aal2 の login flow）でコードを 1 個使って本人確認し、`verified_until` が null でない。(3) もう一度作成 → 確定の前の admin API は前の世代のままで、1 個が使用済みのまま → 確定 → 200。admin API が、表示した新しい 12 個と同じ集合で未使用。前の世代の未使用のコードはない。(4) `set_admins(true)` にしてコードで入り直し、作成 → 確定 → 4xx で 4000101。admin API の lookup は変わらない。(5) `set_admins(false)` に戻し、(2) と同じ手順で V にする。削除の経路 → lookup の credential がなくなり、TOTP の「ない」は済み扱いで 204。認可の規則は試験に合わせて緩めない |
+| SS-4b | L1 の hook（totp・lookup）と E5（実 Kratos の動きは S0b が前提）。偽の whoami は、lookup の確定の後を S0b の形にする（AAL を aal2 にし、`completed_at` が `authenticated_at` より後の `lookup_secret` の記録を足す。`authenticated_at` は変えない）。SS-4b (f) の「`verified_until = null`」は、この形の入力で確かめる | (a) TOTP があるときの totp → 4000199。(b) link は V か初回で 204。初回なら pending（totp、その時の as_admin）。(c) 保存後の totp → registered。(d) lookup: V → 204。R_totp ∧ TOTP ∧ lookup なし → 204。R_totp ∧ lookup あり → 4000101。(e) 審査の順次操作: A に R_pk だけ、TOTP は別の session B が V で足した（B に R はない）、A は V でない → A の lookup の hook は 4000101。(f) 初回の admin の TOTP: 資格情報のない admin の session A（コードだけ、W 内）で、`totp_add` 200 → 保存前 hook 204 → 保存後 hook → A の `/api/v1/auth/assurance` は `admin_entry = enter`、`verified_until = null` → `recovery_codes` 200 → lookup の hook 204 → assurance は `enter` のまま、`verified_until = null` |
+| SS-5b | L1 の削除の経路（偽の Kratos admin、専用の DB） | lookup、totp の順に DELETE して 204 で、R も消える。lookup の後に totp が 5xx → 503。やり直すと totp だけを消し、204 になる（lookup の「ない」は、偽の Kratos admin が obs:135 の本文の 404 を返し、済みとする）。`reason` のない 404（obs:141 の本文。identity がない）→ 503。admin → 409 で、何も消さない |
+| SS-6b | D15 `real_kratos_settings_second_step`（TOTP を使わない。S2C-R1） | (1) 一般の identity（`set_admins(false)`）がコードでログインし、lookup を作成して確定 → 200（2 段目がないので V）。admin API のコードが、表示した 12 個と同じ集合で未使用。確定の後、Kratos の session は aal2 になるが、`authenticated_at` は変わらない。Emumet の `verified_until` は null（lookup があり、確定の記録は `authenticated_at` より後なので、連なりに入らない: K11）。<br>(2) 作成した session のまま `?aal=aal2` を呼ぶと、400 `session_already_available` になる（コードの `refresh=true` の後も同じ）。そのため、次の手順で本人確認する（`kratos_e2e.rs:1582-1624` の `browser_code_login` からの形）。<br>・コードでログインし直す。新しい aal1 の session で、lookup が登録済みであり、Emumet の `verified_until` が null であることを確認する。<br>・同じ session の `?aal=aal2` の login flow でリカバリーコードを 1 個使って本人確認し、`verified_until` が null でないことを確認する。<br>(3) (2) の本人確認済みの session で、もう一度作成する。lookup が登録済みの flow には regenerate の node がないが、`lookup_secret_regenerate` を送る（reveal は送らない）。確定の前の admin API は前の世代のままで、1 個が使用済みのまま → 確定 → 200。admin API が、表示した新しい 12 個と同じ集合で未使用。前の世代の未使用のコードはない。<br>(4) `set_admins(true)` にしてコードで入り直し、作成 → 確定 → 4xx で 4000101。admin API の lookup は変わらない。<br>(5) `set_admins(false)` に戻し、(2) の「再ログインから本人確認まで」の手順で V にする。この手順の中で、次の 2 つを確かめる。<br>・コードでログインし直した新しい session では、本人確認の前の `verified_until` が null。<br>・リカバリーコードで本人確認した後は、`verified_until` が null でない。<br>(4) で確定を拒否された session の AAL は仮定しない。その後、削除の経路 → lookup の credential がなくなり、TOTP の「ない」は済み扱いで 204。<br>認可の規則は試験に合わせて緩めない |
 | SS-8 | renderer・`kratos.web.yml` | 5 つの web_hook（保存前の passkey・totp・lookup_secret、保存後の passkey・totp）の url・path・`parse`・body が欠けたり違ったりしたら、拒否する。`kratos.web.yml` は、`settings.after` を除いて `kratos.yml` と同じ |
-| SS-9b | 回帰 | SS-9a と同じ。一覧の `totp_registered_at` が、S0-10 の形にそろう |
+| SS-9b | 回帰 | SS-9a と同じ。一覧の `totp_registered_at` が、S0-10 の形（RFC 3339）にそろう。偽の Kratos admin への要求に `include_credential=totp` がない |
+
+SS-6b の根拠と補足（版 7 §2 の原文。「second」は observed-second-step.txt、「reissue」は observed-reissue.txt、「README」は README.md。どれも S0b の evidence）:
+
+**根拠**
+- (2) で作成した session を使えない理由: second の (1)(2)。
+- 新しい session の本人確認の前（code だけ、aal1）: reissue:80-81。
+- 本人確認の後（lookup_secret の 2 段目、`authenticated_at` が進む）: reissue:85-87。
+- node のない regenerate: reissue:40-53 の (b)。
+- 新しい試験 ID と、メールでのログインは足していません。
+
+**案 2 を採らない理由**
+- 案 2 は、同じ session で `?refresh=true&aal=aal2` を使う形です。
+- 確定で aal2 になった session でこの形が通るかは、まだ観測していません（README「成り立つ手順」）。
+- そのため、観測済みの経路（案 1）にしました。
+
+**Kratos の版を上げるとき**
+- (3) で、node のない regenerate が受け付けられるかも確かめます。BFF（D5）と同じ形で送るためです。
 
 既存の試験の移行のうち、計画 §5.1 の表にあって E6a-2b にも関係する行（原文）:
 
@@ -247,20 +266,21 @@ SS-9b が指す SS-9a（計画 §5.1 の原文）:
 
 PR の前に `git diff --check` を実行する。
 
-## 確定制約（plan-review §6 の原文）
+## 確定制約（版 6 の plan-review §6 の原文。2 条件の反映後）
 
-骨格の CC-*・SC-*、単位 A の A-C*、第 1 部の S1-C* は、第 2 部に関係する範囲で引き続き適用する。下は S2-C* のうちこの単位に関係する行。S2-C5・C6・C7・C10・C11・C13 は frontends の制約なので載せない。
+骨格の CC-*・SC-*、単位 A の A-C*、第 1 部の S1-C* は、第 2 部に関係する範囲で引き続き適用する。下は S2-C* のうちこの単位に関係する行。S2-C5・C7・C10・C11・C13 は frontends の制約なので載せない。S2-C6 は F1-S の制約だが、SS-6b (3) で確かめる項目があるので載せる。
 
 | ID | 適用範囲 | 確定制約 | 根拠 | 検証 |
 |---|---|---|---|---|
 | S2-C1 | E6a-2 | 認証履歴の評価はE5だけ。操作の許可は§3.2の純関数で決め、事前判定と保存前hookで共用する。主体不一致・判定不能を許可しない。操作別の強制点を維持 | CC-1・2、SC-2、S1-C1・8 | SS-1a/b、SS-4a/b、SS-5a/b |
 | S2-C2 | E6a-2・E5 | 初回の保存前hookでmethod・as_admin付きpendingを作成。一致するidentity・session・flow・methodの保存後hookでのみregistered。期限は`authenticated_at + W`。入場はR_adm、初回TOTPに続くlookupはR_totpだけ。通常のVや重要操作には使わない。削除を許したら当該identityのRを全削除 | D137・144、SC-1a、S2B-R1 | SS-1b・2a・3・4a/b・6a |
-| S2-C3 | E6a-2・F | BFFは`totp_unlink`・`lookup_secret_disable`・`reveal`を送らない。TOTPのunlinkはhookで拒否。adminの2段目削除は409。一般の削除はVの下でlookup→totpの順。passkeyだけのadminは最後のpasskeyを削除でき、その後はsetup | D129・138、回答A・B、CC-17 | SS-1a/b・4b・5b、SM-1・4、AL-2、ST-3B・4 |
+| **S2-C3** | E6a-2・F | BFFは`totp_unlink`・`lookup_secret_disable`・`reveal`を送らない。TOTPのunlinkはhookで拒否。adminの2段目削除は409。一般の削除はVの下でlookup→totpの順。DELETEの「ない」は、対象種類の不在を示すD3の`error.reason`に一致する404だけを済みとする。identity不在を含むその他の404は503。passkeyだけのadminは最後のpasskeyを削除でき、その後はsetup | D129・138、回答A・B、CC-17、S0-10、D3・D9 | SS-1a/b・4b・5b・6b (5)、SM-1・4、AL-2、ST-3B・4 |
 | S2-C4 | E5 | 変更はpermit_recordのsession引数、記録実装、admin_entryの順序、関連文書に限定。資格情報なしのadminはstrong・Rより先にsetup。4値・200を維持。初回の15分は最後の`authenticated_at`からで、期限ちょうどは失効 | 回答B、U-4、A-C21、S2-L6 | SS-1a・3、EA-*、API差分 |
+| **S2-C6** | F1-S | 「安全な場所に保存した」のチェックまで確定不可。表示・コピー・`.txt`は同じ順の12個。再表示の導線なし。確定前の離脱では旧世代を維持し、確定時に置換。BFFはregenerateのnodeの有無を提出条件にしない。Kratos v1.3.1のこの挙動は版上げ時にSS-6b (3)で確認する。admin API内部の配列順は問わない | D139、回答C・D、S0b再発行(b)、D5・D10 | SM-1・2、SS-6b、RC-1、ST-1・5r |
 | S2-C8 | E6a-2 | 凍結表はE6a-2aが作成・読み取り、書込みはE6b。凍結・Rの読取失敗は503または保存前hookのother。保存後hookは認証後常に204。内部listener、peer・Bearer検査、秘密値の非露出を維持 | SC-3、S0a、S1-C4・8 | SS-1a・4a/b・8、設定・ログ・OpenAPI差分 |
-| S2-C9 | 試験・CI | §6.1の分担を維持し、規則・境界・組合せは下位層。追加E2Eは固有の保証に限定し個別選択可能にする。固定待ち・共有DBのTRUNCATEを追加しない。追加所要とpushから全check完了までを実測し、20分超過はlead経由でCI laneへ申し送る。workflowはCI laneの計画まで変更しない。必須受入を削らない | CI方針、testing-policy、S2-L5、条件1 | §6.1〜6.3、差分、試験ID・実行記録、各PR本文 |
-| S2-C12 | S0b・E6a-2b | S2-L4の実行許可を確認し、§4の隔離環境でS0-1T・6・10の合否と停止条件を適用。合格前にE6a-2bへ着手しない。TOTP登録日は取得元を確認できた場合に限る。実証記録に秘密値を残さない | CC-12、D145、§2・4 | host evidence、着手記録、S0b結果、SS-9b |
-| S2-C14 | 設定・既存試験 | 製品設定とfrontends用設定のhookを同期し、rendererで検査。単独post-relayと指定のhookなし変種は維持。既存試験の期待を弱めない。F1-SでE6a-2bのsquashにrevision・OpenAPI・lock・生成TSを同期 | S1-C3〜6・10、A-C23、§2.1・6.2 | SS-8・9a/b、D15、post-relay、F2b・F1-A回帰、`verify_stack` |
+| S2-C9 | 試験・CI | §6.1の分担を維持し、規則・境界・組合せは下位層。追加E2Eは固有の保証に限定し個別選択可能にする。固定待ち・共有DBのTRUNCATEを追加しない。追加所要とpushから全check完了までを実測し、20分超過はlead経由でCI laneへ申し送る。workflowはCI laneの計画まで変更しない。必須受入を削らない | CI方針、testing-policy、S2-L5、版4承認条件1 | §6.1〜6.3、差分、試験ID・実行記録、各PR本文 |
+| **S2-C12** | S0b・E6a-2b | S2-L4の許可、§4の隔離環境、合否・停止条件を適用。S0-1T・6・10は合格済み（host `d4521fa`、追加観測`ad4b7ce`・`0a719f4`）。TOTP登録日は設定の一覧側で`credentials.totp.created_at`を読み、`include_credential=totp`を付けない。登録日のためにE5の変更範囲を広げない。実証記録に実資格情報を残さない。隔離環境の使い捨て試験値はユーザー回答の扱いに従う | CC-12、D145・改訂1、S2-L4回答、§2・4、D1・D4・D7・D11、S2D-R1 | host evidence、着手記録、S0b結果、SS-9b、E5差分 |
+| S2-C14 | 設定・既存試験 | 製品設定とfrontends用設定のhookを同期し、rendererで検査。単独post-relayと指定のhookなし変種は維持。既存試験の期待を弱めない。F1-SでE6a-2bのsquashにrevision・OpenAPI・lock・生成TSを同期 | S1-C3〜6・10、A-C23、§2.1・6.2 | SS-8・9a/b、D15（S2D-R2反映後のSS-6bを含む）、post-relay、F2b・F1-A回帰、`verify_stack` |
 | S2-C15 | 範囲・依存・文書 | Emumetは2a→2b、frontendsはF2b→F1-A→F1-S→F3a。C-65の追加はF3aでC-72へ。認証アプリの変更、最終使用日、通知・メール変更、登録probe修正を先取りしない。F3bとの完了境界、IT-3・5、§3.8と§12の記録を維持 | S2-L1・2・8、SC-2・6、回答A、Emumet#166、§1・2・12 | PR差分、依存関係、モック照合表、文書・host記録 |
 
 上位の制約との対応（計画 §7 の原文）:
@@ -272,15 +292,19 @@ PR の前に `git diff --check` を実行する。
 - CC-17・SC-2a・SC-2b: TOTP の unlink は hook で拒否、admin の削除は 409、lookup は確定で入れ替わる、「変更」はない。SC-1a・SC-3a: §3.3。凍結は E6a が作って読み、E6b が書く。
 - A-C17・A-C18・A-C20・A-C22: §3.6・§3.7（帯の例外は `reissue` だけ）。S1-C2・S1-C11: setup の admin の拒否を §3.2 の初回に置き換える。S1-C3〜S1-C5: そのまま。
 
+## 改訂の記録
+
+- 2027-01-02: 計画の版 7 に合わせて改訂した。D1〜D4・D7〜D11・D13 を当て、確定制約を版 6 の審査の一覧に置き換え、再発行の前提の注記を「S0b で確認済み」にした。規則の関数と経路は変わらない。
+
 ## Related Links
 
-- 計画 版 5: run `run-01mba357mez7yhwqzkmdxw13j2`（#705.0）、thread `lane-thread-run-01mapjq9dg4y5nnagamyr1b6sx`
-- plan-review と確定制約: run `run-01mba9wfw7ezyz1aap0y8nj5et` §6
+- 計画: run `run-01mba357mez7yhwqzkmdxw13j2` の版 5（#705.0）と版 7 の差分（#736.1）、thread `lane-thread-run-01mapjq9dg4y5nnagamyr1b6sx`
+- plan-review と確定制約: run `run-01mbaf2wt2mhwzymvweqeerv8j` §6（版 4 の審査は `run-01mba9wfw7ezyz1aap0y8nj5et`）
 - 決定: `intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md`（D125〜D129、D137〜D145、D148、改訂 1・8・10〜19）
 - E6a-1: [Emumet#159](https://github.com/ShuttlePub/Emumet/issues/159)、PR #160、squash `2bb3795`
 - E6a-2a: [Emumet#168](https://github.com/ShuttlePub/Emumet/issues/168)
 - S0a の実証: `intents/emumet/evidence/2027-01-01-settings-probe/`（host `aecd3f7`）
-- S0b の実証: `intents/emumet/evidence/2027-01-02-settings-probe-2/`（host `d4521fa`）
+- S0b の実証: `intents/emumet/evidence/2027-01-02-settings-probe-2/`（host `d4521fa`・`ad4b7ce`・`0a719f4`）
 - 許可: 起票は question-10ede69fbd64165030d112fb8f3aa0df-0、実装・PR は同 -1
 
 ## Knowledge Maintenance
