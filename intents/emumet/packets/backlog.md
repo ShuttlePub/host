@@ -562,6 +562,8 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 - shuttlepub-frontends の visual-publish (`Attach frontend visual diff`、PR の check ではない) が、画像数の上限 250 枚を超えて失敗する。2026-12-23 から続く (PR #75 では 392 枚)。
 - shuttlepub-frontends の `apps/ui-catalog/visual/screens/emumet-verify.ts:452` (連携の一覧の `aria-expanded`) の検査が不安定。PR #75 で 1 回失敗し、再実行で通った。
 - Emumet の試験の共通 `peer_psql` (`server/tests/support/key_rotation.rs:385–392`、main `7dd3db1`) にタイムアウトがなく、Docker が止まると 120 秒の上限が効かない。以前からの挙動。出どころ: CI lane の PR-D R1 の範囲外の任意指摘。
+- Emumet の post-relay: オペレーターの手動再送には間隔の制限がなく、同じ 1 秒に 2 回送ると外側の署名 (`Date` が秒単位) がまったく同じになる。自動再試行は最短 15 秒間隔なので起きない。同じ秒で同じ署名は仕様どおり。受け取り側での害 (再送攻撃としての拒否・重複の破棄など) は未確認。CI lane の指摘: `Date` と署名が同じ request になり、契約 post-relay-v1.md §5・§6 の字面 (試行ごとに新しい `Date` と署名) と合わない。扱いはユーザー回答で「backlog に記録するだけ」(question-48f03f5c35ac067991ec3bc0d01e621f-0)。出どころ: CI lane の case28 試験修正の調査。
+  関連: Emumet PR #170 (squash `8b78b1f`、試験コードだけを、1 回目の送信の `Date` の秒が過ぎてから再送するように変えた)、issue #172 (case28 の CI の失敗の記録、closed)。この CI の失敗の原因が同じ秒の重なりであることは **推測** (手元では同じ失敗が起きたが、失敗回の `Date` は未確認)。
 
 ## 運用メモ
 
