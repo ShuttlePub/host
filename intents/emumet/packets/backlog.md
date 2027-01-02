@@ -532,6 +532,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 - flaky: `a_worker_that_lost_its_lease_while_signing_does_not_send` が不安定。
 - E4-OBS (lane 判断)。
 - Mastodon の挙動: 即時ローテーションの直後、キャッシュしたアクターを最長約 1 日取り直さず、新鍵署名の配送が 401 になり得る (E1 K2-09)。製品対策は未追加。
+- (2027-01-02 追記、**推測**) 鍵ローテーション直後、Mastodon の RefollowWorker (再フォローの Follow→Accept) が完了する前に届いた投稿は、フォロー関係なしとして捨てられうる (E1 K2-09 の近く)。CI lane の手元再現 (Key rotation 試験の失敗: 受信は 202、401 なし、180 秒後も DB に投稿なし) からの見立てで、捨てた記録は確認していない。実際の運用の投稿にも起き得るかは推測。
 - Post-relay E2E の 401 (`no JWKS key found for kid`) が JWKS の warm-up で直ったかは未確定。
 - Post-relay E2E `leak::case30` が待機の競合で不安定。PR #141 の CI で 1 回失敗し、再実行で成功。見立ては Reviewer run-01map6dkvfyhw19n38b9w89mya。
 - E1 の状態表示: W が足りない準備が残る間は、別の段が進んでも `interrupted(version_missing)` のまま表示する。後続の状態表示の仕様で扱う。
@@ -543,6 +544,14 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
   - Key conformance 5b は非公開方針のコメントに反し、失敗時に `key-lifecycle.yml:130-134` でログ末尾 40 行を公開する。`server/tests/key_ops_multiprocess.rs:140-158` の assertion は試験サーバーの `self.logs()` 全文を含む。PostgreSQL service の `docker logs` から SQL の `STATEMENT` / `DETAIL` も公開され、cutover・post-relay-storage はログを artifact 化する。Codecov は LCOV のみで、失敗時は upload が skip。
   - 本物の秘密鍵・資格情報・個人情報の漏出証拠はない。漏れうるのは試験値と診断情報。
   - 修正候補 (優先順): 1) 5b の tail 削除 (小)、2) MP2 の `self.logs()` 全文を固定分類・HTTP status に限定 (小)、3) coverage を ShuttlePub/workflows の非公開境界に通す (小〜中)、4) check・DB job・ログ artifact に拡張 (中)、5) PostgreSQL service logs の見直し (中)。いずれも E3 の変更ファイルとは重ならない。未決: 非公開要件を試験値まで適用するか、生出力全体に適用するか。
+
+### 後続課題 (2027-01-02 追記、フロー C の単位 A・S の実装から)
+
+- Emumet `docs/auth-assurance.md:69`: `GET /api/v1/auth/assurance` の 200 の項目一覧に `strong_satisfied` が残っている (応答からは PR #156 で削除済み)。
+- Emumet の route の試験 `auth_assurance` は `DATABASE_URL` が必要で、CI のどの workflow でも実行されていない (既存の試験も同じ扱い。PR #156 の Reviewer run-01mb7pqwyjc46y7yhfv5wxrv1z の任意指摘)。
+- shuttlepub-frontends の visual-publish (`Attach frontend visual diff`、PR の check ではない) が、画像数の上限 250 枚を超えて失敗する。2026-12-23 から続く (PR #75 では 392 枚)。
+- shuttlepub-frontends の `apps/ui-catalog/visual/screens/emumet-verify.ts:452` (連携の一覧の `aria-expanded`) の検査が不安定。PR #75 で 1 回失敗し、再実行で通った。
+- Emumet の試験の共通 `peer_psql` (`server/tests/support/key_rotation.rs:385–392`、main `7dd3db1`) にタイムアウトがなく、Docker が止まると 120 秒の上限が効かない。以前からの挙動。出どころ: CI lane の PR-D R1 の範囲外の任意指摘。
 
 ## 運用メモ
 
