@@ -1,0 +1,12 @@
+{
+  "artifact_kind": "knowledge-writeback-record",
+  "execution_unit": "auth-mailer",
+  "role": "architect",
+  "host_commit": "fbd28ba17f3acac2760654ba3abeb751517d72ce",
+  "recorded_at": "2027-01-02T02:22:51.9372497+00:00",
+  "targets": [
+    "docs/auth-mail.md",
+    "docs/container-runtime.md"
+  ],
+  "note": "docs \u306F Emumet PR #143 \u306E squash 4f7f1383bfc02c16c800c19d6a2af93ba97481c8 \u3067 main \u306B\u5165\u3063\u305F (host \u306E path \u3067\u306F\u306A\u3044)\u3002host_commit \u306F closeout \u306E\u8A18\u9332\u30022027-01-02 \u306B Emumet main 7dd3db1 \u3067\u78BA\u8A8D\u3057\u3001\u307E\u3068\u3081\u3066\u8A18\u9332\u3002"
+}

@@ -1,0 +1,15 @@
+{
+  "artifact_kind": "knowledge-writeback-record",
+  "execution_unit": "auth-renewal-kratos",
+  "role": "architect",
+  "host_commit": "f592db3eef75af764e2b5a8b1ba7c4e40bfcbf3f",
+  "recorded_at": "2027-01-02T02:22:52.0627656+00:00",
+  "targets": [
+    "docs/registration-protection-readiness.md",
+    "docs/registration-enforcement.md",
+    "docs/registration-enforcement-preparation.md",
+    "docs/container-runtime.md",
+    "docs/auth-mail.md"
+  ],
+  "note": "docs \u306F Emumet PR #148 \u306E squash 43bb2e478c53d1eee3a7fd95df6d4612dfcf171b \u3067 main \u306B\u5165\u3063\u305F (host \u306E path \u3067\u306F\u306A\u3044)\u3002host_commit \u306F closeout \u306E\u8A18\u9332\u30022027-01-02 \u306B Emumet main 7dd3db1 \u3067\u78BA\u8A8D\u3057\u3001\u307E\u3068\u3081\u3066\u8A18\u9332\u3002"
+}
