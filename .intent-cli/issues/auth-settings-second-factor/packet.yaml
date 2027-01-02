@@ -1,0 +1,59 @@
+implementation_issue_packet:
+  issue_title: "auth-settings-second-factor: フローC単位S 第2部 E6a-2b（認証アプリ・リカバリーコード・2段目の削除）"
+  issue_kind: feature
+  source_execution_unit: auth-settings-second-factor
+  domain: emumet
+  target_repo: ShuttlePub/Emumet
+  target_path: "ory/kratos/settings-hook-{totp,lookup-secret}.jsonnet, ory/kratos/kratos.yml, driver/src/kratos_admin.rs, kernel/src/auth_settings.rs, application/src/service/auth_settings.rs と試験, server/src/route/auth_settings.rs, server/src/auth_mail/ の settings の hook, server/src/api/auth_settings.rs, server/src/schema/, openapi, 計画 §6.2 の試験構成, 計画 §3.8 の文書"
+  target_part: "E6a-2b（Emumet の 2 段目の側）だけ。passkey の側（E6a-2a）と frontends は対象外。"
+  dependencies:
+    - "S0b host evidence: intents/emumet/evidence/2027-01-02-settings-probe-2/ (host commit d4521fa)。S0-1T・S0-6・S0-10 は合格"
+    - "E6a-2a auth-settings-passkey-delete: ShuttlePub/Emumet#168 のマージ（起票の時点では未着手）"
+  technical_baseline:
+    - "計画の正本: フローC単位S 第2部 詳細計画 版5（run-01mba357mez7yhwqzkmdxw13j2 #705.0、thread lane-thread-run-01mapjq9dg4y5nnagamyr1b6sx）。issue body に、この単位の範囲・受入条件を原文のまま写した。"
+    - "審査: run-01mba9wfw7ezyz1aap0y8nj5et（版4の条件付き承認。2条件は版5に反映済み）。確定制約は審査 §6 の S2-C* の原文を issue body に写した。"
+    - "着手の条件: E6a-2a がマージされるまで着手しない（計画 §2）。S0b（S2-C12）は合格した。Emumet に push する前に lead へ連絡する。"
+    - "注記（再発行の前提は確認待ち）: S0b で、リカバリーコードが登録済みの settings の flow に `lookup_secret_regenerate` の node がないことが分かった。登録済みの状態で regenerate を送れるかは未確認。計画の作り直し（C-76、SS-6b (3)、ST-5r）は、これを前提にしている。再発行の前提は S0b の追加の確認待ちで、計画の改訂がありうる。下の写しは版 5 のまま。改訂されたら、この issue と packet を直す。"
+    - "許可: 起票 question-10ede69fbd64165030d112fb8f3aa0df-0、実装ブランチ・commit・push・PR question-10ede69fbd64165030d112fb8f3aa0df-1。"
+  intent_references:
+    - "intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md（D125〜D129、D137〜D145、D148、改訂1・8・10〜19）"
+    - "intents/emumet/evidence/2027-01-01-settings-probe/README.md（S0a）"
+    - "intents/emumet/evidence/2027-01-02-settings-probe-2/README.md（S0b）"
+  acceptance_criteria:
+    - "SS-1b: 【入力】L0 の規則（`totp_add`・`recovery_codes`・削除） 【観測する結果】**`totp_add`**: 初回の admin は W 内 → 200、W → `relogin_required`。passkey だけの admin は V → 200、V でない → `reauth_required`。TOTP あり → 409。2 段目を消した直後の一般ユーザー（コード＋2 段目の連なり、W 内）→ 200（初回）。lookup だけの一般ユーザーで V でない → 403。**`recovery_codes`**: どちらもない → 409。V → 200。同じ session の R_totp ∧ TOTP ∧ lookup なし → 200（as_admin は問わない）。lookup あり → V が要る。R_pk だけ ∧ TOTP あり ∧ lookup なし ∧ V でない → 403 `reauth_required`（審査の順次操作）。別の session の R_totp → 403。R_totp の `expires_at` ちょうど → 403。削除の後、別の session で登録し直したとき、古い session の R_totp → 403。**削除**: admin → 409 `admin_second_step_required`。一般で V → 許可、V でない → 403、何もない → 409。凍結 → 409"
+    - "SS-4b: 【入力】L1 の hook（totp・lookup）と E5（実 Kratos の動きは S0b が前提） 【観測する結果】(a) TOTP があるときの totp → 4000199。(b) link は V か初回で 204。初回なら pending（totp、その時の as_admin）。(c) 保存後の totp → registered。(d) lookup: V → 204。R_totp ∧ TOTP ∧ lookup なし → 204。R_totp ∧ lookup あり → 4000101。(e) 審査の順次操作: A に R_pk だけ、TOTP は別の session B が V で足した（B に R はない）、A は V でない → A の lookup の hook は 4000101。(f) 初回の admin の TOTP: 資格情報のない admin の session A（コードだけ、W 内）で、`totp_add` 200 → 保存前 hook 204 → 保存後 hook → A の `/api/v1/auth/assurance` は `admin_entry = enter`、`verified_until = null` → `recovery_codes` 200 → lookup の hook 204 → assurance は `enter` のまま、`verified_until = null`"
+    - "SS-5b: 【入力】L1 の削除の経路（偽の Kratos admin、専用の DB） 【観測する結果】lookup、totp の順に DELETE して 204 で、R も消える。lookup の後に totp が 5xx → 503。やり直すと totp だけを消し、204 になる（lookup の「ない」は S0-10 の条件で済みとする）。admin → 409 で、何も消さない"
+    - "SS-6b: 【入力】D15 `real_kratos_settings_second_step`（TOTP を使わない。S2C-R1） 【観測する結果】(1) 一般の identity（`set_admins(false)`）がコードでログインし、lookup を作成して確定 → 200（2 段目がないので V）。admin API のコードが、表示した 12 個と同じ集合で未使用。(2) ここで lookup があるので、コードだけの session は V でない（K11）。既存の手順（`kratos_e2e.rs:1582-1624` の aal2 の login flow）でコードを 1 個使って本人確認し、`verified_until` が null でない。(3) もう一度作成 → 確定の前の admin API は前の世代のままで、1 個が使用済みのまま → 確定 → 200。admin API が、表示した新しい 12 個と同じ集合で未使用。前の世代の未使用のコードはない。(4) `set_admins(true)` にしてコードで入り直し、作成 → 確定 → 4xx で 4000101。admin API の lookup は変わらない。(5) `set_admins(false)` に戻し、(2) と同じ手順で V にする。削除の経路 → lookup の credential がなくなり、TOTP の「ない」は済み扱いで 204。認可の規則は試験に合わせて緩めない"
+    - "SS-8: 【入力】renderer・`kratos.web.yml` 【観測する結果】5 つの web_hook（保存前の passkey・totp・lookup_secret、保存後の passkey・totp）の url・path・`parse`・body が欠けたり違ったりしたら、拒否する。`kratos.web.yml` は、`settings.after` を除いて `kratos.yml` と同じ"
+    - "SS-9b: 【入力】回帰 【観測する結果】SS-9a と同じ。一覧の `totp_registered_at` が、S0-10 の形にそろう"
+intent_placement:
+  primary_intent: intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md
+  supporting_intents: []
+  new_intent_needed: false
+  placement_rationale: "決定済みのフローCの認証手段の設定を実装する分割単位で、新しい意図ノードは不要。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: true
+    target_paths:
+      - docs/auth-settings.md
+      - docs/registration-enforcement.md
+    summary: "E6a-2b の契約（認証アプリ、リカバリーコード、2 段目の削除、hook）と、renderer が検査する hook を書く。"
+closeout_learning:
+  expected: "SS-1b〜SS-9b の結果、S0b の観測に合わせた点、追加した D15 の所要と PR の壁時計、計画との差分を記録する。"
+  write_back_required: false
+  write_back_targets: []
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []

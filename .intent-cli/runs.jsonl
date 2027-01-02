@@ -467,3 +467,5 @@
 {"ts":"2027-01-02T05:18:00.2834863+00:00","execution_unit":"registration-probe-tick-drift","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":167}
 {"ts":"2027-01-02T05:33:48.4614839+00:00","execution_unit":"auth-settings-passkey-delete","event":"queue_seeded_from_packet","by":"automation queue-seed-from-packet (G363)","packet_ref":".intent-cli/issues/auth-settings-passkey-delete/"}
 {"ts":"2027-01-02T05:34:08.6892811+00:00","execution_unit":"auth-settings-passkey-delete","event":"issue-created","by":"issue-publish-flow","linked_issue":"ShuttlePub/Emumet#168","reason":"https://github.com/ShuttlePub/Emumet/issues/168"}
+{"ts":"2027-01-02T05:35:32.6334474+00:00","execution_unit":"auth-settings-second-factor","event":"queue_seeded_from_packet","by":"automation queue-seed-from-packet (G363)","packet_ref":".intent-cli/issues/auth-settings-second-factor/"}
+{"ts":"2027-01-02T05:35:47.8423199+00:00","execution_unit":"auth-settings-second-factor","event":"issue-created","by":"issue-publish-flow","linked_issue":"ShuttlePub/Emumet#169","reason":"https://github.com/ShuttlePub/Emumet/issues/169"}

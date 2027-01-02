@@ -1,0 +1,7 @@
+execution_unit: auth-settings-second-factor
+publish_status: issue-created
+packet_path: "/home/turtton/Documents/ShuttlePub/host/.intent-cli/issues/auth-settings-second-factor"
+issue_body_path: "/home/turtton/Documents/ShuttlePub/host/.intent-cli/issues/auth-settings-second-factor/github-body.md"
+created_issue_number: 169
+created_issue_url: "https://github.com/ShuttlePub/Emumet/issues/169"
+published_label_name: null

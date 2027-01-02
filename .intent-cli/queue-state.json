@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2027-01-02T05:34:08.6892811+00:00",
+  "updated_at": "2027-01-02T05:35:47.8423199+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2679,6 +2679,31 @@
         "repo": "ShuttlePub/Emumet",
         "number": 168,
         "url": "https://github.com/ShuttlePub/Emumet/issues/168"
+      },
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "auth-settings-second-factor",
+      "title": "auth-settings-second-factor: \u30D5\u30ED\u30FCC\u5358\u4F4DS \u7B2C2\u90E8 E6a-2b\uFF08\u8A8D\u8A3C\u30A2\u30D7\u30EA\u30FB\u30EA\u30AB\u30D0\u30EA\u30FC\u30B3\u30FC\u30C9\u30FB2\u6BB5\u76EE\u306E\u524A\u9664\uFF09",
+      "state": "queued",
+      "dependencies": [
+        "S0b host evidence: intents/emumet/evidence/2027-01-02-settings-probe-2/ (host commit d4521fa)\u3002S0-1T\u30FBS0-6\u30FBS0-10 \u306F\u5408\u683C",
+        "E6a-2a auth-settings-passkey-delete: ShuttlePub/Emumet#168 \u306E\u30DE\u30FC\u30B8\uFF08\u8D77\u7968\u306E\u6642\u70B9\u3067\u306F\u672A\u7740\u624B\uFF09"
+      ],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/auth-settings-second-factor/implementation.md",
+        "review_context": ".intent-cli/issues/auth-settings-second-factor/review-context.md",
+        "yaml": ".intent-cli/issues/auth-settings-second-factor/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/Emumet",
+        "number": 169,
+        "url": "https://github.com/ShuttlePub/Emumet/issues/169"
       },
       "worker_role": "builder",
       "review_role": "reviewer",
