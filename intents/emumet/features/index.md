@@ -8,6 +8,7 @@
 - [ap-federation](ap-federation/overview.md)
 - [post-relay](post-relay/overview.md)
 - [shuttlepub-link](shuttlepub-link/overview.md)
+- [key-management](key-management/overview.md)
 - [block-mute](block-mute/overview.md)
 - [media-upload](media-upload/overview.md)
 - [moderation](moderation/overview.md)

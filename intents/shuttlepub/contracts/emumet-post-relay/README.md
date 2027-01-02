@@ -52,3 +52,15 @@ D61 (置き場所)・D62 (解除と送信開始)・D63 (除外条件)・D64 (30 
   v1.md の末尾に、同じ内容の注記を入れた (旧本文・項目・経路は維持し、鍵長 (Q13) と受け手の規則 (未知 keyId の取り直し、Q16) は追記で変更した)。
 - **知らない keyId の扱い** (D96、Q16): 知らない keyId を受け取ったら、instance actor 文書を取り直す。ShuttlePub 側にも実装する。詳細な規則は未決 (v1.md の注記を参照)。
 - **触れていないもの**: Emumet 側にある契約の写しと checksum。写しに commit・checksum を記録する手順は、判断保留のまま (上の 2026-11-29 の追記を参照)。fixture と署名ベクトルの鍵長も、この追記では確認していない。
+
+## 追記 (2027-01-02): E1 (`key-lifecycle-k2`) の実装結果
+
+Emumet PR #141 (squash `83bb478`) で、上の追記のうち Emumet 側が実装された。v1.md・schema・定数・fixture は変えていない。
+根拠は [emumet の evidence](../../../emumet/evidence/2026-12-25-key-lifecycle-k2.md)。
+
+- **instance 鍵**: RSA-3072。keyId は `{origin}/ap/instance#key-{opaque}`。instance actor の `publicKey` は配列で、active・published (事前公開中)・retired の鍵を載せる。
+- **切替**: 新しい鍵を事前公開し (既定 15 分)、その間は新しい鍵で署名しない。切替の約 1 日後に、旧い鍵を公開から外す。即時の切替では、旧い鍵をすぐに外す。
+- **写し**: Emumet の写しを host `e3654ab` から作り直した。65 ファイルが一致する。
+- **適合試験**: 実際の外側署名と公開鍵を、この契約と照合する試験が Emumet の CI にある (`key-relay-conformance`)。
+- **fixture の鍵長**: RSA-2048 のまま。RSA-3072 は上の適合試験が確かめる。
+- **未実装**: 知らない keyId を受けたときの取り直し (ShuttlePub 側。`shuttlepub-instance-keyid-refetch` (仮))。

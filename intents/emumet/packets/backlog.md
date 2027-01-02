@@ -299,7 +299,9 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 
 ### `key-lifecycle-k2` (先行単位)
 
-- **状態**: 候補 (未着手)。詳細は grill session `key-lifecycle` ([key-lifecycle.json](../interviews/key-lifecycle.json)) の Q1〜Q15 で決めた (packet 化のときは該当する回答を読む)。
+- **状態**: E1 (鍵エンジン・運用) は完了。Emumet issue #140、PR #141 (squash `83bb478`、closeout host `594fe1b`)。結果は [フロー C の決定の追記 (2027-01-02)](../../shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md) と [evidence](../evidence/2026-12-25-key-lifecycle-k2.md)。
+  K2 本体の残りは E2 `key-lifecycle-k2-admin-api` (管理 API、確認 token、通知の送信。packet は未作成)。K2 運営画面 (F5) と緊急用 CLI (E7a) も未着手。署名 API は E1 だけに依存するので (D148)、この単位の完了は待たなくてよい。
+- **決定の経緯**: 詳細は grill session `key-lifecycle` ([key-lifecycle.json](../interviews/key-lifecycle.json)) の Q1〜Q15 で決めた (packet 化のときは該当する回答を読む)。
 - **出どころ**: signing-api の Q19、Q20b (D89)、key-lifecycle の Q1〜Q15。
 - **2 段に分ける** (key-lifecycle Q15): **K2 本体** (鍵の内部処理、相手への伝達、運営向けの管理 API、自動テスト・E2E・計測・インシデント対応の手順書) と、**K2 運営画面** (emumet-web の鍵管理画面と、/admin の全画面の 2 段階認証の必須化 (D125))。K2 運営画面は、`auth-renewal-mfa` の完了後に行う。
 - **範囲 (記録にある範囲)**: K2 (鍵の更新・失効) の範囲は、instance 鍵だけでなく **Profile 鍵の更新・失効**にも広げる。
@@ -520,9 +522,12 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
   - 順序の逸脱: `automation pr-transition --transition approved` をマージの後に実行した。影響はない。
   - closeout はユーザー本人が実行した。実行審査が自動の closeout を 2 回拒否したため。
 
+- **E1 鍵エンジン・運用** (Emumet PR #141、issue #140、unit `key-lifecycle-k2`): マージ済み。squash `83bb4781f16f2e89f799d7ebc9cd81af322ae96c`。承認は R3 Reviewer run-01map6dkvfyhw19n38b9w89mya。host の closeout 記録は 594fe1b。計測 (M-a・M-b) と連合 E2E の結果は [evidence](../evidence/2026-12-25-key-lifecycle-k2.md)。
+
 ### 残課題
 
-- M-a: c=2 で不安定 (U=1)。
+- M-a の測り直し: 同時処理数 c=2 が 6 回中 3 回不合格で、上限を U=1 にした (c=1 と c=4 は合格、c=8 は不合格)。環境の揺らぎを疑っているが、原因は不明。U を上げるなら c=2 と c=4 を同じ条件で測り直す (question-1fdfd77bf48743c56883fcf1387a491f-0)。
+- Misskey と GoToSocial が RSA-3072 の鍵を受け入れるかは未確認 (key-lifecycle の Q13)。E1 の連合 E2E の相手は Mastodon と Iceshrimp だけ。
 - R の決定: D150 は候補で未採番。Q-R1〜6、10 分、v12、R 要件 3 点 (question-a178b6b8…-0/-1/-2)、M4 (question-48ade593…-0)、U1 = 専用設定 (question-80fa1b8f…-0)。
 - 段 0 の evidence と P1〜P6。
 - E1 の段割当の lane 判断。
@@ -547,6 +552,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 
 ### 後続課題 (2027-01-02 追記、フロー C の単位 A・S の実装から)
 
+- Emumet `docs/key-operations-runbook.md:140` と `docs/instance-identity.md:34`: 通常の切替で旧鍵の暗号文を消す時期が「約 1 日後、revoked のとき」と読める。実装と D148 は、切替で retired になるとき (`application/src/key_ops/rotation/switch.rs` の `swap_keys`)。
 - Emumet `docs/auth-assurance.md:69`: `GET /api/v1/auth/assurance` の 200 の項目一覧に `strong_satisfied` が残っている (応答からは PR #156 で削除済み)。
 - Emumet の route の試験 `auth_assurance` は `DATABASE_URL` が必要で、CI のどの workflow でも実行されていない (既存の試験も同じ扱い。PR #156 の Reviewer run-01mb7pqwyjc46y7yhfv5wxrv1z の任意指摘)。
 - shuttlepub-frontends の visual-publish (`Attach frontend visual diff`、PR の check ではない) が、画像数の上限 250 枚を超えて失敗する。2026-12-23 から続く (PR #75 では 392 枚)。

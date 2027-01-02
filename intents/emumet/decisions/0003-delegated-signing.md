@@ -201,3 +201,16 @@ shuttlepub domain の decisions/2026-11-21-emumet-p1-open-items.md (D61-D66) と
 - **/admin と本人確認** (D125、D126): /admin の全画面で 2 段階認証を必須にする。admin でない人には 404 を返す。重要な操作の前の本人確認は、直前 15 分以内に確認済みなら省く。
 - **認証刷新** (D127、D128): パスワードを廃止する。新規登録とログインは passkey かメールの一時コードで行い、2 段目は認証アプリ (TOTP) かリカバリーコード。
 - **NIST** (D132): 製品上の 2 段階認証と、NIST の AAL は分けて書く。「メール＋TOTP」を NIST AAL2 と書かない。
+
+## Amended 2027-01-02: E1 (`key-lifecycle-k2`) の実装結果による追記
+
+Emumet PR #141 (squash `83bb478`、2026-12-25 マージ) の実装結果。決定は変えていない。上の本文と、上の Amended 節は書き換えていない。
+計測と連合 E2E の結果は [evidence](../evidence/2026-12-25-key-lifecycle-k2.md) にある。
+
+- **署名要求ごとの KDF 復号はしない**: 「鍵運用モデル」のとおりになった。復号した鍵は、プロセス内の cache に `(key id, revision)` ごとに持つ (TTL 15 分、上限 1024 件。同じ鍵の同時の読み込みは 1 回にまとめる)。
+- **`sign_as_profile` の置き換え**: 名前は残り、中身が `select_signing_key` で鍵を選ぶ形に替わった。Profile の配送も同じ選び方を使う。
+- **`PreparedSigner` を使うのは instance 鍵だけ**: 2026-11-29 の追記は Profile 鍵のキャッシュを `PreparedSigner` としていたが、実装の Profile 鍵は、復号済みの PEM を cache に持ち、署名のたびに parse する (KDF は走らない)。
+- **判定の順序と失効**: 署名のたびに、cache より先に DB の状態を見る。active な鍵がない、縮退中、ロック中、復号不能の印がある、のどれかなら、cache に鍵があっても署名しない。失効の commit の後に始まる判定は、その鍵を返さない。判定を終えた後に完了する署名と送信は、保証の外。
+- **縮退**: 使える active の鍵が 1 本もないプロセスは縮退する。署名・配送・自己修復を止め、鍵を作り直さない。配送は試行に数えない。起動は止めず、復旧の操作を受け付ける。
+- **暗号実装**: RSA は aws-lc-rs 1.18.1 (FIPS なし) に移り、本番の依存から `rsa` crate が外れた。新しい鍵は RSA-3072。実装は `driver/src/crypto/rsa.rs` と `aws_rsa.rs`。
+- **まだないもの**: ShuttlePub 向けの署名 API の endpoint (`signing-api`)。この鍵の選び方を使う側として、後で作る。

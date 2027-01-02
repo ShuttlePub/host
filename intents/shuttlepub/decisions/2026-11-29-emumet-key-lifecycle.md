@@ -67,3 +67,13 @@
 - D98 の「即時失効の専用経路は作らない」: 「すぐ失効」と、作り直したときの即時失効を加える (D123)。復旧の道具と自己修復は維持する。
 - D92 の K2 運営画面: /admin の全画面で 2 段階認証を必須にする (D125)。依存 (`auth-renewal-mfa` の後) は変えない。
 - [key-lifecycle.json](../../emumet/interviews/key-lifecycle.json) の Q5・Q7・Q8・Q9・Q15・Q16 の回答にも同じ優先関係が及ぶ。json は履歴として残し、書き換えない。
+
+## 2027-01-02 の追記 (E1 の実装結果)
+
+上の「今回の決定に含めないもの」のうち、E1 (Emumet PR #141) で結果が出たもの。上の本文は書き換えていない。
+詳細は [フロー C の決定の追記](2026-12-19-emumet-key-admin-auth-flow.md) と [evidence](../../emumet/evidence/2026-12-25-key-lifecycle-k2.md)。
+
+- **一括ローテーションで配送が止まる時間** (Q9): 計測した (M-b)。
+- **ローテーション後の Mastodon の tombstone** (Q15): 新しい鍵で署名した Delete が受け入れられ、tombstone ができた。D85 は変えていない。
+- **`#main-key`** (D93): 残していない。最初の鍵も `#key-{opaque}`。
+- **Misskey と GoToSocial での RSA-3072 の受理** (Q13): 未確認のまま。連合 E2E の相手は Mastodon と Iceshrimp だけだった。
