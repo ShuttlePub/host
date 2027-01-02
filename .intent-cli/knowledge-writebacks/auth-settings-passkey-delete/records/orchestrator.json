@@ -1,0 +1,16 @@
+{
+  "artifact_kind": "knowledge-writeback-record",
+  "execution_unit": "auth-settings-passkey-delete",
+  "role": "orchestrator",
+  "host_commit": "988f7ee58973f621bbcae796a56cd9e356b5ae2b",
+  "recorded_at": "2027-01-02T10:28:01.6184086+00:00",
+  "targets": [
+    "docs/auth-settings.md",
+    "docs/auth-assurance.md",
+    "docs/key-operations-runbook.md",
+    "docs/instance-identity.md",
+    "docs/auth-mail.md",
+    "docs/registration-enforcement.md"
+  ],
+  "note": null
+}
