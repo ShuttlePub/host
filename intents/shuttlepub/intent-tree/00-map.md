@@ -155,6 +155,9 @@ D72 の unstable 指定 (署名 API については) と契約 v1 の snapshot r
 投稿・timelineは `ShuttlePub/ShuttlePub`、個人domain設定や登録防御は `ShuttlePub/Emumet`、
 画像metadataは `ShuttlePub/Booskiff` を第一候補、UIは `ShuttlePub/shuttlepub-frontends` とする。
 file／attachment境界とSNS UIの正式domainは未決。
+追記 (2027-01-02, D150): SNS UI の意図の正本 domain は shuttlepub に決定した。
+[決定記録](../decisions/2027-01-02-sns-frontend-grill.md)を参照。
+上記の「正式domainは未決」は当時の状態を示す記録として保持する。
 
 上記の初動記述は当時の履歴。現在のNote基盤と連合の限定範囲は
 [受領時の実装調査](../product/social-experience.md#責務と現状の根拠)を参照。
