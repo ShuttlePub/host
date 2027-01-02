@@ -206,12 +206,14 @@ GitHub releaseは実行していない。CIの`:local`はテスト用ローカ�
 | 22 | success/cancel後にjob・attempt・terminal rowなし | `retention::case22_success_and_cancel_leave_no_job_attempt_or_terminal_rows` |
 | 23 | 注入時刻で72h/30d境界確認 | `retention::case23_72_hour_and_30_day_boundaries_with_injected_time` |
 | 24 | worker競合下のProfile一括redeliver/discard | `operator::case24_profile_bulk_redeliver_and_discard_via_cli_with_competing_workers` |
-| 25 | quarantine満杯でも新着拒否・受付済本文保持 | `retention::case25_full_quarantine_rejects_new_admission_but_keeps_accepted_bodies` |
+| 25 | quarantine満杯でも新着拒否・受付済本文保持（1,950件をSQLで隔離済みに事前充填して整合性を照合し、残り50件を2プロセスの実経路で競合・隔離。2,000件の連続実配送は行わない） | `retention::case25_full_quarantine_rejects_new_admission_but_keeps_accepted_bodies` |
 | 26 | link台帳なしのP1 receiver検証 | `receiver_p1::case26_27_receiver_p1_procedure_rejects_every_defect_and_needs_no_link_table` |
 | 27 | origin/Host/Digest/Date/schema不一致拒否 | `receiver_p1::case26_27_receiver_p1_procedure_rejects_every_defect_and_needs_no_link_table` |
 | 28 | retention期限近傍のredeliveryでbytes/expiry維持・新署名 | `operator::case28_redelivery_near_the_retention_limit_has_a_fresh_signature_keeps_expiry_and_bytes` |
 | 29 | live workerと並行するsource-built release-image操作 | `release_image::case29_release_image_operator_commands_run_beside_a_live_worker` |
 | 30 | log/audit/CLI/counterへの本文・秘密・actor漏洩なし | `leak::case30_no_body_secret_or_actor_identifier_in_logs_audit_cli_or_counters` |
+
+- case25 の改訂（2027-01-02、Emumet#173、question-482b60d18f93f48d1b83b86b134f30f3-0）: 上の表の case25 は #173 以降の形。T1 closeout（439f747）の時点では 2,000 件を実配送で満たしていた。約 2,000 回の実配送の繰り返しで生じる不具合の検出は、個別承認のうえ手放した（Emumet の docs/testing-policy.md の台帳 E-7）。PR・main・nightly のどこにも実配送版は残さない。
 
 追加の容量・警報検証は `capacity::capacity_supply_every_30s_fails_closed_after_90s_and_applies_thresholds_with_hysteresis`、
 `supplier::capacity_supplier_keeps_a_fixed_period_deducting_work_time_and_records_overruns`、および
