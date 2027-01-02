@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2027-01-02T09:37:16.0889149+00:00",
+  "updated_at": "2027-01-02T10:22:53.0472224+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2664,7 +2664,7 @@
     {
       "execution_unit": "auth-settings-passkey-delete",
       "title": "auth-settings-passkey-delete: \u30D5\u30ED\u30FCC\u5358\u4F4DS \u7B2C2\u90E8 E6a-2a\uFF08passkey \u306E\u524A\u9664\u30FBadmin \u306E\u521D\u56DE\u767B\u9332\u30FB\u767B\u9332\u306E\u8A18\u9332\u30FB\u51CD\u7D50\u306E\u8AAD\u307F\u53D6\u308A\uFF09",
-      "state": "queued",
+      "state": "completed",
       "dependencies": [
         "E6a-1 auth-settings-passkey: ShuttlePub/Emumet#159\u3001PR #160 squash 2bb3795 (merged)"
       ],
@@ -2680,6 +2680,7 @@
         "number": 168,
         "url": "https://github.com/ShuttlePub/Emumet/issues/168"
       },
+      "linked_pr": "https://github.com/ShuttlePub/Emumet/pull/171",
       "worker_role": "builder",
       "review_role": "reviewer",
       "priority": "high",

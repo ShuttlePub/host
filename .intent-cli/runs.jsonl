@@ -474,3 +474,5 @@
 {"ts":"2027-01-02T08:50:27.3035331+00:00","execution_unit":"visual-verify-links-flaky","event":"issue-created","by":"issue-publish-flow","linked_issue":"ShuttlePub/shuttlepub-frontends#79","reason":"https://github.com/ShuttlePub/shuttlepub-frontends/issues/79"}
 {"ts":"2027-01-02T09:37:16.0644878+00:00","execution_unit":"visual-verify-links-flaky","event":"pr-merged","by":"intent-cli closeout pr","repo":"ShuttlePub/shuttlepub-frontends","pr":78}
 {"ts":"2027-01-02T09:37:16.0644878+00:00","execution_unit":"visual-verify-links-flaky","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/shuttlepub-frontends","pr":78}
+{"ts":"2027-01-02T10:22:53.0193496+00:00","execution_unit":"auth-settings-passkey-delete","event":"pr-merged","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":171}
+{"ts":"2027-01-02T10:22:53.0193496+00:00","execution_unit":"auth-settings-passkey-delete","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":171}
