@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:auth-settings-passkey-delete",
+  "actor": "design",
+  "team": "emumet-main",
+  "recorded_at": "2027-01-02T10:29:44.7856756+00:00",
+  "reason": "PR #171 merged; host closeout and declared docs writeback records committed and pushed.",
+  "displaced_holder": "design",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2027-01-02T05:33:07.7204206+00:00",
+  "base_commit": "abc4a42677fdb881cdb65af3221c1d17137b5b94"
+}

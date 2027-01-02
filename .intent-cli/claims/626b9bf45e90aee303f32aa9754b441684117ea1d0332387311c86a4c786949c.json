@@ -1,8 +1,0 @@
-{
-  "schema_version": "1",
-  "scope": "execution-unit:auth-settings-passkey-delete",
-  "actor": "design",
-  "team": "emumet-main",
-  "claimed_at": "2027-01-02T05:33:07.7204206+00:00",
-  "base_commit": "e1d77aaa49441c9fda2946f6e5f5dad32339c100"
-}
