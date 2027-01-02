@@ -622,3 +622,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 4. **既定コミュニティの投稿を Emumet Profile 画面に表示する案。** grill 3 で公開範囲が決まった後に設計する方向で記録する（`question-80363347f15d8bbd765e5182dcc1f90b-1`）。Emumet は outbox を透過プロキシする方針（[ADR 0003 delegated signing](../decisions/0003-delegated-signing.md)、v8 §4 にも後続案）だが、本番 route に Profile outbox GET はない（`docs/profile-federation-cutover.md:199-211`）、object proxy は後続、Emumet Web の Profile 詳細クエリに投稿はない（`apps/emumet-web/src/App/Api/GraphQL.purs:251-299`）。ShuttlePub 側の一覧 API も未特定。非公開範囲を漏らさないため、少なくとも公開分だけのプレビューにする設計が要る。現時点では実装単位・API・画面仕様を確定しない。
 
 この節のコード上の現状・行番号は grill 3 の調査メモに基づく。実装着手時には対象 branch と現行ファイルを再確認し、回答待ちの候補は確定事項として扱わない。
+
+### grill 3 v2: Emumet 表示文言
+
+- **P37**: Emumet の連携詳細にある「非公開も受け取る」スイッチを「DMを有効化」に変更する（`question-c10ffd079bc0484a93b89c107d3d741d-2`、現行文言: `emumet-web/src/App/Links/Text.purs:138-141`）。以前の候補「下に DM・フォロワー限定を足す」は、この名称変更案に置き換える。
