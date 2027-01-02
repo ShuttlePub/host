@@ -568,3 +568,55 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 - 一度に publish するのは先頭 1 件のみ(stack のデフォルト境界)。
 - 各 packet 完了時に対応する features/*/packets.md へ issue リンクを追記する
   (各 packet の knowledge_updates.intent_tree 参照)。
+
+## SNS grill 由来の Emumet 改訂・設計 backlog (2027-01-02)
+
+**この節は記録・蓄積用であり、Emumet の決定・契約・コードは今は変更しない。フロー C の区切り後に、Emumet に残る grill とまとめて改訂する。** grill 3 は回答待ちなので、同 grill で確定した内容を受けて本節を更新する。
+
+出どころは lead 経由のユーザー回答 `question-80363347f15d8bbd765e5182dcc1f90b-0`「(1) 記録して貯め、フロー C 後にまとめて」と `question-80363347f15d8bbd765e5182dcc1f90b-1`「(1) 採用の方向で grill 3 の後に設計」。SNS 側の確定事項・承認根拠は [SNS grill 2 D151-D159](../../shuttlepub/decisions/2027-01-02-sns-frontend-grill.md)、[承認版 v8 の 2.1（改訂案）・3.1（Emumet 追加実装）](../../shuttlepub/features/sns-community/mocks/approved-v8-decisions.md) を参照する。以下は Emumet 側の変更要求・調査候補の記録であり、Emumet 側の決定を先取りしない。
+
+### 承認版 v8 に由来する改訂依頼（2.1）
+
+| 対象 | ためておく内容 | 根拠 |
+|---|---|---|
+| D69（host 側） | Global TL にローカルの公開投稿も含める改訂は SNS D158 で記録済み。Emumet 側の改訂はなし | v8 §2.1 D69。SNS D158 |
+| D102 | Owner/Admin だけが組織 Profile の参加に同意できる規則は維持。参加後はメンバー全員が SNS で使え、投稿者を SNS が記録することを補足 | v8 §2.1 D102。SNS D154 |
+| D103 | 署名・受け取り・コレクションを独立して追加・解除する。参加は署名＋受け取り、ホーム無効化は受け取りを外し、既定コミュニティ設定はコレクションを足す | v8 §2.1 D103。SNS D153、D157 |
+| D104 | 今回要求した許可だけで確認要否を判定し、不足する許可だけを表示する。コレクションを求めない参加では移行表示をしない | v8 §2.1 D104。SNS D153、D157 |
+| D109 A | SNS から選択 Profile を渡し、Emumet で選べるならその Profile を初期選択する | v8 §2.1 D109 A。SNS D153 |
+| D112 | Emumet に参加先一覧を設ける。変更・解除は Profile 詳細に残し、「再連携」と「変更」の行き先を分ける。Emumet から連携を始める入口は作らない | v8 §2.1 D112。SNS D151 |
+| D106 | SNS が「再連携」「変更」「移る」を区別でき、Profile と Emumet アドレスを渡せる形にする | v8 §2.1 D106。SNS D151、D153、D157 |
+| D113 | 非公開受け取りの変更に加え、受け取り許可そのものを外す操作を追加する。未送信分は既存の非公開受け取りをオフにする規則に揃える | v8 §2.1 D113。SNS D157 |
+| `link-consent-api` | 署名＋受け取り、受け取りのみ、コレクションのみの部分許可を受け付ける。`requested`、`mode`、発行条件、例 E1-E11、Profile 初期選択を改訂し、frontends 側の契約写しも同期する | v8 §2.1 `link-consent-api`。SNS D153、D157 |
+| service-concept 柱 5 | 公式コミュニティのログイン画面で自前の Emumet アドレスを入力して参加する例を補足 | v8 §2.1 service-concept 柱 5。SNS D152 |
+| service-concept 柱 4 / D71 | 「ホームは 1 つ」を、ホームはコミュニティごとに有効にでき、Profile ごとに 1 つなのは既定コミュニティ、と整理する。D71 の「ホーム」はホーム TL の固有名詞として残す | v8 §2.1 service-concept 柱 4・D71 注記。SNS D153、D157 |
+
+### 承認版 v8 に由来する Emumet 追加実装（3.1、12 件）
+
+| # | 内容 | ためておく実装・状態 | 根拠 |
+|---|---|---|---|
+| 1 | 署名＋受け取りだけを求める同意 | 現行は 3 許可すべて必須。部分許可を実装する | v8 §3.1 #1。SNS D153 |
+| 2 | 許可の表示名 | 全画面で署名を「投稿」、受け取りを「ホームを有効化」（連携詳細の状態名は「ホーム」）、コレクションを「既定のコミュニティ」と表示する。既定コミュニティの説明は「（コミュニティ）で投稿した内容がプロフィールに公開されます」 | v8 §1.8 Q39、§3.1 #2。SNS D153、D157 |
+| 3 | SNS 選択 Profile の初期選択 | 選択 Profile を受け取り、選択可能なら初期選択する | v8 §3.1 #3。SNS D153 |
+| 4 | 参加同意で既定コミュニティを出さない | 参加時の要求にコレクションを含めず、既定コミュニティ選択・移行を表示しない | v8 §3.1 #4。SNS D153、D157 |
+| 5 | 追加許可だけの同意 | 受け取りだけ、またはコレクションだけを追加する同意を扱う | v8 §3.1 #5。SNS D157 |
+| 6 | 登録画面 | 画面は実装済みとの記録。登録受付停止の専用案内は未実装 | v8 §3.1 #6。SNS D152 |
+| 7 | 登録後に SNS へ戻す | 登録完了後に SNS へ復帰する導線を追加する | v8 §3.1 #7。SNS D152 |
+| 8 | 組織 Profile 一覧 API | 組織の Profile 一覧を返す API を追加する | v8 §3.1 #8。SNS D154 |
+| 9 | 参加先一覧ページ | Emumet に専用の参加先一覧を追加する | v8 §3.1 #9。SNS D151 |
+| 10 | Emumet アドレスを付けた SNS 起動 | 参加先へ移る時に自分のアドレスを SNS に渡す | v8 §3.1 #10。SNS D151 |
+| 11 | ホームだけを無効化する API | コレクションや署名を外さず、受け取りだけ無効化できるようにする | v8 §3.1 #11。SNS D157 |
+| 12 | 「変更」と「再連携」の行き先分離 | 両操作が同じ `connect_url` に行く状態を分ける | v8 §3.1 #12。SNS D151、D157 |
+
+### grill 3 由来の追加論点と設計候補（確定後に更新）
+
+1. **転送先と許可の不整合。** lead 調査では、現行 Emumet は「コレクションを持つ link」1 つを転送先としている（`ShuttlePub/Emumet` `driver/src/database/postgres/post_relay/admission.rs:14,38`、`origin/main` `13f1711`）。これは D71 の「受け取り許可を持つ全 link に転送」と食い違う。v8 の参加は署名＋受け取り、コレクションなし（SNS D153）なので、この実装条件のままでは参加しても投稿が届かない。転送先選定の正本・条件を grill 3 後に設計する。
+2. **公開範囲の段階提供。** Emumet [ap-federation overview](../features/ap-federation/overview.md) は投稿系の初期公開範囲を Public / Unlisted に限り、followers-only 等の限定公開と dereference 認証は別 ADR 後としている。一方、SNS は D28 で公開・未収載・フォロワー・ダイレクト・コミュニティ内の 5 種を決定済み（承認 v8 §1.5 にも Global TL の公開投稿の扱い）。この差を実装済み範囲と将来の設計に分け、限定公開を実装する前に ADR と認可付き dereference を設計する。
+3. **追加調査候補（grill 3 確定後に採否・優先度を更新）。**
+   - 外向き投稿の署名 API 経路: `kernel/src/link_consent.rs:17` には許可名がある一方、`server/src/route` に経路が見当たらないという調査メモ。
+   - フォロワー向け送り先一覧: D58 と `server/src/schema/profile_policy.rs:70` を起点に確認。
+   - `/objects/` 経路: 公開でない投稿を、見てよい相手にだけ返す認可条件を確認・設計。
+   - 連携詳細を直接開く URL: `apps/emumet-web/src/App/Route.purs:47` を起点に、参加先一覧から Profile 詳細へ進む導線と合わせて確認。
+4. **既定コミュニティの投稿を Emumet Profile 画面に表示する案。** grill 3 で公開範囲が決まった後に設計する方向で記録する（`question-80363347f15d8bbd765e5182dcc1f90b-1`）。Emumet は outbox を透過プロキシする方針（[ADR 0003 delegated signing](../decisions/0003-delegated-signing.md)、v8 §4 にも後続案）だが、本番 route に Profile outbox GET はない（`docs/profile-federation-cutover.md:199-211`）、object proxy は後続、Emumet Web の Profile 詳細クエリに投稿はない（`apps/emumet-web/src/App/Api/GraphQL.purs:251-299`）。ShuttlePub 側の一覧 API も未特定。非公開範囲を漏らさないため、少なくとも公開分だけのプレビューにする設計が要る。現時点では実装単位・API・画面仕様を確定しない。
+
+この節のコード上の現状・行番号は grill 3 の調査メモに基づく。実装着手時には対象 branch と現行ファイルを再確認し、回答待ちの候補は確定事項として扱わない。
