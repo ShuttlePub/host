@@ -1,0 +1,8 @@
+{
+  "schema_version": "1",
+  "scope": "execution-unit:visual-verify-links-flaky",
+  "actor": "design",
+  "team": "emumet-main",
+  "claimed_at": "2027-01-02T08:49:03.5458036+00:00",
+  "base_commit": "b01feba83b440438bf7bede62fcb4ba4f9bc5867"
+}
