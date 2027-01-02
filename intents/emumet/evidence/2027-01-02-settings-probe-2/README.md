@@ -97,9 +97,55 @@ lookup→totp の順に `DELETE /admin/identities/{id}/credentials/{type}` を�
 コードの誤り: HTTP 400、`state: show_form`、`totp_code` の node の messages に 4000008
 （`ui.messages` はなし）。同じ flow・同じ secret のままで、保存前 hook は呼ばれない。
 
+## 追加: 登録済みの状態からの再発行
+
+計画の作り直し（C-76、SS-6b (3)、ST-5r）の前提を確かめた。同じ許可・同じ compose で、次を実行する。
+実測は [observed-reissue.txt](observed-reissue.txt)（各提出の後の whoami を含む）。
+この出力は 2 回目の `flowc-s0b-1798868236-51238` のもの。1 回目の `flowc-s0b-1798867960-4185321` は
+`authenticated_at` を記録していなかった（ほかの観測は同じ）。どちらも終了コード 0、全種残存なし。
+
+```sh
+bash ./run.sh /absolute/path/to/Emumet reissue
+```
+
+`probe.py` には `observed.txt` の実行後にこの節を足した（引数なしで動く内容は、ログインの関数を分けた以外は同じ）。
+identity は 1 つで、TOTP は付けずリカバリーコードだけを登録する。受け手の応答はすべて 204。
+
+| 項目 | 観測 |
+|---|---|
+| (a) 登録済みの新しい flow | node は `lookup_secret_reveal` と `lookup_secret_disable` だけ。reveal を送ると 200、hook なし、`lookup_secret_codes`（現在の 12 個）・`lookup_secret_disable`・**`lookup_secret_regenerate`** が出る。同じ flow で regenerate → confirm が成功する |
+| (b) reveal せず、node がないまま regenerate | 200、hook なし、新しい 12 個と `lookup_secret_confirm` が出る。確定前の admin API は旧世代のまま。confirm で保存前 hook が 1 回（method `lookup_secret`）、200 / 1050001。admin API は表示した新しい 12 個と同じ集合になり、旧コードは残らない |
+| (c) 別の session | コードで入り直した aal1 の session でも、リカバリーコードで 2 段目を通した aal2 の session でも、新しい flow の node は reveal と disable だけ |
+| (d) disable の後 | disable で保存前 hook が 1 回（method `lookup_secret`）、lookup がなくなる。disable の応答の flow にも、その後の新しい flow にも regenerate の node が出て、regenerate → confirm が成功する |
+
+- regenerate の node の有無は、session や AAL ではなく、lookup が登録済みか（と、その flow で reveal したか）で変わる。
+- 手順として成り立つのは 3 つ。
+  1. regenerate → confirm（node がなくても受け付けられる）。
+  2. reveal → regenerate → confirm。
+  3. disable → 新しい flow → regenerate → confirm。
+- 計画 §3.6 の BFF の許可リスト（reveal と disable は送らない）に収まるのは 1 だけ。
+  1 は node にない提出を Kratos v1.3.1 が受け付ける動きに依る。版を上げるときは SS-6b (3) の形で見直す必要がある。
+
+### 確定による session の変化
+
+| 提出 | `authenticator_assurance_level` | `authentication_methods` | `authenticated_at` |
+|---|---|---|---|
+| `lookup_secret_confirm` | aal1 → aal2（2 回目以降は aal2 のまま） | 末尾に `lookup_secret`（aal2、`completed_at` = 確定の時刻）が毎回 1 件足される | 変わらない |
+| regenerate、reveal | 変わらない | 変わらない | 変わらない |
+| disable | aal2 のまま | 変わらない（足した記録も残る） | 変わらない |
+| （比較）2 段目の login flow（`?aal=aal2`、(c)） | aal1 → aal2 | `lookup_secret` が 1 件足される | 2 段目の時刻に進む |
+
+- 確定で足された記録の `completed_at` は `authenticated_at` より後になる。Emumet の評価は
+  `authenticated_at` より後の記録を除く（`application/src/service/auth_assurance.rs` の `chain_of`）ので、
+  コードを読む限り、確定の直後の判定は変わらない（実製品では確かめていない）。
+
 ## 未確認
 
-- 登録済みの状態で `lookup_secret_regenerate` を送れるか（node は出ていない）。S0b の項目外なので試していない。
-  計画の作り直し（C-76、SS-6b (3)、ST-5r）はこれを前提にする。
-- lookup が登録済みのときの確定（世代の入れ替え）、実製品の許可判定・BFF・CI。
-- `observed.txt` の実行は 1 回。反復はしていない。
+- 確定で aal2 になった session に、refresh なしの `?aal=aal2` の login flow を作れるか
+  （(c) の 2 段目は、入り直した aal1 の session で行った）。
+- TOTP の link でも session が同じように変わるか。
+- 確定の後の Emumet の判定（V・入場）。
+- 再発行で保存前 hook が拒否した場合（確定の拒否は S0-1T の初回の作成で確かめた）。
+- 使用済みのコードがあるときの reveal の応答、TOTP もある identity での再発行。
+- 実製品の許可判定・BFF・CI。
+- 実行はそれぞれ 1 回。反復はしていない。

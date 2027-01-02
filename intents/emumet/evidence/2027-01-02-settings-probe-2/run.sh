@@ -24,4 +24,5 @@ empty
 trap cleanup EXIT
 node "$root/prepare.mjs" "$1" | dc run --rm -T prepare
 dc up -d kratos courier
-dc run --rm -T --use-aliases probe
+# Optional second argument "reissue" runs only the re-issue checks (observed-reissue.txt).
+dc run --rm -T --use-aliases probe ${2:+python -u /config/probe.py "$2"}

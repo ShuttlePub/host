@@ -5,6 +5,7 @@ import hmac
 import json
 import queue
 import secrets
+import sys
 import threading
 import time
 import uuid
@@ -139,6 +140,11 @@ def sign_in():
     status, data, _ = flow.post(**fields, code=take_code(email),
                                 transient_payload={"bot_token": secrets.token_hex()})
     assert status == 200, (status, data)
+    emails.append(email)
+    return login(email)
+
+
+def login(email):
     flow = Flow("login")
     _, data, _ = flow.post(method="code", identifier=email)
     assert data["state"] == "sent_email", data
@@ -209,6 +215,8 @@ def submit(flow, reply=204, **body):
     print(" submit", sorted(body), "-> Kratos", status, "state", data.get("state"),
           "messages", messages(data), "error", data.get("error", {}).get("id"),
           "hooks", [e["path"] for e in events])
+    if sys.argv[1:] == ["reissue"]:
+        whoami(" after submit:")
     return status, data
 
 
@@ -428,11 +436,98 @@ def s0_10():
     checks_10.extend(existing)
 
 
+def lookup_nodes(label, data):
+    found = [n for n in nodes(data) if n["group"] == "lookup_secret"]
+    print(label, "lookup_secret nodes", group_names(data, "lookup_secret"))
+    print(label, "nodes json", dump(found))
+
+
+def shown(label):
+    print(label, "admin", brief(credentials()), "unused", unused_codes())
+
+
+def whoami(label):
+    status, who, _ = request("/sessions/whoami", cookies={session: current})
+    assert status == 200, (status, who)
+    print(label, "session", who["id"], "aal", who["authenticator_assurance_level"],
+          "authenticated_at", who["authenticated_at"], "authentication_methods",
+          [(m["method"], m.get("aal"), m.get("completed_at")) for m in who["authentication_methods"]])
+
+
+def replace(flow, label):
+    """Send regenerate and confirm on the given flow, whatever nodes it shows."""
+    old = unused_codes()
+    status, data = submit(flow, 204, method="lookup_secret", lookup_secret_regenerate=True)
+    lookup_nodes(label + " regenerate response:", data)
+    if status != 200 or not find_node(data, "lookup_secret_codes"):
+        print(label, "regenerate gave no codes", dump(data))
+        return
+    codes = sorted(lookup_codes(data))
+    print(label, "shown codes", codes, "none of them among the old ones", not set(codes) & set(old))
+    print(label, "admin unchanged before confirm", unused_codes() == old)
+    status, data = submit(flow, 204, method="lookup_secret", lookup_secret_confirm=True)
+    shown(label + " after confirm:")
+    saved = unused_codes()
+    print(label, "confirm status", status, "saved equals shown", saved == codes,
+          "old unused codes left", sorted(set(saved) & set(old)))
+
+
+def reissue():
+    global current, session_id
+    print("\n=== reissue setup: register lookup (no totp) ===")
+    whoami("setup:")
+    replace(settings_flow("setup"), "setup")
+
+    print("\n=== (a) new flow, lookup_secret_reveal, then regenerate and confirm ===")
+    flow = settings_flow("a")
+    lookup_nodes("a fresh:", flow.data)
+    status, data = submit(flow, 204, method="lookup_secret", lookup_secret_reveal=True)
+    lookup_nodes("a after reveal:", data)
+    replace(flow, "a")
+
+    print("\n=== (b) new flow, regenerate without reveal (no regenerate node), confirm ===")
+    flow = settings_flow("b")
+    lookup_nodes("b fresh:", flow.data)
+    replace(flow, "b")
+
+    print("\n=== (d) lookup_secret_disable, then a new flow ===")
+    whoami("d:")
+    flow = settings_flow("d")
+    status, data = submit(flow, 204, method="lookup_secret", lookup_secret_disable=True)
+    shown("d after disable:")
+    lookup_nodes("d disable response:", data)
+    flow = settings_flow("d new")
+    lookup_nodes("d new flow:", flow.data)
+    replace(flow, "d new")
+
+    print("\n=== (c) signed in again by code, then second step ===")
+    first = session_id
+    current, who, session_id = login(emails[-1])
+    assert who == identity and session_id != first
+    whoami("c code only:")
+    lookup_nodes("c code only:", settings_flow("c code only").data)
+    status, data, jar = request("/self-service/login/browser?aal=aal2", cookies={session: current})
+    assert status == 200, (status, data)
+    cookies = {session: current, **{k: v for k, v in jar.items() if k.startswith("csrf")}}
+    code = unused_codes()[0]
+    status, data, jar = request("/self-service/login?flow=" + data["id"],
+                                dict(method="lookup_secret", lookup_secret=code,
+                                     csrf_token=token(data)), cookies)
+    assert status == 200, (status, data)
+    current = jar.get(session, current)
+    print("c second step by recovery code", code, "->", status)
+    whoami("c after second step:")
+    shown("c after second step:")
+    flow = settings_flow("c after second step")
+    lookup_nodes("c after second step:", flow.data)
+
+
 server = HTTPServer(("", 8080), Sink)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 checks_1t, checks_6, checks_10 = [], {}, []
 rejected_without_persisted, regenerate_silent, confirm_pre_only = [], [], []
 linked_at_value = []
+emails = []
 
 for _ in range(60):
     try:
@@ -444,6 +539,11 @@ for _ in range(60):
 else:
     raise RuntimeError("not ready")
 print("Kratos", request("/admin/version", admin=True)[1])
+
+if sys.argv[1:] == ["reissue"]:
+    current, identity, session_id = sign_in()
+    reissue()
+    sys.exit()
 
 current, identity, session_id = sign_in()
 s0_1t()
