@@ -1,0 +1,70 @@
+implementation_issue_packet:
+  issue_title: "auth-renewal-frontend-passkey: フローC単位A F2b（passkey・新規登録・設定の passkey 追加）"
+  issue_kind: feature
+  source_execution_unit: auth-renewal-frontend-passkey
+  domain: emumet
+  target_repo: ShuttlePub/shuttlepub-frontends
+  target_path: "apps/emumet-web/index.ts, apps/emumet-web/bff/, apps/emumet-web/src/, apps/emumet-web/e2e/, apps/emumet-web/openapi/, apps/ui-catalog/visual/screens/"
+  target_part: "フローC単位AのF2b。passkey のログインと登録、BFF の UP・UV 検査、C-55 の帯、新規登録 C-60〜C-66、登録済みアドレスの BFF 側の分岐（案C）、E6a を呼ぶ設定の passkey の追加。"
+  dependencies:
+    - "E5: ShuttlePub/Emumet#151 / PR #153（マージ済み）。"
+    - "F2a: ShuttlePub/shuttlepub-frontends#74 / PR #75（マージ済み、squash 42cd964）。"
+    - "strong_satisfied の削除: ShuttlePub/Emumet#155 / PR #156（マージ済み、squash 3f202a0）。"
+    - "E6a-1: ShuttlePub/Emumet#159 / PR #160（マージ済み、squash 2bb3795）。"
+  technical_baseline:
+    - "正本はフローC単位A 詳細計画版6（run-01many999vhc0kshfb14bv6wjw#1152.1、thread lane-thread-run-01many2mr10w8dnjvy00nk4t2b）、確定制約 run-01map6kcws1d9hz2xvjrnhng6f#92.6、承認 run-01map8vkaz1azb1tfvv70r260a#58.4。"
+    - "版6が「版2のまま」とする箇所は run-01mandsewyawp88yss2t94paxn#317.1。版6と違う箇所は版6が正。"
+    - "設定の passkey は E6a-1 詳細計画版4 §3（run-01mb7wrm23c47e4b8jgkxbnz1y#287.1）、確定制約 run-01mb7xt1z2f3xrshs6ddbcd4jz#104.4、Emumet docs/auth-settings.md（2bb3795）。"
+    - "frontends 基準は 42cd964、e2e/emumet-revision は E6a-1 の squash 2bb379589ec4612a588c37ec6738425a1519d01e。"
+    - "依存順は P→E4→E3→E5→F2a→E6a→F2b→F1。F1・単位S第2部・Emumet の変更はこの unit に含めない。"
+  intent_references:
+    - "D127（名前の入力が先・メールの確認が先）、D133（passkey の UV）、D134（Kratos public は BFF 経由だけ）、D147（Turnstile 見えないモード）。"
+    - "改訂4（登録済みアドレスは案C。question-8ade285b8ad9f344328209b4f2837112-0〜-3）、改訂5、改訂6（「メールのコード」は「メール」に統一）。"
+    - "フローC単位A 詳細計画版6 §2.1〜2.3、§2.7、§2.8、§2.10、§2.11、§2.13、§2.14、§3 F2b、§4、§6.3、§7、§9.2。"
+    - "確定制約 A-C1・2・4〜11・14〜23、RF-08・12・13、S1-C2・C3・C5・C6・C10。"
+  intent_reference_paths:
+    - "intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md"
+    - "intents/emumet/features/registration-readiness-gate/overview.md"
+    - "intents/emumet/packets/backlog.md"
+  acceptance_criteria:
+    - "AU-4: AU-4 の観測用構成で、UV ありは login・settings の提出が各1で成功、UV なしは 400 uv_required・提出0・credential 増加なし。数が読めなければ失敗。"
+    - "AU-5: C-60（メール）→C-66→C-65→C-55。identity は1つ、件名「新規登録の確認コード」を製品の経路で確認、新しい主体の /auth/session が200。"
+    - "AU-6: C-60（passkey）→C-61→OAuth→C-62→C-63→C-64→C-55。名前付きの passkey が1つで、passkey_names の credential_id が Kratos の ID と正規化後に一致し名前が入力どおり。隣の回帰試験で同じ ID と別名は 409、保存名は不変。"
+    - "B-M: 版6 §2.10 の S1〜S5・V1・V2・V4（登録）と P1〜P4（login・登録）が表のとおり。登録済みでも同じ。"
+    - "A-G7: 初回の登録21回でちょうど20回通る。21回目は permit もメールも増えず「送った後」。判定済みの再送は数えない。上限→次の再送で判定を通るが interval→その次は数えない。source-reset は試験の送信元の行だけ消す。"
+    - "RD-1・RD-2: 登録済み（途中放棄を含む）は C-68 だけが届き、画面・応答・cookie 長は未登録と同じ。true・409・503・時間切れは Kratos を呼ばず、false だけ送信へ進む。「同じ識別子」は400。"
+    - "PK-1: csrf と flow の封印、提出後の cookie 削除、cookie なし・期限切れ 409、UP だけ／UV だけの欠落は 400 uv_required、authorize→検査→名前入り authorize→Kratos の順序。"
+    - "AU-3（real-totp を含む）、A-4、Turnstile（bun）、C-55（残り3で帯、4で出ない）、passkey・登録の成功での旧 session 失効。"
+    - "回帰: R-F の FB-0〜FB-7 と F2a までの全 spec が通り skip 0。auth-passkey・auth-registration が既定の実行に入る。"
+    - "範囲境界: F1・単位S第2部・Emumet の変更・旧 FB-8 の機構を含めず、計画にない要件を足さない。"
+
+intent_placement:
+  primary_intent: intents/shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md
+  supporting_intents:
+    - intents/emumet/features/registration-readiness-gate/overview.md
+  new_intent_needed: false
+  placement_rationale: "フローC単位AのBFF/SPA F2bを実装する。製品の認証決定は変更しない。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: false
+    target_paths: []
+    summary: "計画に明示された文書の変更はない。"
+closeout_learning:
+  expected: "B-0 の実証記録、AU-3〜AU-6・B-M・A-G7・RD・PK の証拠、phase と CI の結果、計画との差分を記録する。"
+  write_back_required: false
+  write_back_targets: []
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []

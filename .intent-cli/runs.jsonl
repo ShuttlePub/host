@@ -459,3 +459,5 @@
 {"ts":"2027-01-01T09:04:21.57679+00:00","execution_unit":"auth-settings-passkey","event":"issue-created","by":"issue-publish-flow","linked_issue":"ShuttlePub/Emumet#159","reason":"https://github.com/ShuttlePub/Emumet/issues/159"}
 {"ts":"2027-01-01T11:19:22.5117963+00:00","execution_unit":"auth-settings-passkey","event":"pr-merged","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":160}
 {"ts":"2027-01-01T11:19:22.5117963+00:00","execution_unit":"auth-settings-passkey","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":160}
+{"ts":"2027-01-02T02:27:05.3153079+00:00","execution_unit":"auth-renewal-frontend-passkey","event":"queue_seeded_from_packet","by":"automation queue-seed-from-packet (G363)","packet_ref":".intent-cli/issues/auth-renewal-frontend-passkey/"}
+{"ts":"2027-01-02T02:27:21.02544+00:00","execution_unit":"auth-renewal-frontend-passkey","event":"issue-created","by":"issue-publish-flow","linked_issue":"ShuttlePub/shuttlepub-frontends#76","reason":"https://github.com/ShuttlePub/shuttlepub-frontends/issues/76"}

@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2027-01-01T11:19:22.5225525+00:00",
+  "updated_at": "2027-01-02T02:27:21.02544+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2606,6 +2606,33 @@
         "url": "https://github.com/ShuttlePub/Emumet/issues/159"
       },
       "linked_pr": "https://github.com/ShuttlePub/Emumet/pull/160",
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "auth-renewal-frontend-passkey",
+      "title": "auth-renewal-frontend-passkey: \u30D5\u30ED\u30FCC\u5358\u4F4DA F2b\uFF08passkey\u30FB\u65B0\u898F\u767B\u9332\u30FB\u8A2D\u5B9A\u306E passkey \u8FFD\u52A0\uFF09",
+      "state": "queued",
+      "dependencies": [
+        "E5: ShuttlePub/Emumet#151 / PR #153\uFF08\u30DE\u30FC\u30B8\u6E08\u307F\uFF09\u3002",
+        "F2a: ShuttlePub/shuttlepub-frontends#74 / PR #75\uFF08\u30DE\u30FC\u30B8\u6E08\u307F\u3001squash 42cd964\uFF09\u3002",
+        "strong_satisfied \u306E\u524A\u9664: ShuttlePub/Emumet#155 / PR #156\uFF08\u30DE\u30FC\u30B8\u6E08\u307F\u3001squash 3f202a0\uFF09\u3002",
+        "E6a-1: ShuttlePub/Emumet#159 / PR #160\uFF08\u30DE\u30FC\u30B8\u6E08\u307F\u3001squash 2bb3795\uFF09\u3002"
+      ],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/auth-renewal-frontend-passkey/implementation.md",
+        "review_context": ".intent-cli/issues/auth-renewal-frontend-passkey/review-context.md",
+        "yaml": ".intent-cli/issues/auth-renewal-frontend-passkey/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/shuttlepub-frontends",
+        "number": 76,
+        "url": "https://github.com/ShuttlePub/shuttlepub-frontends/issues/76"
+      },
       "worker_role": "builder",
       "review_role": "reviewer",
       "priority": "high",

@@ -1,0 +1,7 @@
+execution_unit: auth-renewal-frontend-passkey
+publish_status: issue-created
+packet_path: "/home/turtton/Documents/ShuttlePub/host/.intent-cli/issues/auth-renewal-frontend-passkey"
+issue_body_path: "/home/turtton/Documents/ShuttlePub/host/.intent-cli/issues/auth-renewal-frontend-passkey/github-body.md"
+created_issue_number: 76
+created_issue_url: "https://github.com/ShuttlePub/shuttlepub-frontends/issues/76"
+published_label_name: null
