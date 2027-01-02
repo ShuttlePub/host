@@ -1,0 +1,7 @@
+execution_unit: visual-verify-links-flaky
+publish_status: issue-created
+packet_path: "/home/turtton/Documents/ShuttlePub/host/.intent-cli/issues/visual-verify-links-flaky"
+issue_body_path: "/home/turtton/Documents/ShuttlePub/host/.intent-cli/issues/visual-verify-links-flaky/github-body.md"
+created_issue_number: 79
+created_issue_url: "https://github.com/ShuttlePub/shuttlepub-frontends/issues/79"
+published_label_name: null

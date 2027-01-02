@@ -1,0 +1,49 @@
+implementation_issue_packet:
+  issue_title: "visual-verify-links-flaky: visual の verifyLinks で、説明ボタンが Space で閉じずに失敗する不安定を直す"
+  issue_kind: bug
+  source_execution_unit: visual-verify-links-flaky
+  domain: emumet
+  target_repo: ShuttlePub/shuttlepub-frontends
+  target_path: "apps/ui-catalog/visual/screens/emumet-verify.ts"
+  target_part: "verifyLinks の expectToggles（連携の解除の確認にある説明ボタン confirm-posts・confirm-delete を、タップとキーボードで開閉する検査）。"
+  dependencies: []
+  technical_baseline:
+    - "ユーザー決定 question-149bf05d535260ffc61b9dc00cc19ed8-0「1+3」の (1)（lead 経由）: verifyLinks を直す小さな単位を frontends に別に作り、先に直す。"
+    - "観測: run 53263262230 の attempt 1（confirm-posts）・attempt 2（confirm-delete）と、main の run 53075310801（confirm-posts）で、Space の後の aria-expanded が \"true\" のまま 5 秒で時間切れになった。"
+    - "原因の調査と修正は ShuttlePub/shuttlepub-frontends PR #78（branch fix/visual-verify-links-flaky、起票の時点の head 7aaaa903befaaf3be7929f02a900363eb806e2c8、draft）で進行中。"
+  intent_references:
+    - "intents/emumet/features/shuttlepub-link/overview.md: 連携の管理画面。この検査の対象の画面。"
+  acceptance_criteria:
+    - "同じ検査を繰り返しても失敗しない。CI の visual（check「Components and application screens」）でも成功する。"
+    - "Space で説明が閉じることの確認を弱めない（Enter で開き、続けて Space で閉じて `aria-expanded=\"false\"` になることを、今と同じように確かめる）。"
+    - "固定時間の sleep で隠さない。"
+    - ".github/workflows は変えない。"
+intent_placement:
+  primary_intent: intents/emumet/features/shuttlepub-link/overview.md
+  supporting_intents: []
+  new_intent_needed: false
+  placement_rationale: "連携の管理画面の検査の修正。画面の仕様と決定は変えないので、新しい意図ノードは不要。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: false
+    target_paths: []
+    summary: ""
+closeout_learning:
+  expected: "確かめた原因、直した箇所、繰り返しの回数と CI の visual の結果を記録する。"
+  write_back_required: false
+  write_back_targets: []
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []
