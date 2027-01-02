@@ -1,0 +1,8 @@
+{
+  "schema_version": "1",
+  "scope": "execution-unit:auth-settings-second-factor",
+  "actor": "design",
+  "team": "emumet-main",
+  "claimed_at": "2027-01-02T05:34:53.7210491+00:00",
+  "base_commit": "2ffc76195d6c1d1afb1d552fc7114c758a097656"
+}
