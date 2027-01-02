@@ -300,7 +300,7 @@ grill (session `signing-api`、[signing-api.json](../interviews/signing-api.json
 ### `key-lifecycle-k2` (先行単位)
 
 - **状態**: E1 (鍵エンジン・運用) は完了。Emumet issue #140、PR #141 (squash `83bb478`、closeout host `594fe1b`)。結果は [フロー C の決定の追記 (2027-01-02)](../../shuttlepub/decisions/2026-12-19-emumet-key-admin-auth-flow.md) と [evidence](../evidence/2026-12-25-key-lifecycle-k2.md)。
-  K2 本体の残りは E2 `key-lifecycle-k2-admin-api` (管理 API、確認 token、通知の送信。packet は未作成)。K2 運営画面 (F5) と緊急用 CLI (E7a) も未着手。署名 API は E1 だけに依存するので (D148)、この単位の完了は待たなくてよい。
+  K2 本体の残りは E2 `key-lifecycle-k2-admin-api` (管理 API、確認 token、通知の送信。packet は未作成)。K2 運営画面 (F5) と緊急用 CLI (E7a) も未着手。署名 API は E2 を待たずに着手できるが、#131 `event-store-revision-integrity` への依存は残る (D148)。
 - **決定の経緯**: 詳細は grill session `key-lifecycle` ([key-lifecycle.json](../interviews/key-lifecycle.json)) の Q1〜Q15 で決めた (packet 化のときは該当する回答を読む)。
 - **出どころ**: signing-api の Q19、Q20b (D89)、key-lifecycle の Q1〜Q15。
 - **2 段に分ける** (key-lifecycle Q15): **K2 本体** (鍵の内部処理、相手への伝達、運営向けの管理 API、自動テスト・E2E・計測・インシデント対応の手順書) と、**K2 運営画面** (emumet-web の鍵管理画面と、/admin の全画面の 2 段階認証の必須化 (D125))。K2 運営画面は、`auth-renewal-mfa` の完了後に行う。
