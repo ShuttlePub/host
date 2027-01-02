@@ -1,0 +1,53 @@
+implementation_issue_packet:
+  issue_title: "registration-probe-tick-drift: 登録 gate の probe が tick のずれで飛び、停止に固定されるのを直す"
+  issue_kind: bug
+  source_execution_unit: registration-probe-tick-drift
+  domain: emumet
+  target_repo: ShuttlePub/Emumet
+  target_path: "driver/src/database/postgres/registration_enforcement_probe.rs, application/src/service/registration_enforcement_probe.rs, server/src/registration_guard/probe.rs, これらの試験（必要な範囲だけ）"
+  target_part: "登録 gate の probe の周期判定（begin_cycle と、それを呼ぶ worker の tick）。既定の 30 秒で tick が少しずれても probe が飛ばず、enforcement_lost_latch に固定されないようにする。"
+  dependencies: []
+  technical_baseline:
+    - "ユーザー決定 question-8250916049769f75c11b568fdcacab62-0「(1) 別の単位で先に直す」（lead 経由）。単位 S 第 2 部とは別の小さな単位として先に直す。"
+    - "観測（F2b の E2E、Emumet 2bb3795、REGISTRATION_ENFORCEMENT_PROBE_PERIOD_SECS は既定の 30 秒）: probe が 60 秒おきになることがあり、gate の監査で 03:14:07 に open、03:16:02 に enforcement_lost_latch。管理者が開け直すまで登録できない。"
+    - "コード（Emumet main 1fb0a2e。該当ファイルは 2bb3795 から変更なし）: begin_cycle は次回を「開始時刻＋周期」で保存し、next_probe_at <= 今 のときだけ実行する。証跡の期限は「開始時刻＋周期×2」。5 秒ごとの freshness が期限切れを見つけると latch する。"
+    - "試験の書き方は既存の規則 docs/testing-policy.md に従う。"
+  intent_references:
+    - "intents/emumet/features/registration-readiness-gate/overview.md: 停止ラッチは管理者の手動再開でのみ解除される。"
+    - "intents/emumet/features/registration-readiness-gate/acceptance.md: E15d の登録遮断の検査（enforcement）と、その喪失・期限切れの扱い。"
+    - "Emumet docs/registration-enforcement.md: probe の周期（既定 30 秒）と証跡の期限（周期の 2 倍）。"
+  acceptance_criteria:
+    - "既定値（30 秒）で tick が少しずれても（例: worker の tick が next_probe_at の数ミリ秒前に来る）、probe が飛ばず、enforcement_lost_latch にならない。時間に頼らない試験（時計の注入など）で示す。"
+    - "既存の安全側の挙動を残す。本当に probe が止まったとき（証跡の期限を過ぎたとき）は latch する。試験で示す。"
+    - "範囲外の変更をしない。"
+# G461
+intent_placement:
+  primary_intent: intents/emumet/features/registration-readiness-gate/overview.md
+  supporting_intents:
+    - intents/emumet/features/registration-readiness-gate/acceptance.md
+  new_intent_needed: false
+  placement_rationale: "E15d（registration-gate-enforcement、Emumet#81）で入れた probe の欠陥の修正。意図と仕様は変えないので、新しい意図ノードは不要。"
+knowledge_updates:
+  intent_tree:
+    required: false
+    target_paths: []
+    summary: ""
+  adr:
+    required: false
+    target_paths: []
+    decision_title: ""
+  diagram:
+    required: false
+    target_paths: []
+    diagram_type: none
+  docs:
+    required: false
+    target_paths: []
+    summary: ""
+closeout_learning:
+  expected: "確かめた原因、直した箇所、tick のずれと probe 停止の試験の結果を記録する。"
+  write_back_required: false
+  write_back_targets: []
+guide_reachability:
+  no_role_facing_surface: true
+  routes: []

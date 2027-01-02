@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2027-01-02T02:27:21.02544+00:00",
+  "updated_at": "2027-01-02T03:50:45.5701552+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2632,6 +2632,28 @@
         "repo": "ShuttlePub/shuttlepub-frontends",
         "number": 76,
         "url": "https://github.com/ShuttlePub/shuttlepub-frontends/issues/76"
+      },
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "registration-probe-tick-drift",
+      "title": "registration-probe-tick-drift: \u767B\u9332 gate \u306E probe \u304C tick \u306E\u305A\u308C\u3067\u98DB\u3073\u3001\u505C\u6B62\u306B\u56FA\u5B9A\u3055\u308C\u308B\u306E\u3092\u76F4\u3059",
+      "state": "queued",
+      "dependencies": [],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/registration-probe-tick-drift/implementation.md",
+        "review_context": ".intent-cli/issues/registration-probe-tick-drift/review-context.md",
+        "yaml": ".intent-cli/issues/registration-probe-tick-drift/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/Emumet",
+        "number": 166,
+        "url": "https://github.com/ShuttlePub/Emumet/issues/166"
       },
       "worker_role": "builder",
       "review_role": "reviewer",

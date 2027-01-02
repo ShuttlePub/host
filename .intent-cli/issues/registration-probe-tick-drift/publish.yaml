@@ -1,0 +1,7 @@
+execution_unit: registration-probe-tick-drift
+publish_status: issue-created
+packet_path: "/home/turtton/Documents/ShuttlePub/host/.intent-cli/issues/registration-probe-tick-drift"
+issue_body_path: "/home/turtton/Documents/ShuttlePub/host/.intent-cli/issues/registration-probe-tick-drift/github-body.md"
+created_issue_number: 166
+created_issue_url: "https://github.com/ShuttlePub/Emumet/issues/166"
+published_label_name: null
