@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "updated_at": "2027-01-02T15:41:02.2393562+00:00",
+  "updated_at": "2027-01-02T15:59:47.0702699+00:00",
   "items": [
     {
       "execution_unit": "unfollow-api",
@@ -2731,6 +2731,31 @@
         "url": "https://github.com/ShuttlePub/shuttlepub-frontends/issues/79"
       },
       "linked_pr": "https://github.com/ShuttlePub/shuttlepub-frontends/pull/78",
+      "worker_role": "builder",
+      "review_role": "reviewer",
+      "priority": "high",
+      "priority_revision": 0
+    },
+    {
+      "execution_unit": "auth-renewal-frontend-admin-gate",
+      "title": "auth-renewal-frontend-admin-gate: \u30D5\u30ED\u30FCC\u5358\u4F4DA F1-A\uFF08/admin \u306E\u5165\u5834\u3068\u672C\u4EBA\u78BA\u8A8D\uFF09",
+      "state": "queued",
+      "dependencies": [
+        "F2b: ShuttlePub/shuttlepub-frontends#76 / PR #77\uFF08\u30DE\u30FC\u30B8\u6E08\u307F\u3001squash 0fe5b6c\uFF09\u3002",
+        "E5: ShuttlePub/Emumet#151 / PR #153\uFF08\u30DE\u30FC\u30B8\u6E08\u307F\uFF09\u3002"
+      ],
+      "blocked_by": [],
+      "clarification_return_path": "intents/emumet/clarifications/open.md",
+      "packet_paths": {
+        "implementation": ".intent-cli/issues/auth-renewal-frontend-admin-gate/implementation.md",
+        "review_context": ".intent-cli/issues/auth-renewal-frontend-admin-gate/review-context.md",
+        "yaml": ".intent-cli/issues/auth-renewal-frontend-admin-gate/packet.yaml"
+      },
+      "linked_issue": {
+        "repo": "ShuttlePub/shuttlepub-frontends",
+        "number": 80,
+        "url": "https://github.com/ShuttlePub/shuttlepub-frontends/issues/80"
+      },
       "worker_role": "builder",
       "review_role": "reviewer",
       "priority": "high",

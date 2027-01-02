@@ -481,3 +481,5 @@
 {"ts":"2027-01-02T15:40:00.513342+00:00","execution_unit":"auth-settings-second-factor","event":"pr-merged","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":174}
 {"ts":"2027-01-02T15:40:00.513342+00:00","execution_unit":"auth-settings-second-factor","event":"closeout-recorded","by":"intent-cli closeout pr","repo":"ShuttlePub/Emumet","pr":174}
 {"ts":"2027-01-02T15:41:02.2702455+00:00","execution_unit":"auth-settings-second-factor","event":"linkage-recovered","by":"intent-cli review closeout-plan","repo":"ShuttlePub/Emumet","pr":174}
+{"ts":"2027-01-02T15:59:21.8877386+00:00","execution_unit":"auth-renewal-frontend-admin-gate","event":"queue_seeded_from_packet","by":"automation queue-seed-from-packet (G363)","packet_ref":".intent-cli/issues/auth-renewal-frontend-admin-gate/"}
+{"ts":"2027-01-02T15:59:47.0702699+00:00","execution_unit":"auth-renewal-frontend-admin-gate","event":"issue-created","by":"issue-publish-flow","linked_issue":"ShuttlePub/shuttlepub-frontends#80","reason":"https://github.com/ShuttlePub/shuttlepub-frontends/issues/80"}
