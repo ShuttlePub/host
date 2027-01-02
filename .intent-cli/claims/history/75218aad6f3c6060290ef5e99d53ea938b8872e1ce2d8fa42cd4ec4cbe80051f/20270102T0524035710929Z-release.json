@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "operation": "release",
+  "scope": "execution-unit:registration-probe-tick-drift",
+  "actor": "design",
+  "team": "emumet-main",
+  "recorded_at": "2027-01-02T05:24:03.5710929+00:00",
+  "reason": "PR #167 was squash-merged and host closeout completed.",
+  "displaced_holder": "design",
+  "displaced_team": "emumet-main",
+  "displaced_claimed_at": "2027-01-02T03:48:43.7060944+00:00",
+  "base_commit": "f407af6838a96fb79e738b6d89bfb02a0002b1d2"
+}
